@@ -44,6 +44,34 @@
     "loginToPlay": "Log in to create or join a room",
     "players": "Players",
     "questionsInfo": "{{count}} questions · {{seconds}}s each",
+    "createTournament": "Create tournament",
+    "liveBadge": "Live",
+    "watchLive": "Watch as spectator",
+    "noLive": "No matches in progress right now. Check back soon!",
+    "scrollPrev": "Previous",
+    "scrollNext": "Next",
+    "hero": {
+      "eyebrow": "Featured game",
+      "play": "Play now",
+      "practice": "Practice solo",
+      "live": "{{count}} live",
+      "open": "{{count}} open rooms"
+    },
+    "rows": {
+      "games": "More games",
+      "live": "Live · Spectator mode",
+      "liveHint": "Watch matches in progress without interrupting the players.",
+      "open": "Open rooms",
+      "tournaments": "Tournaments"
+    },
+    "games": {
+      "multiple-choice": "Trivia and school-subject questions with four options. Answer fast: speed earns points.",
+      "calculation": "Arithmetic problems generated on the fly. Type the result before anyone else.",
+      "flash-arithmetic": "Numbers flash one at a time, very fast. Add them up in your head.",
+      "simon-memory": "Memorize the colour sequence and repeat it in the same order.",
+      "equations": "Solve for x and type the solution as an expression.",
+      "transcription": "Listen to the audio and type it exactly."
+    },
     "tabs": {
       "solitary": "Solitary",
       "multiplayer": "Multiplayer",

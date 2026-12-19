@@ -44,6 +44,34 @@
     "loginToPlay": "Inicia sesión para crear o unirte a una sala",
     "players": "Jugadores",
     "questionsInfo": "{{count}} preguntas · {{seconds}}s cada una",
+    "createTournament": "Crear torneo",
+    "liveBadge": "En vivo",
+    "watchLive": "Ver como espectador",
+    "noLive": "No hay partidas en curso ahora mismo. ¡Vuelve en un rato!",
+    "scrollPrev": "Anterior",
+    "scrollNext": "Siguiente",
+    "hero": {
+      "eyebrow": "Juego destacado",
+      "play": "Jugar ahora",
+      "practice": "Practicar solo",
+      "live": "{{count}} en vivo",
+      "open": "{{count}} salas abiertas"
+    },
+    "rows": {
+      "games": "Más juegos",
+      "live": "En vivo · Modo espectador",
+      "liveHint": "Mira partidas en curso sin interrumpir a los jugadores.",
+      "open": "Salas abiertas",
+      "tournaments": "Torneos"
+    },
+    "games": {
+      "multiple-choice": "Preguntas de cultura y materias con cuatro opciones. Responde rápido: la velocidad suma puntos.",
+      "calculation": "Operaciones aritméticas generadas al momento. Escribe el resultado antes que nadie.",
+      "flash-arithmetic": "Los números aparecen de uno en uno, muy rápido. Súmalos de memoria.",
+      "simon-memory": "Memoriza la secuencia de colores y repítela en el mismo orden.",
+      "equations": "Despeja x y escribe la solución como expresión.",
+      "transcription": "Escucha el audio y escríbelo tal cual."
+    },
     "tabs": {
       "solitary": "Solitario",
       "multiplayer": "Multijugador",

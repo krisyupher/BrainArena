@@ -31,6 +31,8 @@ export class CreateGameForm implements OnInit {
 
   /** Pre-selects the form's kind to match whichever lobby tab was active when it was opened. */
   readonly initialKind = input<GameKind>('multiplayer');
+  /** Pre-selects the game mode when the form is opened from one of the lobby's game cards. */
+  readonly initialGameMode = input<GameMode | null>(null);
 
   readonly roomCreated = output<string>();
   readonly solitaryStarted = output<string>();
@@ -86,6 +88,10 @@ export class CreateGameForm implements OnInit {
   ngOnInit(): void {
     // Not in the form's field initializer: signal inputs aren't bound yet when those run.
     this.setKind(this.initialKind());
+    const mode = this.initialGameMode();
+    if (mode) {
+      this.form.controls.gameMode.setValue(mode);
+    }
 
     this.storeService.getCatalog().subscribe({
       next: (catalog) => {

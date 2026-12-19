@@ -46,4 +46,32 @@ describe('Lobby', () => {
     httpMock.expectOne('/api/tournaments').flush([]);
     expect(component.loading()).toBe(false);
   });
+
+  it('splits multiplayer rooms into a live spectator row and an open-rooms row', () => {
+    const room = (id: string, status: string, kind = 'Multiplayer') => ({
+      id, name: id, topic: 'Math', gameMode: 'multiple-choice', questionCount: 10, secondsPerQuestion: 20,
+      playerCount: 2, maxPlayers: 4, status, isPrivate: false, kind, difficulty: 'Medium'
+    });
+    httpMock.expectOne('/api/rooms').flush([
+      room('live', 'InProgress'), room('open', 'Waiting'), room('solo', 'InProgress', 'Solitary')
+    ]);
+    httpMock.expectOne('/api/tournaments').flush([]);
+
+    expect(component.liveRooms().map((r) => r.id)).toEqual(['live']);
+    expect(component.waitingRooms().map((r) => r.id)).toEqual(['open']);
+    expect(component.liveCount('multiple-choice')).toBe(1);
+  });
+
+  it('keeps the featured game out of the carousel and presets the create form from a game card', () => {
+    httpMock.expectOne('/api/rooms').flush([]);
+    httpMock.expectOne('/api/tournaments').flush([]);
+
+    expect(component.otherModes).not.toContain(component.featuredMode);
+    component.openCreate('simon-memory');
+    expect(component.showCreateForm()).toBe(true);
+    expect(component.createMode()).toBe('simon-memory');
+    // Not signed in in this test, so only solo practice is offered.
+    expect(component.createKind()).toBe('solitary');
+    httpMock.match(() => true).forEach((req) => req.flush({ products: [], paymentMode: 'Simulated' }));
+  });
 });

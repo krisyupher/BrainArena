@@ -1,4 +1,4 @@
-import { Component, OnDestroy, OnInit, inject, signal } from '@angular/core';
+import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { Subscription } from 'rxjs';
@@ -6,13 +6,25 @@ import { AuthService } from '../../core/services/auth.service';
 import { RoomService } from '../../core/services/room.service';
 import { TournamentService } from '../../core/services/tournament.service';
 import { RoomHubService } from '../../core/services/room-hub.service';
-import { RoomSummary } from '../../core/models/room.model';
+import { GAME_MODES, GameMode, RoomSummary } from '../../core/models/room.model';
 import { TournamentSummary } from '../../core/models/tournament.model';
 import { CreateGameForm, GameKind } from './create-game-form/create-game-form';
-import { EmptyState } from '../../shared/empty-state/empty-state';
+
+/** The game promoted in the lobby's banner. Change it here to feature another mode. */
+export const FEATURED_GAME_MODE: GameMode = 'multiple-choice';
+
+/** Short typographic marks for each game's card art (inline text, no emoji or icon font). */
+const GAME_GLYPHS: Record<GameMode, string> = {
+  'multiple-choice': '?',
+  calculation: '×÷',
+  'flash-arithmetic': '7+5',
+  'simon-memory': '◉',
+  equations: 'x=',
+  transcription: '♪'
+};
 
 @Component({
-  imports: [TranslocoPipe, RouterLink, CreateGameForm, EmptyState],
+  imports: [TranslocoPipe, RouterLink, CreateGameForm],
   selector: 'app-lobby',
   styleUrl: './lobby.scss',
   templateUrl: './lobby.html'
@@ -25,22 +37,35 @@ export class Lobby implements OnInit, OnDestroy {
   private readonly router = inject(Router);
   protected readonly auth = inject(AuthService);
 
-  readonly activeTab = signal<GameKind>('multiplayer');
+  readonly featuredMode = FEATURED_GAME_MODE;
+  readonly otherModes = GAME_MODES.filter((m) => m !== FEATURED_GAME_MODE);
+  readonly glyphs = GAME_GLYPHS;
+
   readonly rooms = signal<RoomSummary[]>([]);
   readonly tournaments = signal<TournamentSummary[]>([]);
   readonly loading = signal(true);
+
+  /** Create form state: which kind/mode it opens with. `formKey` remounts it so new presets apply. */
   readonly showCreateForm = signal(false);
+  readonly createKind = signal<GameKind>('multiplayer');
+  readonly createMode = signal<GameMode | null>(null);
+  readonly formKey = signal(0);
+
+  /** Matches being played right now — the spectator row. Solitary practice isn't worth watching. */
+  readonly liveRooms = computed(() =>
+    this.rooms().filter((r) => r.kind === 'Multiplayer' && r.status === 'InProgress')
+  );
+  readonly waitingRooms = computed(() =>
+    this.rooms().filter((r) => r.kind === 'Multiplayer' && r.status === 'Waiting')
+  );
 
   private readonly subscriptions = new Subscription();
 
-  get multiplayerRooms(): RoomSummary[] {
-    return this.rooms().filter((r) => r.kind === 'Multiplayer');
-  }
-
   ngOnInit(): void {
+    // tournament-detail's back link lands here with ?tab=..., which now only presets the create form.
     const tab = this.route.snapshot.queryParamMap.get('tab');
     if (tab === 'solitary' || tab === 'multiplayer' || tab === 'tournament') {
-      this.activeTab.set(tab);
+      this.createKind.set(tab);
     }
 
     this.loadAll();
@@ -52,8 +77,25 @@ export class Lobby implements OnInit, OnDestroy {
     this.subscriptions.unsubscribe();
   }
 
-  setTab(tab: GameKind): void {
-    this.activeTab.set(tab);
+  liveCount(mode: GameMode): number {
+    return this.liveRooms().filter((r) => r.gameMode === mode).length;
+  }
+
+  waitingCount(mode: GameMode): number {
+    return this.waitingRooms().filter((r) => r.gameMode === mode).length;
+  }
+
+  /** Opens the create form preset to a game; without an account only solo practice is playable. */
+  openCreate(mode: GameMode | null, kind?: GameKind): void {
+    this.createMode.set(mode);
+    this.createKind.set(kind ?? (this.auth.isRegistered() ? 'multiplayer' : 'solitary'));
+    this.formKey.update((k) => k + 1);
+    this.showCreateForm.set(true);
+    setTimeout(() => document.getElementById('create-panel')?.scrollIntoView?.({ behavior: 'smooth', block: 'start' }));
+  }
+
+  scrollRow(track: HTMLElement, direction: 1 | -1): void {
+    track.scrollBy({ left: direction * track.clientWidth * 0.85, behavior: 'smooth' });
   }
 
   join(room: RoomSummary): void {

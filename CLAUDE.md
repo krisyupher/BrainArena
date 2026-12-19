@@ -322,7 +322,12 @@ error instead of navigating anywhere.
 
 `/lobby` is the single entry point for browsing and creating anything playable — it replaced the
 old separate `/tournaments` list page (still just `/tournaments/:id` for viewing one bracket).
-`Lobby` has three tabs (`activeTab` signal: `'multiplayer' | 'tournament' | 'solitary'`, seedable
+**Layout update (2026-12-19):** the tabs below were replaced by a Netflix-style page — a banner for
+`FEATURED_GAME_MODE` (`lobby.ts`), then horizontal scroll-snap rows: other games (each opens
+`CreateGameForm` preset via its `initialGameMode` input), live matches to watch as a spectator
+(`InProgress` multiplayer rooms → `/rooms/:id`), open rooms, tournaments. `?tab=` now only presets the
+form's kind. The tab description that follows is historical.
+`Lobby` had three tabs (`activeTab` signal: `'multiplayer' | 'tournament' | 'solitary'`, seedable
 from a `?tab=` query param — `tournament-detail`'s back-link uses this to land back on the right
 tab) fetching `RoomService.getOpenRooms()` (filtered client-side to `kind === 'Multiplayer'`) and
 `TournamentService.getOpenTournaments()` in parallel; the Solitary tab has no browsable list at all

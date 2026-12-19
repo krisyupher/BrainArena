@@ -1,186 +1,182 @@
 <div class="lobby-page">
-  <div class="lobby-header">
-    <div class="lobby-heading">
-      <span class="lobby-eyebrow">{{ 'lobby.eyebrow' | transloco }}</span>
-      <h1>{{ 'lobby.title' | transloco }}</h1>
+  <!-- Banner: the featured game, Netflix-style. -->
+  <section class="hero" [class]="'art-' + featuredMode">
+    <span class="hero-glyph" aria-hidden="true">{{ glyphs[featuredMode] }}</span>
+    <div class="hero-content">
+      <span class="hero-eyebrow">{{ 'lobby.hero.eyebrow' | transloco }}</span>
+      <h1>{{ 'createRoom.gameModeOption.' + featuredMode | transloco }}</h1>
+      <p class="hero-desc">{{ 'lobby.games.' + featuredMode | transloco }}</p>
+      <div class="hero-meta">
+        <span class="room-status status-dot status-InProgress">
+          {{ 'lobby.hero.live' | transloco: { count: liveCount(featuredMode) } }}
+        </span>
+        <span>{{ 'lobby.hero.open' | transloco: { count: waitingCount(featuredMode) } }}</span>
+      </div>
+      <div class="hero-actions">
+        <button type="button" class="btn-play" (click)="openCreate(featuredMode)">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z" fill="currentColor" /></svg>
+          {{ (auth.isRegistered() ? 'lobby.hero.play' : 'lobby.practiceNow') | transloco }}
+        </button>
+        @if (auth.isRegistered()) {
+          <button type="button" class="secondary" (click)="openCreate(featuredMode, 'solitary')">
+            {{ 'lobby.hero.practice' | transloco }}
+          </button>
+        } @else {
+          <a class="secondary-link" routerLink="/login">{{ 'lobby.loginToPlay' | transloco }}</a>
+        }
+      </div>
     </div>
-    @if (auth.isRegistered() || activeTab() === 'solitary') {
-      <button type="button" class="btn-create" (click)="showCreateForm.set(!showCreateForm())">
-        <svg class="icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-          <path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
-        </svg>
-        {{ 'lobby.createRoom' | transloco }}
-      </button>
-    } @else {
-      <a class="login-cta" routerLink="/login">{{ 'lobby.loginToPlay' | transloco }}</a>
-    }
-  </div>
+  </section>
 
   @if (showCreateForm()) {
-    <app-create-game-form
-      [initialKind]="activeTab()"
-      (roomCreated)="onRoomCreated($event)"
-      (solitaryStarted)="onSolitaryStarted($event)"
-      (tournamentCreated)="onTournamentCreated($event)"
-      (cancelled)="showCreateForm.set(false)"
-    />
+    <div id="create-panel">
+      @for (key of [formKey()]; track key) {
+        <app-create-game-form
+          [initialKind]="createKind()"
+          [initialGameMode]="createMode()"
+          (roomCreated)="onRoomCreated($event)"
+          (solitaryStarted)="onSolitaryStarted($event)"
+          (tournamentCreated)="onTournamentCreated($event)"
+          (cancelled)="showCreateForm.set(false)"
+        />
+      }
+    </div>
   }
 
-  <div class="tab-switch">
-    <button type="button" [class.active]="activeTab() === 'multiplayer'" (click)="setTab('multiplayer')">
-      {{ 'lobby.tabs.multiplayer' | transloco }}
-    </button>
-    <button type="button" [class.active]="activeTab() === 'tournament'" (click)="setTab('tournament')">
-      {{ 'lobby.tabs.tournament' | transloco }}
-    </button>
-    <button type="button" [class.active]="activeTab() === 'solitary'" (click)="setTab('solitary')">
-      {{ 'lobby.tabs.solitary' | transloco }}
-    </button>
-  </div>
-
-  @if (activeTab() === 'solitary') {
-    <!-- Solitary needs no sign-in — creating a practice room anonymously mints a practice-only guest
-         session server-side; Multiplayer/Tournament still require a real account. -->
-    <app-empty-state [message]="'lobby.practiceCta' | transloco">
-      <button type="button" class="btn-create" (click)="showCreateForm.set(true)">
-        {{ 'lobby.practiceNow' | transloco }}
-      </button>
-    </app-empty-state>
-  } @else if (loading()) {
-    <ul class="room-list">
-      @for (i of [1, 2, 3]; track i) {
-        <li class="room-card skeleton"></li>
+  <!-- Row: the other games. -->
+  <section class="row">
+    <div class="row-head">
+      <h2>{{ 'lobby.rows.games' | transloco }}</h2>
+      <div class="row-arrows">
+        <button type="button" class="arrow" [attr.aria-label]="'lobby.scrollPrev' | transloco" (click)="scrollRow(gamesTrack, -1)">‹</button>
+        <button type="button" class="arrow" [attr.aria-label]="'lobby.scrollNext' | transloco" (click)="scrollRow(gamesTrack, 1)">›</button>
+      </div>
+    </div>
+    <ul class="track" #gamesTrack>
+      @for (mode of otherModes; track mode) {
+        <li>
+          <button type="button" class="game-card" [class]="'art-' + mode" (click)="openCreate(mode)">
+            <span class="card-glyph" aria-hidden="true">{{ glyphs[mode] }}</span>
+            <span class="card-body">
+              <span class="card-title">{{ 'createRoom.gameModeOption.' + mode | transloco }}</span>
+              <span class="card-desc">{{ 'lobby.games.' + mode | transloco }}</span>
+            </span>
+          </button>
+        </li>
       }
     </ul>
-  } @else if (activeTab() === 'multiplayer') {
-    @if (multiplayerRooms.length === 0) {
-      <p class="empty-state">{{ 'lobby.noRooms' | transloco }}</p>
-    } @else {
-      <ul class="room-list">
-        @for (room of multiplayerRooms; track room.id) {
+  </section>
+
+  <!-- Row: live matches, watched as a spectator. -->
+  <section class="row">
+    <div class="row-head">
+      <div>
+        <h2>{{ 'lobby.rows.live' | transloco }}</h2>
+        <p class="row-hint">{{ 'lobby.rows.liveHint' | transloco }}</p>
+      </div>
+      @if (liveRooms().length > 1) {
+        <div class="row-arrows">
+          <button type="button" class="arrow" [attr.aria-label]="'lobby.scrollPrev' | transloco" (click)="scrollRow(liveTrack, -1)">‹</button>
+          <button type="button" class="arrow" [attr.aria-label]="'lobby.scrollNext' | transloco" (click)="scrollRow(liveTrack, 1)">›</button>
+        </div>
+      }
+    </div>
+    <ul class="track" #liveTrack>
+      @if (loading()) {
+        @for (i of [1, 2, 3]; track i) {
+          <li class="skeleton"></li>
+        }
+      } @else {
+        @for (room of liveRooms(); track room.id) {
+          <li>
+            <a class="game-card live-card" [class]="'art-' + room.gameMode" [routerLink]="['/rooms', room.id]">
+              <span class="live-badge">{{ 'lobby.liveBadge' | transloco }}</span>
+              <span class="card-glyph" aria-hidden="true">{{ glyphs[room.gameMode] }}</span>
+              <span class="card-body">
+                <span class="card-title">{{ room.name }}</span>
+                <span class="card-desc">
+                  {{ 'createRoom.gameModeOption.' + room.gameMode | transloco }} · {{ room.playerCount }}/{{ room.maxPlayers }}
+                </span>
+                <span class="card-cta">{{ 'lobby.watchLive' | transloco }}</span>
+              </span>
+            </a>
+          </li>
+        } @empty {
+          <li class="row-empty">{{ 'lobby.noLive' | transloco }}</li>
+        }
+      }
+    </ul>
+  </section>
+
+  <!-- Row: rooms still waiting for players. -->
+  <section class="row">
+    <div class="row-head">
+      <h2>{{ 'lobby.rows.open' | transloco }}</h2>
+      @if (waitingRooms().length > 1) {
+        <div class="row-arrows">
+          <button type="button" class="arrow" [attr.aria-label]="'lobby.scrollPrev' | transloco" (click)="scrollRow(openTrack, -1)">‹</button>
+          <button type="button" class="arrow" [attr.aria-label]="'lobby.scrollNext' | transloco" (click)="scrollRow(openTrack, 1)">›</button>
+        </div>
+      }
+    </div>
+    <ul class="track" #openTrack>
+      @if (loading()) {
+        @for (i of [1, 2, 3]; track i) {
+          <li class="skeleton"></li>
+        }
+      } @else {
+        @for (room of waitingRooms(); track room.id) {
           <li class="room-card">
-            <div class="room-card-top">
-              <span class="room-status status-dot" [class]="'status-' + room.status">
-                {{ 'lobby.status.' + room.status | transloco }}
-              </span>
-              <span class="room-mode-badge">{{ 'createRoom.gameModeOption.' + room.gameMode | transloco }}</span>
-            </div>
-
-            <span class="room-name">{{ room.name }}</span>
-            @if (room.gameMode === 'multiple-choice') {
-              <span class="room-topic">{{ 'lobby.topic.' + room.topic | transloco }}</span>
-            }
-
-            <div class="room-facts">
-              <span class="room-fact">
-                <svg class="icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                  <path
-                    d="M17 20v-1a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v1"
-                    stroke="currentColor"
-                    stroke-width="1.6"
-                    stroke-linecap="round"
-                  />
-                  <circle cx="9" cy="8" r="3" stroke="currentColor" stroke-width="1.6" />
-                  <path d="M16 3.2a3 3 0 0 1 0 5.8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
-                  <path
-                    d="M20.5 20v-1a3.5 3.5 0 0 0-2.5-3.35"
-                    stroke="currentColor"
-                    stroke-width="1.6"
-                    stroke-linecap="round"
-                  />
-                </svg>
-                {{ room.playerCount }}/{{ room.maxPlayers }}
-              </span>
-              <span class="room-fact">
-                <svg class="icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                  <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.6" />
-                  <path
-                    d="M9.5 9.5a2.5 2.5 0 1 1 3.4 2.33c-.7.28-1.4.87-1.4 1.67v.3"
-                    stroke="currentColor"
-                    stroke-width="1.6"
-                    stroke-linecap="round"
-                  />
-                  <circle cx="12" cy="16.5" r="0.9" fill="currentColor" />
-                </svg>
-                {{ room.questionCount }}
-              </span>
-              <span class="room-fact">
-                <svg class="icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                  <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.6" />
-                  <path
-                    d="M12 7v5l3.5 2"
-                    stroke="currentColor"
-                    stroke-width="1.6"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                  />
-                </svg>
-                {{ room.secondsPerQuestion }}s
-              </span>
-            </div>
-
+            <span class="room-mode-badge">{{ 'createRoom.gameModeOption.' + room.gameMode | transloco }}</span>
+            <span class="card-title">{{ room.name }}</span>
+            <span class="card-desc">
+              {{ room.playerCount }}/{{ room.maxPlayers }} {{ 'lobby.players' | transloco }} ·
+              {{ 'lobby.questionsInfo' | transloco: { count: room.questionCount, seconds: room.secondsPerQuestion } }}
+            </span>
             @if (auth.isRegistered()) {
-              <button
-                type="button"
-                class="btn-join"
-                [disabled]="room.status !== 'Waiting' || room.playerCount >= room.maxPlayers"
-                (click)="join(room)"
-              >
+              <button type="button" class="btn-join" [disabled]="room.playerCount >= room.maxPlayers" (click)="join(room)">
                 {{ 'lobby.join' | transloco }}
               </button>
             } @else {
-              <a class="btn-join btn-join-ghost" [routerLink]="['/rooms', room.id]">
-                {{ 'lobby.watch' | transloco }}
-              </a>
+              <a class="btn-join btn-join-ghost" [routerLink]="['/rooms', room.id]">{{ 'lobby.watch' | transloco }}</a>
             }
           </li>
+        } @empty {
+          <li class="row-empty">{{ 'lobby.noRooms' | transloco }}</li>
         }
-      </ul>
-    }
-  } @else if (activeTab() === 'tournament') {
-    @if (tournaments().length === 0) {
-      <p class="empty-state">{{ 'lobby.noTournaments' | transloco }}</p>
-    } @else {
-      <ul class="room-list">
-        @for (tournament of tournaments(); track tournament.id) {
-          <li class="room-card">
-            <div class="room-card-top">
-              <span class="room-status status-dot" [class]="'status-' + tournament.status">
-                {{ 'lobby.status.' + tournament.status | transloco }}
-              </span>
-              <span class="room-mode-badge">{{ 'createRoom.gameModeOption.' + tournament.gameMode | transloco }}</span>
-            </div>
+      }
+    </ul>
+  </section>
 
-            <span class="room-name">{{ tournament.name }}</span>
-
-            <div class="room-facts">
-              <span class="room-fact">
-                <svg class="icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                  <path
-                    d="M17 20v-1a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v1"
-                    stroke="currentColor"
-                    stroke-width="1.6"
-                    stroke-linecap="round"
-                  />
-                  <circle cx="9" cy="8" r="3" stroke="currentColor" stroke-width="1.6" />
-                  <path d="M16 3.2a3 3 0 0 1 0 5.8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
-                  <path
-                    d="M20.5 20v-1a3.5 3.5 0 0 0-2.5-3.35"
-                    stroke="currentColor"
-                    stroke-width="1.6"
-                    stroke-linecap="round"
-                  />
-                </svg>
-                {{ tournament.playerCount }}/{{ tournament.tournamentSize }}
-              </span>
-            </div>
-
-            <a class="btn-join btn-join-ghost" [routerLink]="['/tournaments', tournament.id]">
-              {{ 'tournaments.view' | transloco }}
-            </a>
-          </li>
-        }
-      </ul>
-    }
-  }
+  <!-- Row: tournaments. -->
+  <section class="row">
+    <div class="row-head">
+      <h2>{{ 'lobby.rows.tournaments' | transloco }}</h2>
+      @if (auth.isRegistered()) {
+        <button type="button" class="secondary row-action" (click)="openCreate(null, 'tournament')">
+          {{ 'lobby.createTournament' | transloco }}
+        </button>
+      }
+      @if (tournaments().length > 1) {
+        <div class="row-arrows">
+          <button type="button" class="arrow" [attr.aria-label]="'lobby.scrollPrev' | transloco" (click)="scrollRow(tournamentTrack, -1)">‹</button>
+          <button type="button" class="arrow" [attr.aria-label]="'lobby.scrollNext' | transloco" (click)="scrollRow(tournamentTrack, 1)">›</button>
+        </div>
+      }
+    </div>
+    <ul class="track" #tournamentTrack>
+      @for (tournament of tournaments(); track tournament.id) {
+        <li class="room-card">
+          <span class="room-mode-badge">{{ 'createRoom.gameModeOption.' + tournament.gameMode | transloco }}</span>
+          <span class="card-title">{{ tournament.name }}</span>
+          <span class="card-desc">
+            {{ 'lobby.status.' + tournament.status | transloco }} · {{ tournament.playerCount }}/{{ tournament.tournamentSize }}
+          </span>
+          <a class="btn-join btn-join-ghost" [routerLink]="['/tournaments', tournament.id]">{{ 'tournaments.view' | transloco }}</a>
+        </li>
+      } @empty {
+        <li class="row-empty">{{ 'lobby.noTournaments' | transloco }}</li>
+      }
+    </ul>
+  </section>
 </div>
