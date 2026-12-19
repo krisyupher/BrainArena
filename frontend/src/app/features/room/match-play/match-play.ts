@@ -15,14 +15,17 @@ import {
 } from '../../../core/models/match.model';
 import { MultipleChoicePanel } from './multiple-choice-panel/multiple-choice-panel';
 import { CalculationPanel } from './calculation-panel/calculation-panel';
+import { EquationPanel } from './equation-panel/equation-panel';
+import { TranscriptionPanel } from './transcription-panel/transcription-panel';
 import { FlashArithmeticPanel } from './flash-arithmetic-panel/flash-arithmetic-panel';
+import { SimonMemoryPanel } from './simon-memory-panel/simon-memory-panel';
 import { Chat } from '../chat/chat';
 import { CompetitorsPanel, CompetitorViewModel } from '../competitors-panel/competitors-panel';
 
 type Phase = 'countdown' | 'question' | 'reveal';
 
 @Component({
-  imports: [TranslocoPipe, MultipleChoicePanel, CalculationPanel, FlashArithmeticPanel, Chat, CompetitorsPanel],
+  imports: [TranslocoPipe, MultipleChoicePanel, CalculationPanel, EquationPanel, TranscriptionPanel, FlashArithmeticPanel, SimonMemoryPanel, Chat, CompetitorsPanel],
   selector: 'app-match-play',
   styleUrl: './match-play.scss',
   templateUrl: './match-play.html'
@@ -44,9 +47,9 @@ export class MatchPlay implements OnInit, OnDestroy {
   readonly errorMessage = signal<string | null>(null);
   /** Unknown until the room detail lookup resolves — the answer UI stays hidden until then. */
   readonly isParticipant = signal<boolean | null>(null);
-  /** The latest server-paced flash number for the current question (flash-arithmetic only). */
+  /** The latest server-paced presentation item (a flash number or Simon colour). */
   readonly flashNumber = signal<FlashNumberEvent | null>(null);
-  /** Always true except for a flash-arithmetic question whose numbers are still being shown. */
+  /** Always true except while a server-paced presentation is still being shown. */
   readonly answerWindowOpen = signal(true);
 
   /**
@@ -128,7 +131,7 @@ export class MatchPlay implements OnInit, OnDestroy {
         this.selectedOption.set(null);
         this.mySubmittedAnswer.set(null);
         this.flashNumber.set(null);
-        this.answerWindowOpen.set(event.kind !== 'flash-arithmetic');
+        this.answerWindowOpen.set(event.kind !== 'flash-arithmetic' && event.kind !== 'simon-memory');
         this.answerLocked.set(false);
         this.errorMessage.set(null);
         this.setEndsAt(new Date(event.endsAtUtc));
@@ -227,6 +230,19 @@ export class MatchPlay implements OnInit, OnDestroy {
 
     this.roomHub
       .submitNumericAnswer(this.roomId, question.matchQuestionId, value)
+      .catch((err: Error) => this.errorMessage.set(err?.message ?? null));
+  }
+
+  submitText(value: string): void {
+    const question = this.currentQuestion();
+    if (!this.isParticipant() || this.answerLocked() || this.phase() !== 'question' || !this.answerWindowOpen() || !question) {
+      return;
+    }
+
+    this.answerLocked.set(true);
+
+    this.roomHub
+      .submitTextAnswer(this.roomId, question.matchQuestionId, value)
       .catch((err: Error) => this.errorMessage.set(err?.message ?? null));
   }
 

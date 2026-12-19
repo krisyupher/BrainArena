@@ -3,7 +3,7 @@
 Real-time multiplayer quiz competitions in rooms. Angular + ASP.NET Core (SignalR) + PostgreSQL.
 
 Built in phases per the project brief, then extended well past it — the original four phases are
-done, and the app has grown two more game modes, spectating, tournaments, solo practice (no
+done, and the app has grown several more game modes, spectating, tournaments, solo practice (no
 account needed), and a full visual/theming redesign on top:
 
 - **Phase 1 — accounts and lobby**: register/login (JWT), a lobby that lists open rooms live
@@ -57,6 +57,17 @@ account needed), and a full visual/theming redesign on top:
   arbitrarily — this decides who advances in a tournament. Login, registration and room creation
   are rate-limited. Guest sessions are practice-only (multiplayer, tournaments, chat and reactions
   need a real account) and are deleted automatically once they expire.
+- **Phase 14 — game store and two new games**: a store in the header menu sells the game types. Buying a
+  game lets its owner open shared servers for it; anyone can practise alone for free and join servers.
+  Two new games: **solving equations**, answered as an algebraic expression (any equivalent form is
+  accepted), and **audio transcription**, where players type a recording exactly, scored on words,
+  punctuation and spelling. Payments run through Mercado Pago (Colombia) when configured, and otherwise
+  through a simulated checkout for testing. Admins upload transcription recordings from the admin page.
+- **Phase 15 — Simon memory**: a four-colour memory game for rooms, tournaments and solo practice.
+  The server lights one colour at a time and only then opens the answer window; every player in a
+  shared match sees the same pattern and repeats it by pressing the colours in the same order.
+  Easy, Medium and Hard choose a fixed pattern length and presentation speed for the whole shared
+  match, so difficulty never changes from player to player mid-game.
 
 ## Prerequisites
 
@@ -211,9 +222,27 @@ afterward is remembered (`localStorage`) and takes over from then on.
   picker in any phase so far.
 - The admin page supports add, edit, and JSON import (matching the brief); there's no delete
   endpoint since the brief didn't ask for one.
+- Store prices (COP) are placeholders in `ProductSeeder` until you confirm them. Real payments need Mercado Pago credentials and HTTPS return URLs.
 - Rate limits are keyed on the client's IP address. Behind a reverse proxy or load balancer, the
   app needs forwarded-headers configuration first, or every user would share the proxy's limit.
   The limits themselves are configurable under `RateLimiting` in `appsettings.json`.
 - Reported chat messages are just flagged (`IsReported = true`) in the database — there's no
   admin moderation view to act on reports yet, since the brief only asked for the Report button
   itself, not a review workflow.
+## Deployment notes (2026-12-19)
+
+### Current setup
+
+- Frontend: Angular on Vercel at https://brain-arena-sepia.vercel.app. The output directory is `dist/frontend/browser`; production deployment and direct reload of `/lobby` were verified.
+- API: ASP.NET Core and SignalR run as the `brainarena-api` Docker web service on Render Free (Ohio), built from `backend/` on `main`: https://brainarena-api-eu56.onrender.com.
+- Database: Neon Free PostgreSQL project `brainarena`, production branch, AWS US East 2 (Ohio). The API runs migrations and seeds data on startup; 80 questions were present after deployment.
+- Vercel routing rules forward `/api/:path*` and `/hubs/:path*` to the corresponding paths on Render. This keeps browser requests on the Vercel origin.
+- Render environment variables configured: `Cors__AllowedOrigin`, `ConnectionStrings__Default`, `Jwt__SigningKey`, and `Admin__Password`. Do not commit their values. JWT and admin secrets were saved in NordPass; the connection string is available in Neon.
+
+### Verification and follow-up
+
+- A solo practice room was created in production; a correct answer scored 102 points and the next question appeared. POST negotiation for SignalR returned 200.
+- WebSocket did not connect during that test; SignalR fell back to Server-Sent Events. Investigate the WebSocket path through Vercel and Render, then test multiplayer with two clients, reconnects, and scoring end to end.
+- Render Free sleeps after inactivity and may take about a minute to wake. Account for cold starts in the user experience and recheck the free-plan limits before relying on them.
+- Before broader use, review CORS and production credentials, backups and recovery for Neon, and logs and monitoring. Keep secrets out of the repository.
+- If the API scales to multiple instances, review in-memory room and SignalR state and use suitable shared state and a SignalR scale-out mechanism before relying on cross-instance multiplayer.

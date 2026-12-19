@@ -43,5 +43,9 @@ export const routes: Routes = [
     canActivate: [authGuard, adminGuard],
     loadComponent: () => import('./features/admin/admin').then((m) => m.Admin)
   },
+  {
+    path: 'tienda',
+    loadComponent: () => import('./features/store/store').then((m) => m.StorePage)
+  },
   { path: '**', redirectTo: 'lobby' }
 ];

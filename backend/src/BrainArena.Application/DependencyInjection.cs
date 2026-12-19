@@ -4,6 +4,7 @@ using BrainArena.Application.Chat;
 using BrainArena.Application.Matches;
 using BrainArena.Application.Questions;
 using BrainArena.Application.Rooms;
+using BrainArena.Application.Store;
 using BrainArena.Application.Tournaments;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -18,10 +19,15 @@ public static class DependencyInjection
         services.AddScoped<IQuestionService, QuestionService>();
         services.AddScoped<IChatService, ChatService>();
         services.AddScoped<ITournamentService, TournamentService>();
+        services.AddScoped<IStoreService, StoreService>();
+        services.AddSingleton(TimeProvider.System);
 
         services.AddSingleton<IGameMode, MultipleChoiceGameMode>();
         services.AddSingleton<IGameMode, CalculationGameMode>();
         services.AddSingleton<IGameMode, FlashArithmeticGameMode>();
+        services.AddSingleton<IGameMode, SimonMemoryGameMode>();
+        services.AddSingleton<IGameMode, EquationGameMode>();
+        services.AddSingleton<IGameMode, TranscriptionGameMode>();
         services.AddSingleton<IGameModeRegistry, GameModeRegistry>();
         services.AddSingleton<IChatRateLimiter, ChatRateLimiter>();
         services.AddSingleton<TournamentAdvancementLock>();

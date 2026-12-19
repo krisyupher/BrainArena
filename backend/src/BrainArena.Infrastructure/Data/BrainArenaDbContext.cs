@@ -18,6 +18,9 @@ public class BrainArenaDbContext(DbContextOptions<BrainArenaDbContext> options) 
     public DbSet<TournamentPlayer> TournamentPlayers => Set<TournamentPlayer>();
     public DbSet<TournamentRound> TournamentRounds => Set<TournamentRound>();
     public DbSet<TournamentRoundRoom> TournamentRoundRooms => Set<TournamentRoundRoom>();
+    public DbSet<Product> Products => Set<Product>();
+    public DbSet<Purchase> Purchases => Set<Purchase>();
+    public DbSet<QuestionAudio> QuestionAudios => Set<QuestionAudio>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

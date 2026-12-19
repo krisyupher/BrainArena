@@ -28,4 +28,7 @@ public interface IMatchOrchestrator
     MatchSpectatorSyncPayload? Snapshot(Guid roomId);
 
     void MarkDisconnected(Guid roomId, Guid userId);
+
+    /// <summary>The question id behind a match question only while it is open for answering; null otherwise. Gates audio playback.</summary>
+    Guid? OpenQuestionId(Guid matchQuestionId);
 }

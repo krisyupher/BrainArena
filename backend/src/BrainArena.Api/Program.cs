@@ -105,6 +105,7 @@ using (var scope = app.Services.CreateScope())
 }
 await AdminSeeder.SeedAsync(app.Services);
 await QuestionSeeder.SeedAsync(app.Services);
+await ProductSeeder.SeedAsync(app.Services);
 
 if (app.Environment.IsDevelopment())
 {

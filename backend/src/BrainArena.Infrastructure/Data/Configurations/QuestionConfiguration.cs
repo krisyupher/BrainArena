@@ -14,6 +14,7 @@ public class QuestionConfiguration : IEntityTypeConfiguration<Question>
         builder.Property(q => q.Text).IsRequired();
         builder.Property(q => q.Explanation).IsRequired();
         builder.Property(q => q.Language).IsRequired().HasMaxLength(5);
+        builder.Property(q => q.CorrectTextAnswer).HasMaxLength(1000);
 
         builder.HasIndex(q => new { q.Topic, q.Language });
     }

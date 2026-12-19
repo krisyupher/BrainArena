@@ -1,0 +1,78 @@
+.store-page {
+  max-width: 880px;
+  margin: 0 auto;
+  padding: 0 16px;
+}
+
+.store-eyebrow {
+  color: var(--color-primary);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.store-intro,
+.store-note {
+  color: var(--color-muted);
+}
+
+.store-test-banner {
+  border: 1px dashed var(--color-gold);
+  border-radius: var(--radius);
+  padding: 8px 12px;
+  color: var(--color-gold);
+  font-size: 0.85rem;
+}
+
+.store-notice {
+  color: var(--color-success);
+  font-weight: 600;
+}
+
+.product-grid {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: var(--spacing);
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+}
+
+.product-card {
+  background: linear-gradient(165deg, var(--color-surface-elevated) 0%, var(--color-surface) 100%);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  padding: calc(var(--spacing) * 1.25);
+  box-shadow: var(--shadow-panel);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+
+  h2 {
+    margin: 0;
+  }
+
+  &.owned {
+    border-color: var(--color-success);
+  }
+}
+
+.product-description {
+  color: var(--color-muted);
+  font-size: 0.9rem;
+  flex: 1;
+}
+
+.product-price {
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--color-primary);
+  margin: 0;
+}
+
+.owned-tag {
+  color: var(--color-success);
+  font-weight: 700;
+  font-size: 0.85rem;
+}

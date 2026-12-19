@@ -113,7 +113,7 @@ public class FlashArithmeticSolitaryMatchFlowTests(IntegrationTestFactory factor
                 {
                     try
                     {
-                        await conn.InvokeAsync("SubmitAnswer", roomId, flashing.Key, null, 1m);
+                        await conn.InvokeAsync("SubmitAnswer", roomId, flashing.Key, null, 1m, null);
                         earlyAnswerRefused = false;
                     }
                     catch (HubException)
@@ -135,7 +135,7 @@ public class FlashArithmeticSolitaryMatchFlowTests(IntegrationTestFactory factor
 
                 var sum = seen.Values.Sum();
                 decimal answer = answerCorrectly[question.Index] ? sum : sum + 1;
-                await conn.InvokeAsync("SubmitAnswer", roomId, matchQuestionId, null, answer);
+                await conn.InvokeAsync("SubmitAnswer", roomId, matchQuestionId, null, answer, null);
                 submitted[question.Index] = answer;
             }
 

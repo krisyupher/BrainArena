@@ -55,6 +55,10 @@
             </button>
           </div>
 
+          <a routerLink="/tienda" class="dropdown-item" (click)="dropdownOpen.set(false)">
+            {{ 'app.store' | transloco }}
+          </a>
+
           <button type="button" class="dropdown-item" (click)="toggleTheme()">
             @if (theme.theme() === 'dark') {
               {{ 'app.themeLight' | transloco }}

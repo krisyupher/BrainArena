@@ -83,7 +83,7 @@ public class SolitaryMatchFlowTests(IntegrationTestFactory factory) : IClassFixt
             if (latestQuestion is { } q && answeredIndexes.Add(q.Index))
             {
                 var correctAnswer = ComputeExpected(q.Text);
-                await conn.InvokeAsync("SubmitAnswer", roomId, q.MatchQuestionId, null, correctAnswer);
+                await conn.InvokeAsync("SubmitAnswer", roomId, q.MatchQuestionId, null, correctAnswer, null);
             }
 
             await Task.Delay(200);

@@ -4,6 +4,13 @@ import { Observable } from 'rxjs';
 import { QuestionDto, QuestionImportResult, QuestionUpsertRequest } from '../models/question.model';
 import { RoomTopic } from '../models/room.model';
 
+export interface TranscriptionQuestion {
+  id: string;
+  topic: RoomTopic;
+  language: string;
+  transcript: string;
+}
+
 @Injectable({ providedIn: 'root' })
 export class QuestionService {
   private readonly http = inject(HttpClient);
@@ -23,5 +30,9 @@ export class QuestionService {
 
   import(requests: QuestionUpsertRequest[]): Observable<QuestionImportResult> {
     return this.http.post<QuestionImportResult>('/api/questions/import', requests);
+  }
+
+  createTranscription(form: FormData): Observable<TranscriptionQuestion> {
+    return this.http.post<TranscriptionQuestion>('/api/questions/transcription', form);
   }
 }

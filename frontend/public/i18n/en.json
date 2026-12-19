@@ -6,7 +6,8 @@
     "admin": "Admin",
     "settings": "Settings",
     "themeLight": "Switch to light mode",
-    "themeDark": "Switch to dark mode"
+    "themeDark": "Switch to dark mode",
+    "store": "Store"
   },
   "auth": {
     "login": {
@@ -74,7 +75,10 @@
     "gameModeOption": {
       "multiple-choice": "Multiple choice",
       "calculation": "Calculation",
-      "flash-arithmetic": "Flash mental arithmetic"
+      "flash-arithmetic": "Flash mental arithmetic",
+        "simon-memory": "Simon memory",
+      "equations": "Solving equations",
+      "transcription": "Audio transcription"
     },
     "topic": "Topic",
     "difficulty": "Difficulty",
@@ -91,7 +95,9 @@
     "submit": "Create",
     "cancel": "Cancel",
     "shareCodeCreated": "Private room created. Share code:",
-    "solitaryStartFailed": "Couldn't start your practice match — not enough questions for this topic yet. Try a different topic or mode."
+    "solitaryStartFailed": "Couldn't start your practice match — not enough questions for this topic yet. Try a different topic or mode.",
+    "lockedHint": "This game is sold in the store. Buy it to open shared servers, or practise alone for free.",
+    "goToStore": "Go to the store"
   },
   "room": {
     "eyebrow": "Waiting Room",
@@ -126,6 +132,27 @@
       "bestStreak": "Best streak",
       "accuracy": "Accuracy",
       "sumPlaceholder": "Sum of the numbers"
+    },
+      "simon": {
+        "label": "Simon memory game",
+        "watch": "Watch the pattern",
+        "getReady": "Get ready to repeat it",
+        "repeat": "Repeat the pattern: {{selected}} of {{total}}",
+        "colour": {
+          "red": "Red",
+          "blue": "Blue",
+          "green": "Green",
+          "yellow": "Yellow"
+        }
+      },
+    "equation": {
+      "placeholder": "Expression for x, e.g. (c - b)/a",
+      "hint": "Solve for x in terms of a, b and c. Use * or · to multiply and / to divide."
+    },
+    "transcription": {
+      "placeholder": "Type exactly what you hear, with punctuation and accents.",
+      "hint": "Points for every word, punctuation mark and spelling. The recording plays only while the question is open.",
+      "correctWas": "The exact transcript was"
     }
   },
   "admin": {
@@ -149,7 +176,19 @@
     "allTopics": "All topics",
     "loading": "Loading questions...",
     "noQuestions": "No questions for this filter yet.",
-    "edit": "Edit"
+    "edit": "Edit",
+    "transcription": {
+      "open": "New transcription",
+      "title": "New transcription question",
+      "topic": "Topic",
+      "language": "Language",
+      "audio": "Recording",
+      "audioHint": "MP3, WAV, OGG, M4A or WebM, up to 2 MB.",
+      "transcript": "Exact transcript",
+      "submit": "Save question",
+      "cancel": "Cancel",
+      "saved": "Transcription question saved."
+    }
   },
   "chat": {
     "title": "Chat",
@@ -178,5 +217,36 @@
     "round": "Round {{number}}",
     "finalRound": "Final",
     "eliminatedAtRound": "(eliminated round {{round}})"
+  },
+  "store": {
+    "eyebrow": "Store",
+    "title": "Game store",
+    "intro": "Anyone can practise every game alone for free. Buy a game to open shared servers for it, where other players join and compete.",
+    "testMode": "Test mode: purchases are free and no payment is charged.",
+    "createAccountToBuy": "Create an account to buy games",
+    "purchased": "Purchase complete. You can now open servers for this game.",
+    "loadFailed": "The store could not be loaded. Try again in a moment.",
+    "owned": "Owned",
+    "buy": "Buy",
+    "soloNote": "Solo practice is always free. Other players can join your servers without buying.",
+    "products": {
+      "flash-arithmetic": {
+        "name": "Quick addition",
+        "description": "Numbers flash on screen one at a time. Type their sum as fast as you can."
+      },
+      "equations": {
+        "name": "Solving equations",
+        "description": "Solve for x with symbols such as a, b and c. Equivalent forms of the answer are accepted."
+      },
+      "transcription": {
+        "name": "Transcription",
+        "description": "Listen to a recording and write it down exactly, with punctuation and spelling. Points for every word right."
+      }
+    },
+    "payment": {
+      "aprobado": "Payment received. Your purchase is confirmed as soon as the payment network reports it.",
+      "rechazado": "The payment was not completed. You have not been charged for this game.",
+      "pendiente": "Your payment is pending. The game unlocks once it is approved."
+    }
   }
 }

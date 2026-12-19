@@ -13,7 +13,7 @@ Core non-negotiable rules baked into the design (don't compromise these when tou
 the server is the sole authority over timing, correctness and scoring — clients never receive a
 correct answer before a question closes, and all scoring uses the server's own clock, never a
 client-reported timestamp. The quiz mode itself is pluggable (`IGameMode`); multiple-choice,
-calculation, and flash mental arithmetic all exist today (see "The pluggable game mode" and "Flash
+calculation, flash mental arithmetic, equations and audio transcription all exist today (see "The pluggable game mode" and "Flash
 Mental Arithmetic" below).
 
 Beyond the original brief's 4 phases, the app also supports **anonymous spectating** (browse the
@@ -576,3 +576,77 @@ uses, so existing `err.error.title` handling in Angular just works. Limits run b
 rejected-anyway request still spends a token. Partitions use `RemoteIpAddress` — behind a reverse
 proxy that needs forwarded-headers configuration first. Hub invocations (e.g. reactions) are not
 rate-limited.
+
+### Store: game types are bought, shared servers are gated on the purchase
+
+The store (`/tienda`, linked from the header menu) sells the game modes. A **product's key is the mode
+key** it unlocks (`Product` rows: `flash-arithmetic`, `equations`, `transcription`), so there is no separate
+mapping to keep in sync. Solo practice (`Kind == Solitary`) of every mode is free for everyone, guests
+included. Creating a **shared** room or tournament of a store mode needs a completed `Purchase` by the
+creator: `StoreService.EnsureCanHostAsync` is called from `RoomService.CreateRoomAsync` (non-solitary only)
+and `TournamentService.CreateTournamentAsync`, and returns 403 with the product name. Anyone registered can
+join a buyer's server; guests can't buy at all (`AuthPolicies.RegisteredUser` on the purchase endpoint).
+`Purchase` is unique per (user, product), so re-buying is idempotent. Prices (`ProductSeeder`, COP) are
+placeholders to confirm before opening real payments.
+
+**Payments go through `IPaymentGateway`**, chosen by `Store:PaymentProvider`:
+- `Simulated` (default in `appsettings.json`): purchases complete instantly, nothing is charged. The
+  catalog reports `paymentMode: "Simulated"` and the store page shows a test-mode banner.
+- `MercadoPago` (Checkout Pro, Colombia — PSE and cards): the purchase stays `Pending` and the frontend
+  redirects to `init_point`. Configure `MercadoPago:AccessToken`, `WebhookSecret`, `PublicApiBaseUrl`
+  (where Mercado Pago can reach the webhook) and `FrontendBaseUrl` (where buyers return). `back_urls`
+  must be HTTPS in production or `auto_return` is rejected.
+
+**The webhook never grants access by itself** (`POST /api/store/webhooks/mercadopago`, anonymous):
+1. the body and query only point at a payment id; a `type` other than `payment` is ignored;
+2. the `x-signature` HMAC is checked (`MercadoPagoSignature`: `id:{data.id};request-id:…;ts:…;`, constant-time
+   compare) — a bad signature gets 401, which makes Mercado Pago retry;
+3. the payment is fetched from the provider and must be `approved`, reference the purchase id, and match the
+   product's price exactly;
+4. completion is idempotent. The return page polls the catalog for a short while, since the webhook can
+   lag the redirect.
+
+### Equations and symbolic answers (`EquationGameMode`, `Application/Symbolic/`)
+
+Players solve for `x` in `a·x + b = c`-style problems and type the solution as an expression (`(c - b)/a`).
+Only symbolic answers are accepted; there are no numeric variants. Answers are compared by evaluating both
+expressions with **exact rationals** (`BigInteger`-backed `Rational`) at 12 fixed sample points for `a, b, c`
+and requiring equality wherever both are defined, so `c/a - b/a`, `x = (-b + c)/a` and `2*(c-b)/(2*a)` all
+count. The parser accepts implicit multiplication (`2a`, `2(c-b)`), `· × ÷ ²` typing variants, and integer
+exponents only. The reference solution lives in `Question.CorrectTextAnswer` and is revealed only after the
+question closes; `SubmitAnswer` gained a fifth argument, `textAnswer`, which every caller now passes.
+
+### Audio transcription (`TranscriptionGameMode`, `Application/Transcription/TranscriptionScorer`)
+
+Transcription questions are admin-recorded bank items (`QuestionType.Transcription`): the audio lives in
+`QuestionAudio` (bytea, MP3/WAV/OGG/M4A/WebM, max 2 MB) and the exact text in `Question.CorrectTextAnswer`.
+Admin upload: `POST /api/questions/transcription` (multipart, Admin only), with a form in the admin page.
+The admin **list** shows only multiple-choice questions for now; transcription items aren't editable yet.
+
+**Audio is served only while its question is open**: `GET /api/matches/questions/{matchQuestionId}/audio`
+is anonymous (spectators hear it live) and 404s unless `MatchOrchestrator.OpenQuestionId` says that
+question is in its `Question` phase. Responses are `no-store`. The transcript is never in the question
+payload, only in the reveal.
+
+Scoring is deterministic (no AI call, so the same text always scores the same): a token-level weighted
+edit distance over words (1 point each) and punctuation marks (0.5 each). Case/accent-only differences cost
+0.25, one- or two-letter misspellings 0.5, anything else 1. Accuracy ≥ 0.85 counts as correct and earns
+the speed bonus; points are `round(accuracy × 100)` plus the bonus only when correct (so a near miss still
+earns partial credit without the bonus). `ScoringService.SpeedBonus` is shared with the other modes.
+
+### Bank queries must filter by question type (a real bug, now fixed)
+
+Calculation, flash and equation questions are generated per match, and `MatchOrchestrator`'s bulk insert
+persists them as `Question` rows (about 65 of them existed in dev). The bank queries didn't filter by type,
+so the **admin question list returned 500** (generated rows have no options to map) and **multiple-choice
+rooms could draw generated questions** and stall. `QuestionRepository` now filters every bank query by type.
+Anything new that reads `Questions` must do the same.
+
+### Operational notes
+
+- The EF tool was blocked by Windows Application Control for one session
+  (`An Application Control policy has blocked this file`). Retrying did not help; the migration
+  `20261022220000_AddPurchasePaymentReference` was written by hand (a single nullable column, plus the
+  snapshot) and applies cleanly. Prefer `dotnet ef migrations add` when the policy allows it.
+- The Docker `api` image must be rebuilt (`docker compose up -d --build`) to pick up the store, equations
+  and transcription code; migrations run at startup.

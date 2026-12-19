@@ -155,17 +155,17 @@ public class RoomHub(
     }
 
     /// <summary>
-    /// Accepts either answer shape — exactly one of the two should be non-null, depending on the
-    /// room's game mode. The mode itself validates which (and rejects a malformed/missing one);
-    /// this method stays mode-agnostic.
+    /// Accepts one answer shape — exactly one field should be non-null, depending on the room's game
+    /// mode. The mode itself validates which (and rejects a malformed/missing one); this method stays
+    /// mode-agnostic.
     /// </summary>
     [Authorize]
-    public async Task SubmitAnswer(Guid roomId, Guid matchQuestionId, int? selectedOptionIndex, decimal? numericAnswer)
+    public async Task SubmitAnswer(Guid roomId, Guid matchQuestionId, int? selectedOptionIndex, decimal? numericAnswer, string? textAnswer)
     {
         try
         {
             await matchOrchestrator.SubmitAnswerAsync(
-                roomId, Context.User!.GetUserId(), matchQuestionId, new SubmittedAnswer(selectedOptionIndex, numericAnswer));
+                roomId, Context.User!.GetUserId(), matchQuestionId, new SubmittedAnswer(selectedOptionIndex, numericAnswer, textAnswer));
         }
         catch (AppException ex)
         {

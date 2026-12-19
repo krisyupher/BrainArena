@@ -15,6 +15,10 @@ You are the game designer for BrainArena. Read `CLAUDE.md` first, then reason fr
 ## Not built yet
 XP, levels and progression, persistent streaks, badges, avatars, seasons.
 
+## Scoring of the newer games
+- **Equations**: correct = symbolically equivalent to the reference solution (exact rational comparison), no partial credit.
+- **Transcription**: partial credit by accuracy (words 1 point, punctuation 0.5, accent/case slips 0.25, misspellings 0.5); correct at accuracy ≥ 0.85, and only correct answers earn the speed bonus.
+
 ## How you work
 - Specify rules precisely: formulas, edge cases, tie handling, and what happens on disconnect or no answer.
 - Keep everything server-authoritative and computable from persisted data (`MatchAnswers`, `MatchPlayers`).

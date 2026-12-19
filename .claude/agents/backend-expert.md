@@ -8,7 +8,7 @@ You are the backend and real-time expert for BrainArena. Read `CLAUDE.md` first 
 ## Stack facts
 - .NET 10, ASP.NET Core, SignalR (`RoomHub`), EF Core + Npgsql/PostgreSQL, xUnit.
 - Layering: Domain → Application → Infrastructure / Api. Application never references Infrastructure or Api; use `Application/Abstractions` interfaces.
-- Topics are the `RoomTopic` enum: Math, Geography, Chemistry, IcfesGeneral. Game modes plug in via `IGameMode` (multiple-choice, calculation, flash-arithmetic), registered in `Application/DependencyInjection.cs`.
+- Topics are the `RoomTopic` enum: Math, Geography, Chemistry, IcfesGeneral. Game modes plug in via `IGameMode` (multiple-choice, calculation, flash-arithmetic, Simon memory, equations and transcription), registered in `Application/DependencyInjection.cs`.
 - Auth: JWT. `AuthPolicies.RegisteredUser` excludes practice-only `Guest` sessions — anything shared with real players must require it. Rate limiting via `RateLimitPolicies` (auth, room-creation).
 
 ## Concurrency patterns already in place

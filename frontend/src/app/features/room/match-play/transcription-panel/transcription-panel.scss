@@ -1,0 +1,51 @@
+.recording {
+  display: block;
+  width: 100%;
+  margin: var(--spacing) 0;
+}
+
+.transcription-form {
+  display: grid;
+  gap: 10px;
+  margin: 0 0 4px;
+
+  textarea {
+    width: 100%;
+    font-family: var(--font-body);
+    font-size: 1.05rem;
+    resize: vertical;
+  }
+
+  button {
+    justify-self: end;
+    width: auto;
+  }
+}
+
+.transcription-hint {
+  text-align: center;
+  color: var(--color-muted);
+  font-size: 0.8rem;
+  margin: 0 0 var(--spacing);
+}
+
+.transcription-reveal {
+  text-align: center;
+  background: linear-gradient(165deg, var(--color-surface-elevated) 0%, var(--color-surface) 100%);
+  border: 2px solid var(--color-success);
+  border-radius: var(--radius);
+  padding: 10px 16px;
+  margin: var(--spacing) 0;
+  font-weight: 600;
+
+  strong {
+    font-family: var(--font-body);
+    color: var(--color-success);
+  }
+}
+
+.spectator-tag {
+  text-align: center;
+  color: var(--color-muted);
+  font-size: 0.85rem;
+}

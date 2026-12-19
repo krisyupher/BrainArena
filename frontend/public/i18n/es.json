@@ -6,7 +6,8 @@
     "admin": "Admin",
     "settings": "Configuración",
     "themeLight": "Cambiar a modo claro",
-    "themeDark": "Cambiar a modo oscuro"
+    "themeDark": "Cambiar a modo oscuro",
+    "store": "Tienda"
   },
   "auth": {
     "login": {
@@ -74,7 +75,10 @@
     "gameModeOption": {
       "multiple-choice": "Opción múltiple",
       "calculation": "Cálculo",
-      "flash-arithmetic": "Aritmética relámpago"
+      "flash-arithmetic": "Aritmética relámpago",
+        "simon-memory": "Memoria Simón",
+      "equations": "Resolver ecuaciones",
+      "transcription": "Transcripción de audio"
     },
     "topic": "Tema",
     "difficulty": "Dificultad",
@@ -91,7 +95,9 @@
     "submit": "Crear",
     "cancel": "Cancelar",
     "shareCodeCreated": "Sala privada creada. Código para compartir:",
-    "solitaryStartFailed": "No se pudo iniciar tu práctica — todavía no hay suficientes preguntas para este tema. Prueba otro tema o modo."
+    "solitaryStartFailed": "No se pudo iniciar tu práctica — todavía no hay suficientes preguntas para este tema. Prueba otro tema o modo.",
+    "lockedHint": "Este juego se vende en la tienda. Compralo para abrir servidores compartidos, o practica en solitario gratis.",
+    "goToStore": "Ir a la tienda"
   },
   "room": {
     "eyebrow": "Sala de espera",
@@ -126,6 +132,27 @@
       "bestStreak": "Mejor racha",
       "accuracy": "Precisión",
       "sumPlaceholder": "Suma de los números"
+    },
+      "simon": {
+        "label": "Juego de memoria Simón",
+        "watch": "Observa el patrón",
+        "getReady": "Prepárate para repetirlo",
+        "repeat": "Repite el patrón: {{selected}} de {{total}}",
+        "colour": {
+          "red": "Rojo",
+          "blue": "Azul",
+          "green": "Verde",
+          "yellow": "Amarillo"
+        }
+      },
+    "equation": {
+      "placeholder": "Expresión para x, p. ej. (c - b)/a",
+      "hint": "Despeja x en términos de a, b y c. Usa * o · para multiplicar y / para dividir."
+    },
+    "transcription": {
+      "placeholder": "Escribe exactamente lo que oyes, con puntuación y tildes.",
+      "hint": "Puntos por cada palabra, signo de puntuación y ortografía. La grabación solo suena mientras la pregunta está abierta.",
+      "correctWas": "La transcripción exacta era"
     }
   },
   "admin": {
@@ -149,7 +176,19 @@
     "allTopics": "Todos los temas",
     "loading": "Cargando preguntas...",
     "noQuestions": "No hay preguntas para este filtro todavía.",
-    "edit": "Editar"
+    "edit": "Editar",
+    "transcription": {
+      "open": "Nueva transcripción",
+      "title": "Nueva pregunta de transcripción",
+      "topic": "Tema",
+      "language": "Idioma",
+      "audio": "Grabación",
+      "audioHint": "MP3, WAV, OGG, M4A o WebM, máximo 2 MB.",
+      "transcript": "Transcripción exacta",
+      "submit": "Guardar pregunta",
+      "cancel": "Cancelar",
+      "saved": "Pregunta de transcripción guardada."
+    }
   },
   "chat": {
     "title": "Chat",
@@ -178,5 +217,36 @@
     "round": "Ronda {{number}}",
     "finalRound": "Final",
     "eliminatedAtRound": "(eliminado en la ronda {{round}})"
+  },
+  "store": {
+    "eyebrow": "Tienda",
+    "title": "Tienda de juegos",
+    "intro": "Cualquiera puede practicar todos los juegos en solitario, gratis. Compra un juego para abrir servidores compartidos, donde otros jugadores entran a competir.",
+    "testMode": "Modo de prueba: las compras son gratuitas y no se cobra ningún pago.",
+    "createAccountToBuy": "Crea una cuenta para comprar juegos",
+    "purchased": "Compra completada. Ya puedes abrir servidores de este juego.",
+    "loadFailed": "No se pudo cargar la tienda. Inténtalo de nuevo en un momento.",
+    "owned": "Comprado",
+    "buy": "Comprar",
+    "soloNote": "La práctica en solitario es siempre gratis. Otros jugadores pueden entrar a tus servidores sin comprar.",
+    "products": {
+      "flash-arithmetic": {
+        "name": "Suma rápida",
+        "description": "Los números aparecen en pantalla uno a uno. Escribe su suma lo más rápido que puedas."
+      },
+      "equations": {
+        "name": "Resolver ecuaciones",
+        "description": "Despeja x con símbolos como a, b y c. Se aceptan las formas equivalentes de la respuesta."
+      },
+      "transcription": {
+        "name": "Transcripción",
+        "description": "Escucha una grabación y escríbela exactamente, con puntuación y ortografía. Puntos por cada palabra bien escrita."
+      }
+    },
+    "payment": {
+      "aprobado": "Pago recibido. Tu compra se confirma en cuanto la red de pagos lo reporte.",
+      "rechazado": "El pago no se completó. No se te cobró este juego.",
+      "pendiente": "Tu pago está pendiente. El juego se desbloquea cuando se apruebe."
+    }
   }
 }

@@ -2,6 +2,10 @@ using BrainArena.Application.Abstractions;
 using BrainArena.Application.Matches;
 using BrainArena.Infrastructure.Auth;
 using BrainArena.Infrastructure.Data;
+using BrainArena.Infrastructure.Payments;
+using System.Net.Http.Headers;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using BrainArena.Infrastructure.Matches;
 using BrainArena.Infrastructure.Repositories;
 using Microsoft.EntityFrameworkCore;
@@ -20,6 +24,17 @@ public static class DependencyInjection
         services.Configure<JwtOptions>(config.GetSection(JwtOptions.SectionName));
 
         services.AddScoped<IUserRepository, UserRepository>();
+        services.AddScoped<IStoreRepository, StoreRepository>();
+        services.Configure<MercadoPagoOptions>(config.GetSection(MercadoPagoOptions.SectionName));
+        services.AddHttpClient<MercadoPagoGateway>((sp, client) =>
+        {
+            var options = sp.GetRequiredService<IOptions<MercadoPagoOptions>>().Value;
+            client.BaseAddress = new Uri(options.ApiBaseUrl);
+            client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", options.AccessToken);
+        });
+        services.AddScoped<IPaymentGateway>(sp => config["Store:PaymentProvider"] == "MercadoPago"
+            ? sp.GetRequiredService<MercadoPagoGateway>()
+            : new SimulatedPaymentGateway());
         services.AddScoped<IGuestCleanup, GuestCleanup>();
         services.AddScoped<IRoomRepository, RoomRepository>();
         services.AddScoped<IQuestionRepository, QuestionRepository>();

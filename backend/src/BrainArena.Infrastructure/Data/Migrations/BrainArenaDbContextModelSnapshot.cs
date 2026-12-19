@@ -157,6 +157,66 @@ namespace BrainArena.Infrastructure.Data.Migrations
                     b.ToTable("MatchQuestions");
                 });
 
+            modelBuilder.Entity("BrainArena.Domain.Entities.Product", b =>
+                {
+                    b.Property<string>("Key")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)");
+
+                    b.Property<int>("PriceCop")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Key");
+
+                    b.ToTable("Products");
+                });
+
+            modelBuilder.Entity("BrainArena.Domain.Entities.Purchase", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("CompletedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("ExternalPaymentId")
+                        .HasColumnType("text");
+
+                    b.Property<string>("ProductKey")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProductKey");
+
+                    b.HasIndex("UserId", "ProductKey")
+                        .IsUnique();
+
+                    b.ToTable("Purchases");
+                });
+
             modelBuilder.Entity("BrainArena.Domain.Entities.Question", b =>
                 {
                     b.Property<Guid>("Id")
@@ -168,6 +228,10 @@ namespace BrainArena.Infrastructure.Data.Migrations
 
                     b.Property<int?>("CorrectOptionIndex")
                         .HasColumnType("integer");
+
+                    b.Property<string>("CorrectTextAnswer")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
 
                     b.Property<int>("Difficulty")
                         .HasColumnType("integer");
@@ -203,6 +267,25 @@ namespace BrainArena.Infrastructure.Data.Migrations
                     b.HasIndex("Topic", "Language");
 
                     b.ToTable("Questions");
+                });
+
+            modelBuilder.Entity("BrainArena.Domain.Entities.QuestionAudio", b =>
+                {
+                    b.Property<Guid>("QuestionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<byte[]>("Data")
+                        .IsRequired()
+                        .HasColumnType("bytea");
+
+                    b.HasKey("QuestionId");
+
+                    b.ToTable("QuestionAudios");
                 });
 
             modelBuilder.Entity("BrainArena.Domain.Entities.Room", b =>
@@ -549,6 +632,36 @@ namespace BrainArena.Infrastructure.Data.Migrations
                         .IsRequired();
 
                     b.Navigation("Match");
+
+                    b.Navigation("Question");
+                });
+
+            modelBuilder.Entity("BrainArena.Domain.Entities.Purchase", b =>
+                {
+                    b.HasOne("BrainArena.Domain.Entities.Product", "Product")
+                        .WithMany()
+                        .HasForeignKey("ProductKey")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("BrainArena.Domain.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Product");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("BrainArena.Domain.Entities.QuestionAudio", b =>
+                {
+                    b.HasOne("BrainArena.Domain.Entities.Question", "Question")
+                        .WithOne()
+                        .HasForeignKey("BrainArena.Domain.Entities.QuestionAudio", "QuestionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
 
                     b.Navigation("Question");
                 });

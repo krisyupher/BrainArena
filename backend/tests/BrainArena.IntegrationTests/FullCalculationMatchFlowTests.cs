@@ -81,8 +81,8 @@ public class FullCalculationMatchFlowTests(IntegrationTestFactory factory) : ICl
                 var correctAnswer = ComputeExpected(q.Text);
                 // Host answers correctly, second player deliberately wrong — mirrors
                 // FullMatchFlowTests' "one correct enough, one not" pattern.
-                await hostConn.InvokeAsync("SubmitAnswer", roomId, q.MatchQuestionId, null, correctAnswer);
-                await secondConn.InvokeAsync("SubmitAnswer", roomId, q.MatchQuestionId, null, correctAnswer + 1);
+                await hostConn.InvokeAsync("SubmitAnswer", roomId, q.MatchQuestionId, null, correctAnswer, null);
+                await secondConn.InvokeAsync("SubmitAnswer", roomId, q.MatchQuestionId, null, correctAnswer + 1, null);
             }
 
             await Task.Delay(200);

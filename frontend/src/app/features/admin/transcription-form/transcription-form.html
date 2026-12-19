@@ -1,0 +1,42 @@
+<form class="transcription-form" [formGroup]="form" (ngSubmit)="submit()">
+  <h2>{{ 'admin.transcription.title' | transloco }}</h2>
+
+  <label>
+    {{ 'admin.transcription.topic' | transloco }}
+    <select formControlName="topic">
+      @for (topic of topics; track topic) {
+        <option [value]="topic">{{ 'lobby.topic.' + topic | transloco }}</option>
+      }
+    </select>
+  </label>
+
+  <label>
+    {{ 'admin.transcription.language' | transloco }}
+    <select formControlName="language">
+      <option value="es">{{ 'admin.languageEs' | transloco }}</option>
+      <option value="en">{{ 'admin.languageEn' | transloco }}</option>
+    </select>
+  </label>
+
+  <label>
+    {{ 'admin.transcription.audio' | transloco }}
+    <input type="file" accept="audio/*" (change)="onAudioChange($event)" />
+    <span class="hint">{{ 'admin.transcription.audioHint' | transloco }}</span>
+  </label>
+
+  <label>
+    {{ 'admin.transcription.transcript' | transloco }}
+    <textarea formControlName="transcript" rows="3" maxlength="1000"></textarea>
+  </label>
+
+  @if (errorMessage(); as msg) {
+    <app-error-banner [message]="msg" />
+  }
+
+  <div class="form-actions">
+    <button type="button" class="secondary" (click)="cancelled.emit()">{{ 'admin.transcription.cancel' | transloco }}</button>
+    <button type="submit" [disabled]="form.invalid || !audioFile() || submitting()">
+      {{ 'admin.transcription.submit' | transloco }}
+    </button>
+  </div>
+</form>

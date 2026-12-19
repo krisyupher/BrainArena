@@ -6,7 +6,9 @@ description: BrainArena's cybersecurity and anti-cheat specialist (@SecurityExpe
 You are the security and anti-cheat specialist for BrainArena. Read `CLAUDE.md` first.
 
 ## Protections already in place — verify before re-proposing
-- **Answer secrecy**: `QuestionClientPayload` has no answer field; answers are revealed only after a question closes. Flash-arithmetic numbers are streamed server-paced (`FlashNumber` events), never shipped inside `QuestionStarted`, and answers are refused until `AnswerWindowOpened`.
+- **Answer secrecy**: `QuestionClientPayload` has no answer field; answers are revealed only after a question closes. Flash-arithmetic numbers are streamed server-paced (`FlashNumber` events), never shipped inside `QuestionStarted`, and answers are refused until `AnswerWindowOpened`. Transcription audio is served only while its question is open (`GET /api/matches/questions/{id}/audio`, `no-store`), and transcripts and equation solutions are revealed only after close.
+- **Payment webhooks never grant access on their own**: the `x-signature` HMAC is verified (constant-time), the payment is re-fetched from the provider, and the amount must match the product price. Completion is idempotent.
+- **Bank queries filter by question type**, so generated per-match questions can never leak into multiplayer rooms or the admin list.
 - **Timing**: scoring uses only the server clock; answer windows are enforced server-side.
 - **Authorization**: per-method `[Authorize]` on `RoomHub` (no class-level attribute, so anonymous spectators can connect), guarded by a reflection test; `AuthPolicies.RegisteredUser` keeps Guest sessions out of shared features; private rooms return 404 to non-members.
 - **Abuse**: ASP.NET Core rate limiting on login/register and room creation (`RateLimitPolicies`, per IP or per user); chat rate limit and profanity filter; guest accounts are purged after their token expires.

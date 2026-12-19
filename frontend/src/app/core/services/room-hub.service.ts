@@ -129,11 +129,15 @@ export class RoomHubService {
   }
 
   submitOptionAnswer(roomId: string, matchQuestionId: string, selectedOptionIndex: number): Promise<void> {
-    return this.connection!.invoke('SubmitAnswer', roomId, matchQuestionId, selectedOptionIndex, null);
+    return this.connection!.invoke('SubmitAnswer', roomId, matchQuestionId, selectedOptionIndex, null, null);
   }
 
   submitNumericAnswer(roomId: string, matchQuestionId: string, numericAnswer: number): Promise<void> {
-    return this.connection!.invoke('SubmitAnswer', roomId, matchQuestionId, null, numericAnswer);
+    return this.connection!.invoke('SubmitAnswer', roomId, matchQuestionId, null, numericAnswer, null);
+  }
+
+  submitTextAnswer(roomId: string, matchQuestionId: string, textAnswer: string): Promise<void> {
+    return this.connection!.invoke('SubmitAnswer', roomId, matchQuestionId, null, null, textAnswer);
   }
 
   sendChatMessage(roomId: string, text: string): Promise<void> {

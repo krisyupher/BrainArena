@@ -14,7 +14,10 @@ export interface QuestionStartedEvent {
   level: number | null;
 }
 
-/** One server-paced flash-arithmetic number — the sequence is never sent ahead of its display moment. */
+/**
+ * One server-paced presentation item — the sequence is never sent ahead of its display moment.
+ * Flash arithmetic treats value as a number; Simon memory treats it as a colour index (0-3).
+ */
 export interface FlashNumberEvent {
   matchQuestionId: string;
   position: number;
@@ -45,6 +48,8 @@ export interface QuestionRevealedEvent {
   correctOptionIndex: number | null;
   /** Calculation only. */
   correctNumericAnswer: number | null;
+  /** Equations only — the reference solution, e.g. "(c - b)/a". */
+  correctTextAnswer?: string | null;
   explanation: string;
   endsAtUtc: string;
   scoreboard: ScoreboardEntry[];
@@ -64,6 +69,7 @@ export interface QuestionReviewEntry {
   options: string[] | null;
   correctOptionIndex: number | null;
   correctNumericAnswer: number | null;
+  correctTextAnswer?: string | null;
   explanation: string;
 }
 
@@ -73,7 +79,7 @@ export interface MatchEndedEvent {
   review: QuestionReviewEntry[];
 }
 
-/** 'Flash' = a flash-arithmetic question whose numbers are still being shown; answering isn't open yet. */
+/** 'Flash' = a server-paced presentation is still being shown; answering isn't open yet. */
 export type MatchPhase = 'Countdown' | 'Flash' | 'Question' | 'Reveal';
 
 export interface MatchResyncEvent {

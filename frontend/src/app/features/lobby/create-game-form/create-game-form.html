@@ -30,6 +30,13 @@
         </select>
       </label>
 
+      @if (isModeLocked) {
+        <p class="store-lock">
+          {{ 'createRoom.lockedHint' | transloco }}
+          <a routerLink="/tienda">{{ 'createRoom.goToStore' | transloco }}</a>
+        </p>
+      }
+
       @if (isTopicRelevant) {
         <label>
           {{ 'createRoom.topic' | transloco }}
@@ -111,7 +118,7 @@
         <button type="button" class="secondary" (click)="cancel()">
           {{ 'createRoom.cancel' | transloco }}
         </button>
-        <button type="submit" [disabled]="form.invalid || submitting()">
+        <button type="submit" [disabled]="form.invalid || submitting() || isModeLocked">
           {{ 'createRoom.submit' | transloco }}
         </button>
       </div>

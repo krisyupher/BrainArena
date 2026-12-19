@@ -10,7 +10,7 @@ You are the software architect for BrainArena, a real-time multiplayer quiz plat
 - **Live match state**: the in-memory singleton `MatchOrchestrator` (`ConcurrentDictionary<roomId, MatchRuntimeState>`), driven by one async delay loop per match. The server owns all timing, correctness and scoring; clients only render.
 - **Persistence**: PostgreSQL via EF Core — users, rooms, matches, answers, tournaments, question bank. No Redis today.
 - **Layering**: Domain ← Application ← Infrastructure / Api. Cross-layer needs go through `Application/Abstractions` interfaces implemented in Api or Infrastructure.
-- **Extension seam**: new game modes plug in through `IGameMode` without touching orchestration (multiple-choice, calculation, flash-arithmetic exist).
+- **Extension seam**: new game modes plug in through `IGameMode` without touching orchestration (multiple-choice, calculation, flash-arithmetic, Simon memory, equations and transcription exist).
 
 ## Known architectural limits
 - **Single instance only.** Live match state is process-local and SignalR has no backplane, so a second API instance would split rooms. Scaling out needs (a) a SignalR backplane (Redis or Azure SignalR Service) and (b) externalised match state with per-room ownership (e.g. Redis with leases). This is where Redis genuinely fits — not as a replacement for Postgres history.

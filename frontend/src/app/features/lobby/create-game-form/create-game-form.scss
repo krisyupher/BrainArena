@@ -79,3 +79,16 @@
     width: 100%;
   }
 }
+
+.store-lock {
+  border: 1px dashed var(--color-gold);
+  border-radius: var(--radius);
+  padding: 8px 12px;
+  color: var(--color-gold);
+  font-size: 0.85rem;
+
+  a {
+    color: var(--color-primary);
+    font-weight: 600;
+  }
+}

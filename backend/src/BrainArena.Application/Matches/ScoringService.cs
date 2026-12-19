@@ -17,13 +17,17 @@ public static class ScoringService
             return 0;
         }
 
+        return BasePoints + SpeedBonus(timeRemaining, timeLimit);
+    }
+
+    public static int SpeedBonus(TimeSpan timeRemaining, TimeSpan timeLimit)
+    {
         if (timeLimit <= TimeSpan.Zero)
         {
-            return BasePoints;
+            return 0;
         }
 
         var ratio = Math.Clamp(timeRemaining.TotalSeconds / timeLimit.TotalSeconds, 0, 1);
-        var bonus = (int)Math.Round(MaxSpeedBonus * ratio);
-        return BasePoints + bonus;
+        return (int)Math.Round(MaxSpeedBonus * ratio);
     }
 }

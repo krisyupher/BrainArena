@@ -108,7 +108,7 @@ public class SpectatorFlowTests(IntegrationTestFactory factory) : IClassFixture<
         // (they're not required to be a room member for auth purposes) but SubmitAnswerAsync
         // itself rejects a non-participant. Either way it must not be accepted as an answer.
         await Assert.ThrowsAsync<HubException>(
-            () => spectatorConn.InvokeAsync("SubmitAnswer", roomId, sync.CurrentQuestion!.MatchQuestionId, 0, null));
+            () => spectatorConn.InvokeAsync("SubmitAnswer", roomId, sync.CurrentQuestion!.MatchQuestionId, 0, null, null));
 
         var deadline = DateTime.UtcNow.AddSeconds(90);
         while (!matchEndedTcs.Task.IsCompleted && DateTime.UtcNow < deadline)

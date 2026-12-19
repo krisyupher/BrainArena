@@ -78,7 +78,7 @@ public class MatchOrchestrator(
 
         if (state.Phase == MatchPhase.Flash)
         {
-            throw new AppException("Wait until every number has been shown.", 409);
+            throw new AppException("Wait until the presentation has finished.", 409);
         }
 
         if (state.Phase != MatchPhase.Question)
@@ -193,6 +193,20 @@ public class MatchOrchestrator(
             MatchPhase.Countdown => new MatchSpectatorSyncPayload(state.MatchId, "Countdown", null, null, scoreboard),
             _ => null
         };
+    }
+
+    public Guid? OpenQuestionId(Guid matchQuestionId)
+    {
+        foreach (var state in _matches.Values)
+        {
+            if (state.Phase == MatchPhase.Question && state.CurrentIndex >= 0
+                && state.CurrentQuestion.MatchQuestion.Id == matchQuestionId)
+            {
+                return state.CurrentQuestion.MatchQuestion.QuestionId;
+            }
+        }
+
+        return null;
     }
 
     public void MarkDisconnected(Guid roomId, Guid userId)
@@ -336,7 +350,8 @@ public class MatchOrchestrator(
 
                 if (flash is not null)
                 {
-                    // Answering — and with it the speed-bonus clock — only opens after the last number.
+                    // Answering — and with it the speed-bonus clock — only opens after the final
+                    // server-paced presentation item (a number or Simon colour).
                     var projectedEndsAt = DateTimeOffset.UtcNow + flash.TotalDuration + answerWindow;
                     state.PhaseEndsAtUtc = projectedEndsAt;
                     state.Phase = MatchPhase.Flash;
@@ -395,6 +410,8 @@ public class MatchOrchestrator(
         for (var position = 0; position < flash.Numbers.Count; position++)
         {
             await hub.Clients.Group(groupName).SendAsync(
+                // Kept as FlashNumber for compatibility with the existing flash-arithmetic UI.
+                // The payload's Value is mode-defined, so Simon uses it as a colour index.
                 "FlashNumber",
                 new FlashNumberPayload(matchQuestionId, position, flash.Numbers.Count, flash.Numbers[position], visibleMs));
 

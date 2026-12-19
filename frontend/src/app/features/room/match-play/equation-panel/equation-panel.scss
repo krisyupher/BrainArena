@@ -1,0 +1,45 @@
+.equation-form {
+  display: flex;
+  gap: 10px;
+  margin: var(--spacing) 0 4px;
+
+  input {
+    flex: 1;
+    text-align: center;
+    font-family: var(--font-display);
+    font-size: 1.2rem;
+  }
+
+  button {
+    width: auto;
+  }
+}
+
+.equation-hint {
+  text-align: center;
+  color: var(--color-muted);
+  font-size: 0.8rem;
+  margin: 0 0 var(--spacing);
+}
+
+.equation-reveal {
+  text-align: center;
+  background: linear-gradient(165deg, var(--color-surface-elevated) 0%, var(--color-surface) 100%);
+  border: 2px solid var(--color-success);
+  border-radius: var(--radius);
+  padding: 10px 16px;
+  margin: var(--spacing) 0;
+  font-weight: 600;
+  box-shadow: 0 0 16px rgba(46, 230, 166, 0.25);
+
+  strong {
+    font-family: var(--font-display);
+    color: var(--color-success);
+  }
+}
+
+.spectator-tag {
+  text-align: center;
+  color: var(--color-muted);
+  font-size: 0.85rem;
+}

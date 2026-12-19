@@ -1,6 +1,7 @@
 using BrainArena.Application.Abstractions;
 using BrainArena.Application.Common;
 using BrainArena.Application.Matches;
+using BrainArena.Application.Store;
 using BrainArena.Domain.Entities;
 using BrainArena.Domain.Enums;
 
@@ -13,7 +14,8 @@ public class TournamentService(
     IGameModeRegistry gameModeRegistry,
     ITournamentNotifier notifier,
     IMatchOrchestrator matchOrchestrator,
-    TournamentAdvancementLock advancementLock) : ITournamentService
+    TournamentAdvancementLock advancementLock,
+    IStoreService store) : ITournamentService
 {
     public async Task<IReadOnlyList<TournamentSummaryDto>> GetOpenTournamentsAsync(CancellationToken ct = default)
     {
@@ -24,6 +26,7 @@ public class TournamentService(
     public async Task<TournamentDetailDto> CreateTournamentAsync(Guid creatorUserId, CreateTournamentRequest request, CancellationToken ct = default)
     {
         TournamentValidation.Validate(request, gameModeRegistry.ModeKeys);
+        await store.EnsureCanHostAsync(creatorUserId, request.GameMode, ct);
 
         var creator = await users.GetByIdAsync(creatorUserId, ct)
             ?? throw new AppException("Creator user not found.", 404);

@@ -5,11 +5,9 @@ public record PlayerAnswer(Guid UserId, int? SelectedOptionIndex);
 /// <summary>
 /// A raw answer submission, shape-agnostic across game modes. Only one field is populated,
 /// depending on which mode the room is running — each IGameMode validates the field it expects
-/// and ignores the other. A closed struct rather than a generic bag: revisit if a third mode
-/// needs a genuinely different shape (e.g. free text), at which point collapsing to a single
-/// opaque raw value each mode parses itself may be cleaner than adding a third nullable field.
+/// and ignores the others. Free text (algebraic or transcribed answers) is the third shape.
 /// </summary>
-public readonly record struct SubmittedAnswer(int? OptionIndex, decimal? NumericValue);
+public readonly record struct SubmittedAnswer(int? OptionIndex, decimal? NumericValue, string? TextValue = null);
 
 public record ScoreResult(int Points, bool IsCorrect);
 
@@ -25,14 +23,16 @@ public record QuestionClientPayload(
     int? Level = null);
 
 /// <summary>
-/// A question whose content the server reveals one number at a time on its own clock, instead of
-/// sending it whole — each number goes out at its display moment, and answering opens after the last.
+/// A question whose content the server reveals one item at a time on its own clock, instead of
+/// sending it whole. The value is mode-defined (a number for flash arithmetic, a colour index for
+/// Simon memory); answering opens only after the final item.
 /// </summary>
 public record FlashSequence(IReadOnlyList<int> Numbers, TimeSpan VisibleFor, TimeSpan GapAfter)
 {
     public TimeSpan TotalDuration => VisibleFor * Numbers.Count + GapAfter * Math.Max(0, Numbers.Count - 1);
 }
 
+/// <summary>One server-paced presentation item. The historic event name is retained for wire compatibility.</summary>
 public record FlashNumberPayload(Guid MatchQuestionId, int Position, int Count, int Value, int VisibleMs);
 
 public record AnswerWindowOpenedPayload(Guid MatchQuestionId, DateTimeOffset EndsAtUtc);
@@ -48,7 +48,8 @@ public record QuestionRevealPayload(
     decimal? CorrectNumericAnswer,
     string Explanation,
     DateTimeOffset EndsAtUtc,
-    IReadOnlyList<ScoreboardEntry> Scoreboard);
+    IReadOnlyList<ScoreboardEntry> Scoreboard,
+    string? CorrectTextAnswer = null);
 
 public record RankingEntry(Guid UserId, string DisplayName, int Score, int Rank);
 
@@ -59,7 +60,8 @@ public record QuestionReviewEntry(
     IReadOnlyList<string>? Options,
     int? CorrectOptionIndex,
     decimal? CorrectNumericAnswer,
-    string Explanation);
+    string Explanation,
+    string? CorrectTextAnswer = null);
 
 public record MatchEndedPayload(Guid MatchId, IReadOnlyList<RankingEntry> Ranking, IReadOnlyList<QuestionReviewEntry> Review);
 

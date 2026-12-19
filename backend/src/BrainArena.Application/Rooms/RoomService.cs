@@ -2,6 +2,7 @@ using BrainArena.Application.Abstractions;
 using BrainArena.Application.Auth;
 using BrainArena.Application.Common;
 using BrainArena.Application.Matches;
+using BrainArena.Application.Store;
 using BrainArena.Domain.Entities;
 using BrainArena.Domain.Enums;
 
@@ -14,7 +15,8 @@ public class RoomService(
     IMatchOrchestrator matchOrchestrator,
     IGameModeRegistry gameModeRegistry,
     IPasswordHasher passwordHasher,
-    IJwtTokenService jwtTokenService) : IRoomService
+    IJwtTokenService jwtTokenService,
+    IStoreService store) : IRoomService
 {
     public async Task<IReadOnlyList<RoomSummaryDto>> GetOpenRoomsAsync(CancellationToken ct = default)
     {
@@ -76,6 +78,12 @@ public class RoomService(
         // server-side regardless of what the client sent, so a crafted payload can't create a
         // many-player "solitary" room.
         var isSolitary = request.Kind == RoomKind.Solitary;
+        // Solo practice is free for everyone; hosting a shared server of a store game needs its purchase.
+        if (!isSolitary)
+        {
+            await store.EnsureCanHostAsync(hostUserId!.Value, request.GameMode, ct);
+        }
+
         var maxPlayers = isSolitary ? 1 : request.MaxPlayers;
         var minPlayersToStart = isSolitary ? 1 : request.MinPlayersToStart;
         var isPrivate = isSolitary ? false : request.IsPrivate;

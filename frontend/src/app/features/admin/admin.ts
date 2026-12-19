@@ -4,12 +4,13 @@ import { QuestionService } from '../../core/services/question.service';
 import { QuestionDto, QuestionImportResult, QuestionUpsertRequest } from '../../core/models/question.model';
 import { ROOM_TOPICS, RoomTopic } from '../../core/models/room.model';
 import { QuestionForm } from './question-form/question-form';
+import { TranscriptionForm } from './transcription-form/transcription-form';
 import { LoadingSkeleton } from '../../shared/loading-skeleton/loading-skeleton';
 import { EmptyState } from '../../shared/empty-state/empty-state';
 import { ErrorBanner } from '../../shared/error-banner/error-banner';
 
 @Component({
-  imports: [TranslocoPipe, QuestionForm, LoadingSkeleton, EmptyState, ErrorBanner],
+  imports: [TranslocoPipe, QuestionForm, TranscriptionForm, LoadingSkeleton, EmptyState, ErrorBanner],
   selector: 'app-admin',
   styleUrl: './admin.scss',
   templateUrl: './admin.html'
@@ -26,6 +27,8 @@ export class Admin implements OnInit {
   readonly importResult = signal<QuestionImportResult | null>(null);
   readonly importError = signal<string | null>(null);
   readonly importing = signal(false);
+  readonly showTranscriptionForm = signal(false);
+  readonly transcriptionSaved = signal(false);
 
   ngOnInit(): void {
     this.loadQuestions();
@@ -49,6 +52,11 @@ export class Admin implements OnInit {
   onSaved(): void {
     this.showForm.set(false);
     this.loadQuestions();
+  }
+
+  onTranscriptionSaved(): void {
+    this.showTranscriptionForm.set(false);
+    this.transcriptionSaved.set(true);
   }
 
   onCancelled(): void {

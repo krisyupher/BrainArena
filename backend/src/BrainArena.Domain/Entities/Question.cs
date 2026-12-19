@@ -17,6 +17,9 @@ public class Question
     // Calculation only.
     public decimal? CorrectNumericAnswer { get; set; }
 
+    // Equation and transcription questions — the reference solution or transcript.
+    public string? CorrectTextAnswer { get; set; }
+
     public required string Explanation { get; set; }
     public string Language { get; set; } = "es";
 }

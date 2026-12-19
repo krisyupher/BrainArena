@@ -1,0 +1,46 @@
+@if (phase() === 'question') {
+  <section class="simon-panel" [class.is-showing]="stage() === 'showing'" [attr.aria-label]="'match.simon.label' | transloco">
+    <div class="simon-status" aria-live="polite">
+      @if (stage() === 'showing') {
+        {{ 'match.simon.watch' | transloco }}
+      } @else if (stage() === 'waiting') {
+        {{ 'match.simon.getReady' | transloco }}
+      } @else if (canAnswer()) {
+        {{ 'match.simon.repeat' | transloco: { selected: selected().length, total: patternLength() } }}
+      } @else {
+        {{ 'room.spectating' | transloco }}
+      }
+    </div>
+
+    <div class="simon-board" [attr.aria-disabled]="stage() !== 'answering' || !canAnswer() || answerLocked() || submitted()">
+      @for (colour of colours; track colour.id) {
+        <button
+          type="button"
+          class="colour-pad"
+          [class]="'colour-pad ' + colour.key"
+          [class.lit]="isLit(colour.id)"
+          [disabled]="stage() !== 'answering' || !canAnswer() || answerLocked() || submitted()"
+          [attr.aria-label]="'match.simon.colour.' + colour.key | transloco"
+          (click)="chooseColour(colour.id)"
+        >
+          <span class="pad-glow" aria-hidden="true"></span>
+        </button>
+      }
+    </div>
+
+    @if (stage() === 'answering' && canAnswer()) {
+      <p class="selection-count">
+        {{ 'match.simon.repeat' | transloco: { selected: selected().length, total: patternLength() } }}
+      </p>
+    }
+
+    @if (errorMessage(); as msg) {
+      <app-error-banner [message]="msg" />
+    }
+  </section>
+} @else if (reveal(); as rv) {
+  <p class="simon-reveal">
+    {{ 'match.correctAnswerWas' | transloco }}
+    <strong>{{ rv.correctTextAnswer }}</strong>
+  </p>
+}

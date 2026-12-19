@@ -5,6 +5,8 @@ import { RoomService } from '../../../core/services/room.service';
 import { TournamentService } from '../../../core/services/tournament.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { RoomHubService } from '../../../core/services/room-hub.service';
+import { StoreService } from '../../../core/services/store.service';
+import { RouterLink } from '@angular/router';
 import { DIFFICULTIES, Difficulty, GAME_MODES, GameMode, ROOM_TOPICS, RoomKind, RoomTopic } from '../../../core/models/room.model';
 
 /** UI-level kind selector — a superset of the wire-level RoomKind, since "tournament" isn't a Room at all. */
@@ -13,7 +15,7 @@ export type GameKind = 'solitary' | 'multiplayer' | 'tournament';
 const GAME_KINDS: GameKind[] = ['solitary', 'multiplayer', 'tournament'];
 
 @Component({
-  imports: [ReactiveFormsModule, TranslocoPipe],
+  imports: [ReactiveFormsModule, TranslocoPipe, RouterLink],
   selector: 'app-create-game-form',
   styleUrl: './create-game-form.scss',
   templateUrl: './create-game-form.html'
@@ -24,6 +26,7 @@ export class CreateGameForm implements OnInit {
   private readonly tournamentService = inject(TournamentService);
   private readonly auth = inject(AuthService);
   private readonly roomHub = inject(RoomHubService);
+  private readonly storeService = inject(StoreService);
   private readonly transloco = inject(TranslocoService);
 
   /** Pre-selects the form's kind to match whichever lobby tab was active when it was opened. */
@@ -59,19 +62,38 @@ export class CreateGameForm implements OnInit {
     difficulty: ['Medium' as Difficulty, [Validators.required]]
   });
 
-  /** Topic only drives the multiple-choice question bank — calculation/flash-arithmetic generate their own problems. */
+  /** Topic only drives bank-backed modes — generated modes create their own round content. */
   get isTopicRelevant(): boolean {
-    return this.form.controls.gameMode.value === 'multiple-choice';
+    return this.form.controls.gameMode.value === 'multiple-choice' || this.form.controls.gameMode.value === 'transcription';
   }
 
-  /** Doubles as Solitary's starting Level and Multiplayer/Tournament's fixed difficulty for the whole match. */
+  /** Fixed for every player in a shared match; flash arithmetic alone adapts it during solitary practice. */
   get isDifficultyRelevant(): boolean {
-    return this.form.controls.gameMode.value === 'flash-arithmetic';
+    const mode = this.form.controls.gameMode.value;
+    return mode === 'flash-arithmetic' || mode === 'simon-memory';
+  }
+
+  /** Store games (every product key) and the ones this user owns. The server enforces this too. */
+  readonly storeKeys = signal<Set<string>>(new Set());
+  readonly ownedKeys = signal<Set<string>>(new Set());
+
+  /** A store game can be practised alone for free, but shared servers of it need the purchase. */
+  get isModeLocked(): boolean {
+    const mode = this.form.controls.gameMode.value;
+    return this.form.controls.kind.value !== 'solitary' && this.storeKeys().has(mode) && !this.ownedKeys().has(mode);
   }
 
   ngOnInit(): void {
     // Not in the form's field initializer: signal inputs aren't bound yet when those run.
     this.setKind(this.initialKind());
+
+    this.storeService.getCatalog().subscribe({
+      next: (catalog) => {
+        this.storeKeys.set(new Set(catalog.products.map((p) => p.key)));
+        this.ownedKeys.set(new Set(catalog.products.filter((p) => p.owned).map((p) => p.key)));
+      },
+      error: () => undefined
+    });
   }
 
   setKind(kind: GameKind): void {
@@ -79,7 +101,7 @@ export class CreateGameForm implements OnInit {
   }
 
   submit(): void {
-    if (this.form.invalid || this.submitting()) {
+    if (this.form.invalid || this.submitting() || this.isModeLocked) {
       return;
     }
 

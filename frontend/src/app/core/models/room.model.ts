@@ -1,11 +1,11 @@
 export type RoomTopic = 'Math' | 'Geography' | 'Chemistry' | 'IcfesGeneral';
 export type RoomStatus = 'Waiting' | 'InProgress' | 'Finished';
-export type GameMode = 'multiple-choice' | 'calculation' | 'flash-arithmetic';
+export type GameMode = 'multiple-choice' | 'calculation' | 'flash-arithmetic' | 'simon-memory' | 'equations' | 'transcription';
 export type RoomKind = 'Multiplayer' | 'Solitary';
 export type Difficulty = 'Easy' | 'Medium' | 'Hard';
 
 export const ROOM_TOPICS: RoomTopic[] = ['Math', 'Geography', 'Chemistry', 'IcfesGeneral'];
-export const GAME_MODES: GameMode[] = ['multiple-choice', 'calculation', 'flash-arithmetic'];
+export const GAME_MODES: GameMode[] = ['multiple-choice', 'calculation', 'flash-arithmetic', 'simon-memory', 'equations', 'transcription'];
 export const DIFFICULTIES: Difficulty[] = ['Easy', 'Medium', 'Hard'];
 
 export interface RoomSummary {

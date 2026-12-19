@@ -1,0 +1,50 @@
+<section class="store-page">
+  <span class="store-eyebrow">{{ 'store.eyebrow' | transloco }}</span>
+  <h1>{{ 'store.title' | transloco }}</h1>
+  <p class="store-intro">{{ 'store.intro' | transloco }}</p>
+
+  @if (catalog()?.paymentMode === 'Simulated') {
+    <p class="store-test-banner">{{ 'store.testMode' | transloco }}</p>
+  }
+
+  @if (!auth.isRegistered()) {
+    <p class="store-login-hint">
+      <a routerLink="/register">{{ 'store.createAccountToBuy' | transloco }}</a>
+    </p>
+  }
+
+  @if (notice(); as msg) {
+    <p class="store-notice">{{ msg }}</p>
+  }
+  @if (errorMessage(); as msg) {
+    <app-error-banner [message]="msg" />
+  }
+
+  @if (loading()) {
+    <app-loading-skeleton [rows]="2" height="180px" />
+  } @else if (catalog(); as c) {
+    <ul class="product-grid">
+      @for (product of c.products; track product.key) {
+        <li class="product-card" [class.owned]="product.owned">
+          <h2>{{ 'store.products.' + product.key + '.name' | transloco }}</h2>
+          <p class="product-description">{{ 'store.products.' + product.key + '.description' | transloco }}</p>
+          <p class="product-price">{{ formatPrice(product.priceCop) }}</p>
+
+          @if (product.owned) {
+            <span class="owned-tag">{{ 'store.owned' | transloco }}</span>
+          } @else {
+            <button
+              type="button"
+              [disabled]="!auth.isRegistered() || busyKey() !== null"
+              (click)="buy(product.key)"
+            >
+              {{ 'store.buy' | transloco }}
+            </button>
+          }
+        </li>
+      }
+    </ul>
+  }
+
+  <p class="store-note">{{ 'store.soloNote' | transloco }}</p>
+</section>

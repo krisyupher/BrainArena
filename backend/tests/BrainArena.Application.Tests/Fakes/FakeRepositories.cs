@@ -1,4 +1,5 @@
 using BrainArena.Application.Abstractions;
+using BrainArena.Application.Store;
 using BrainArena.Domain.Entities;
 using BrainArena.Domain.Enums;
 
@@ -86,11 +87,24 @@ public class FakeRoomNotifier : IRoomNotifier
 public class FakeQuestionRepository : IQuestionRepository
 {
     private readonly Dictionary<Guid, Question> _questions = new();
+    private readonly Dictionary<Guid, QuestionAudio> _audio = new();
 
     public Task<List<Question>> GetRandomByTopicAsync(RoomTopic topic, int count, CancellationToken ct = default) =>
         Task.FromResult(_questions.Values.Where(q => q.Topic == topic).Take(count).ToList());
 
     public Task<int> CountAsync(CancellationToken ct = default) => Task.FromResult(_questions.Count);
+
+    public Task<List<Question>> GetRandomByTypeAndTopicAsync(QuestionType type, RoomTopic topic, int count, CancellationToken ct = default) =>
+        Task.FromResult(_questions.Values.Where(q => q.Type == type && q.Topic == topic).Take(count).ToList());
+
+    public Task AddAudioAsync(QuestionAudio audio, CancellationToken ct = default)
+    {
+        _audio[audio.QuestionId] = audio;
+        return Task.CompletedTask;
+    }
+
+    public Task<QuestionAudio?> GetAudioAsync(Guid questionId, CancellationToken ct = default) =>
+        Task.FromResult(_audio.GetValueOrDefault(questionId));
 
     public Task<List<Question>> GetAllAsync(RoomTopic? topic, CancellationToken ct = default) =>
         Task.FromResult(_questions.Values.Where(q => topic == null || q.Topic == topic).ToList());
@@ -150,6 +164,8 @@ public class FakeMatchOrchestrator : IMatchOrchestrator
     public int AutoStartAttempts { get; private set; }
     public Guid? LastAutoStartRoomId { get; private set; }
 
+    public Guid? OpenQuestionId(Guid matchQuestionId) => null;
+
     public bool HasActiveMatch(Guid roomId) => false;
 
     public Task TryAutoStartAsync(Guid roomId, CancellationToken ct = default)
@@ -170,4 +186,63 @@ public class FakeMatchOrchestrator : IMatchOrchestrator
     public void MarkDisconnected(Guid roomId, Guid userId)
     {
     }
+}
+
+public class FakeStoreRepository : IStoreRepository
+{
+    private readonly Dictionary<string, Product> _products = new()
+    {
+        ["flash-arithmetic"] = new Product { Key = "flash-arithmetic", Name = "Suma rápida", PriceCop = 9900 },
+        ["equations"] = new Product { Key = "equations", Name = "Resolver ecuaciones", PriceCop = 14900 }
+    };
+
+    private readonly List<Purchase> _purchases = [];
+
+    public Task<List<Product>> GetActiveProductsAsync(CancellationToken ct = default) =>
+        Task.FromResult(_products.Values.Where(p => p.IsActive).ToList());
+
+    public Task<Product?> GetProductAsync(string key, CancellationToken ct = default) =>
+        Task.FromResult(_products.GetValueOrDefault(key));
+
+    public Task<Purchase?> GetPurchaseAsync(Guid userId, string productKey, CancellationToken ct = default) =>
+        Task.FromResult(_purchases.FirstOrDefault(p => p.UserId == userId && p.ProductKey == productKey));
+
+    public Task<HashSet<string>> GetCompletedProductKeysAsync(Guid userId, CancellationToken ct = default) =>
+        Task.FromResult(_purchases
+            .Where(p => p.UserId == userId && p.Status == PurchaseStatus.Completed)
+            .Select(p => p.ProductKey)
+            .ToHashSet());
+
+    public Task<Purchase?> GetPurchaseByIdAsync(Guid purchaseId, CancellationToken ct = default) =>
+        Task.FromResult(_purchases.FirstOrDefault(p => p.Id == purchaseId));
+
+    public Task AddPurchaseAsync(Purchase purchase, CancellationToken ct = default)
+    {
+        _purchases.Add(purchase);
+        return Task.CompletedTask;
+    }
+
+    public Task SaveChangesAsync(CancellationToken ct = default) => Task.CompletedTask;
+
+    public int PurchaseCount => _purchases.Count;
+}
+
+public class FakePaymentGateway : IPaymentGateway
+{
+    public string Mode { get; set; } = "Simulated";
+    public bool CompletesImmediately { get; set; } = true;
+    public PaymentStatusDto? Payment { get; set; }
+    public bool Authentic { get; set; } = true;
+    public int CheckoutCount { get; private set; }
+
+    public Task<string?> CreateCheckoutAsync(CheckoutRequest request, CancellationToken ct = default)
+    {
+        CheckoutCount++;
+        return Task.FromResult<string?>(CompletesImmediately ? null : "https://pay.example/checkout/1");
+    }
+
+    public Task<PaymentStatusDto?> GetPaymentAsync(string paymentId, CancellationToken ct = default) =>
+        Task.FromResult(Payment);
+
+    public bool IsWebhookAuthentic(string? signatureHeader, string? requestId, string dataId) => Authentic;
 }

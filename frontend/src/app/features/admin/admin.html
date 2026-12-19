@@ -4,7 +4,12 @@
       <span class="admin-eyebrow">{{ 'admin.eyebrow' | transloco }}</span>
       <h1>{{ 'admin.title' | transloco }}</h1>
     </div>
-    <button type="button" (click)="openCreateForm()">{{ 'admin.addQuestion' | transloco }}</button>
+    <div class="admin-actions">
+      <button type="button" class="secondary" (click)="showTranscriptionForm.set(!showTranscriptionForm()); transcriptionSaved.set(false)">
+        {{ 'admin.transcription.open' | transloco }}
+      </button>
+      <button type="button" (click)="openCreateForm()">{{ 'admin.addQuestion' | transloco }}</button>
+    </div>
   </div>
 
   <div class="import-panel">
@@ -24,6 +29,14 @@
       <app-error-banner [message]="'admin.importError' | transloco" />
     }
   </div>
+
+  @if (transcriptionSaved()) {
+    <p class="import-summary">{{ 'admin.transcription.saved' | transloco }}</p>
+  }
+
+  @if (showTranscriptionForm()) {
+    <app-transcription-form (saved)="onTranscriptionSaved()" (cancelled)="showTranscriptionForm.set(false)" />
+  }
 
   @if (showForm()) {
     <app-question-form [question]="editingQuestion()" (saved)="onSaved()" (cancelled)="onCancelled()" />

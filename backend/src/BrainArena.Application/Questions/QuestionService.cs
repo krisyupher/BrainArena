@@ -13,6 +13,39 @@ public class QuestionService(IQuestionRepository questions) : IQuestionService
         return all.Select(MapDto).ToList();
     }
 
+    public async Task<TranscriptionQuestionDto> CreateTranscriptionAsync(TranscriptionUploadRequest request, CancellationToken ct = default)
+    {
+        TranscriptionUploadValidation.Validate(request);
+
+        var question = new Question
+        {
+            Id = Guid.NewGuid(),
+            Topic = request.Topic,
+            Difficulty = 1,
+            Type = QuestionType.Transcription,
+            Text = "Escucha el audio y escribe exactamente lo que oyes.",
+            CorrectTextAnswer = request.Transcript.Trim(),
+            Explanation = string.Empty,
+            Language = request.Language
+        };
+        await questions.AddAsync(question, ct);
+        await questions.AddAudioAsync(new QuestionAudio
+        {
+            QuestionId = question.Id,
+            Data = request.Audio,
+            ContentType = request.ContentType
+        }, ct);
+        await questions.SaveChangesAsync(ct);
+
+        return new TranscriptionQuestionDto(question.Id, question.Topic, question.Language, question.CorrectTextAnswer);
+    }
+
+    public async Task<QuestionAudioDto?> GetAudioAsync(Guid questionId, CancellationToken ct = default)
+    {
+        var audio = await questions.GetAudioAsync(questionId, ct);
+        return audio is null ? null : new QuestionAudioDto(audio.Data, audio.ContentType);
+    }
+
     public async Task<QuestionDto> CreateAsync(QuestionUpsertRequest request, CancellationToken ct = default)
     {
         QuestionValidation.Validate(request);

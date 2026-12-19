@@ -62,7 +62,10 @@ public interface IGameMode
         Room room, int currentAdaptiveState, bool? previousAnswerWasCorrect, IQuestionRepository questionRepo, CancellationToken ct)
         => throw new NotSupportedException($"{ModeKey} does not support incremental generation.");
 
-    /// <summary>Non-null for a question MatchOrchestrator must reveal server-paced, one number at a time.</summary>
+    /// <summary>
+    /// Non-null for a question MatchOrchestrator must reveal server-paced, one item at a time.
+    /// Flash arithmetic uses the values as numbers; Simon memory uses them as colour indexes.
+    /// </summary>
     FlashSequence? GetFlashSequence(MatchQuestion matchQuestion) => null;
 }
 

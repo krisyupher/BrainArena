@@ -79,7 +79,7 @@ public class TournamentFlowTests(IntegrationTestFactory factory) : IClassFixture
                 var expected = ComputeExpected(text);
                 try
                 {
-                    await conn.InvokeAsync("SubmitAnswer", roomId, matchQuestionId, null, expected);
+                    await conn.InvokeAsync("SubmitAnswer", roomId, matchQuestionId, null, expected, null);
                 }
                 catch
                 {

@@ -11,7 +11,7 @@
       <div class="question-panel">
         <p class="progress">{{ 'match.questionProgress' | transloco: { index: q.index + 1, total: q.totalQuestions } }}</p>
         <p class="time-left" [class.time-low]="secondsLeft() <= 5">{{ secondsLeft() }}s</p>
-        @if (q.kind !== 'flash-arithmetic') {
+        @if (q.kind !== 'flash-arithmetic' && q.kind !== 'simon-memory') {
           <h2>{{ q.text }}</h2>
         }
 
@@ -23,6 +23,24 @@
             [canAnswer]="!!isParticipant()"
             [errorMessage]="errorMessage()"
             (answerSubmitted)="submitNumeric($event)"
+          />
+        } @else if (q.kind === 'transcription') {
+          <app-transcription-panel
+            phase="question"
+            [question]="q"
+            [answerLocked]="answerLocked()"
+            [canAnswer]="!!isParticipant()"
+            [errorMessage]="errorMessage()"
+            (answerSubmitted)="submitText($event)"
+          />
+        } @else if (q.kind === 'equations') {
+          <app-equation-panel
+            phase="question"
+            [question]="q"
+            [answerLocked]="answerLocked()"
+            [canAnswer]="!!isParticipant()"
+            [errorMessage]="errorMessage()"
+            (answerSubmitted)="submitText($event)"
           />
         } @else if (q.kind === 'flash-arithmetic') {
           <app-flash-arithmetic-panel
@@ -37,6 +55,17 @@
             [bestStreak]="flashBestStreak()"
             [accuracy]="flashAccuracy()"
             (answerSubmitted)="submitNumeric($event)"
+          />
+        } @else if (q.kind === 'simon-memory') {
+          <app-simon-memory-panel
+            phase="question"
+            [question]="q"
+            [flashNumber]="flashNumber()"
+            [answerWindowOpen]="answerWindowOpen()"
+            [answerLocked]="answerLocked()"
+            [canAnswer]="!!isParticipant()"
+            [errorMessage]="errorMessage()"
+            (answerSubmitted)="submitText($event)"
           />
         } @else {
           <app-multiple-choice-panel
@@ -57,14 +86,20 @@
         <p class="progress">{{ 'match.reviewing' | transloco }}</p>
 
         @if (currentQuestion(); as q) {
-          @if (q.kind !== 'flash-arithmetic') {
+          @if (q.kind !== 'flash-arithmetic' && q.kind !== 'simon-memory') {
             <h2>{{ q.text }}</h2>
           }
 
           @if (rv.kind === 'calculation') {
             <app-calculation-panel phase="reveal" [question]="q" [reveal]="rv" />
+          } @else if (rv.kind === 'transcription') {
+            <app-transcription-panel phase="reveal" [question]="q" [reveal]="rv" />
+          } @else if (rv.kind === 'equations') {
+            <app-equation-panel phase="reveal" [question]="q" [reveal]="rv" />
           } @else if (rv.kind === 'flash-arithmetic') {
             <app-flash-arithmetic-panel phase="reveal" [question]="q" [reveal]="rv" [mySubmittedAnswer]="mySubmittedAnswer()" />
+          } @else if (rv.kind === 'simon-memory') {
+            <app-simon-memory-panel phase="reveal" [question]="q" [reveal]="rv" />
           } @else {
             <app-multiple-choice-panel phase="reveal" [question]="q" [reveal]="rv" />
           }

@@ -9,7 +9,7 @@ You are the content-generation and curation specialist for BrainArena. Read `CLA
 `Domain/Entities/Question.cs`:
 - `Topic` — Math, Geography, Chemistry, IcfesGeneral.
 - `Difficulty` — 1–3 for bank questions.
-- `Type` — the bank is multiple-choice; calculation and flash-arithmetic problems are generated procedurally per match and never stored as bank content.
+- `Type` — the bank is multiple-choice and transcription; calculation, flash-arithmetic, Simon memory and equations generate their content procedurally per match and never need bank authoring.
 - `Text`, `Options` (4), `CorrectOptionIndex`, `Explanation`.
 - `Language` — `es` or `en`.
 
