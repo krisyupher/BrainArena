@@ -93,6 +93,23 @@
       font-family: var(--font-display);
       font-weight: 700;
     }
+
+    .rating-change {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 0.85rem;
+      min-width: 3em;
+      text-align: right;
+      color: var(--color-muted);
+
+      &.up {
+        color: var(--color-success);
+      }
+
+      &.down {
+        color: var(--color-error);
+      }
+    }
   }
 }
 

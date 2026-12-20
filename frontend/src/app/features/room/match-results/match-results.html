@@ -18,6 +18,11 @@
           <span class="rank">#{{ entry.rank }}</span>
           <span class="name">{{ entry.displayName }}</span>
           <span class="score">{{ entry.score }}</span>
+          @if (ratingDelta(entry); as d) {
+            <span class="rating-change" [class.up]="d.delta > 0" [class.down]="d.delta < 0" [attr.title]="'ranking.ratingAfter' | transloco: { rating: d.after }">
+              {{ d.delta > 0 ? '+' : d.delta < 0 ? '−' : '±' }}{{ d.delta < 0 ? -d.delta : d.delta }}
+            </span>
+          }
         </li>
       }
     </ol>

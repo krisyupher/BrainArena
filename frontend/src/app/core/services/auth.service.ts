@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { Observable, tap } from 'rxjs';
-import { AuthResponse } from '../models/user.model';
+import { AuthProviders, AuthResponse } from '../models/user.model';
 
 const STORAGE_KEY = 'brainarena.auth';
 
@@ -37,6 +37,35 @@ export class AuthService {
   login(email: string, password: string): Observable<AuthResponse> {
     return this.http
       .post<AuthResponse>('/api/auth/login', { email, password })
+      .pipe(tap((response) => this.applyAuth(response)));
+  }
+
+  getProviders(): Observable<AuthProviders> {
+    return this.http.get<AuthProviders>('/api/auth/providers');
+  }
+
+  /** `idToken` is the credential Google Identity Services hands the page; the server verifies it. */
+  loginWithGoogle(idToken: string): Observable<AuthResponse> {
+    return this.http
+      .post<AuthResponse>('/api/auth/google', { token: idToken })
+      .pipe(tap((response) => this.applyAuth(response)));
+  }
+
+  loginWithFacebook(accessToken: string): Observable<AuthResponse> {
+    return this.http
+      .post<AuthResponse>('/api/auth/facebook', { token: accessToken })
+      .pipe(tap((response) => this.applyAuth(response)));
+  }
+
+  /** Texts a 6-digit code to the number. */
+  startPhoneLogin(phoneNumber: string): Observable<void> {
+    return this.http.post<void>('/api/auth/phone/start', { phoneNumber });
+  }
+
+  /** `displayName` is only needed the first time a number signs in (it creates the account). */
+  verifyPhoneLogin(phoneNumber: string, code: string, displayName: string | null): Observable<AuthResponse> {
+    return this.http
+      .post<AuthResponse>('/api/auth/phone/verify', { phoneNumber, code, displayName })
       .pipe(tap((response) => this.applyAuth(response)));
   }
 

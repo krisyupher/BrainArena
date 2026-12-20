@@ -7,7 +7,8 @@
     "settings": "Configuración",
     "themeLight": "Cambiar a modo claro",
     "themeDark": "Cambiar a modo oscuro",
-    "store": "Tienda"
+    "store": "Tienda",
+    "ranking": "Ranking"
   },
   "auth": {
     "login": {
@@ -25,10 +26,29 @@
     "fields": {
       "email": "Correo electrónico",
       "password": "Contraseña",
-      "displayName": "Nombre para mostrar"
+      "displayName": "Nombre para mostrar",
+      "confirmPassword": "Confirmar contraseña",
+      "passwordMismatch": "Las contraseñas no coinciden.",
+      "passwordHint": "Mínimo 8 caracteres.",
+      "showPassword": "Mostrar",
+      "hidePassword": "Ocultar"
     },
     "errors": {
       "generic": "Ocurrió un error. Intenta de nuevo."
+    },
+    "social": {
+      "divider": "o continúa con",
+      "facebook": "Continuar con Facebook",
+      "phone": "Continuar con celular",
+      "phoneNumber": "Número de celular",
+      "phoneHint": "Con indicativo de país, p. ej. +57 300 123 4567.",
+      "nameIfNew": "Tu nombre (solo si es tu primera vez)",
+      "sendCode": "Enviar código por SMS",
+      "codeSent": "Te enviamos un código de 6 dígitos a {{phone}}.",
+      "code": "Código de verificación",
+      "verify": "Verificar y entrar",
+      "changeNumber": "Cambiar número",
+      "providerUnavailable": "Este método de acceso no está disponible ahora."
     }
   },
   "lobby": {
@@ -104,7 +124,7 @@
       "multiple-choice": "Opción múltiple",
       "calculation": "Cálculo",
       "flash-arithmetic": "Aritmética relámpago",
-        "simon-memory": "Memoria Simón",
+      "simon-memory": "Memoria Simón",
       "equations": "Resolver ecuaciones",
       "transcription": "Transcripción de audio"
     },
@@ -161,18 +181,18 @@
       "accuracy": "Precisión",
       "sumPlaceholder": "Suma de los números"
     },
-      "simon": {
-        "label": "Juego de memoria Simón",
-        "watch": "Observa el patrón",
-        "getReady": "Prepárate para repetirlo",
-        "repeat": "Repite el patrón: {{selected}} de {{total}}",
-        "colour": {
-          "red": "Rojo",
-          "blue": "Azul",
-          "green": "Verde",
-          "yellow": "Amarillo"
-        }
-      },
+    "simon": {
+      "label": "Juego de memoria Simón",
+      "watch": "Observa el patrón",
+      "getReady": "Prepárate para repetirlo",
+      "repeat": "Repite el patrón: {{selected}} de {{total}}",
+      "colour": {
+        "red": "Rojo",
+        "blue": "Azul",
+        "green": "Verde",
+        "yellow": "Amarillo"
+      }
+    },
     "equation": {
       "placeholder": "Expresión para x, p. ej. (c - b)/a",
       "hint": "Despeja x en términos de a, b y c. Usa * o · para multiplicar y / para dividir."
@@ -276,5 +296,28 @@
       "rechazado": "El pago no se completó. No se te cobró este juego.",
       "pendiente": "Tu pago está pendiente. El juego se desbloquea cuando se apruebe."
     }
+  },
+  "ranking": {
+    "eyebrow": "Elo",
+    "title": "Ranking",
+    "intro": "Tu puntuación sube o baja tras cada partida multijugador según contra quién juegas: ganarle a alguien con más Elo da más puntos, perder contra alguien con menos te quita más.",
+    "overall": "General",
+    "gamesCount": "{{count}} partidas",
+    "provisionalHint": "Provisional: aún tienes pocas partidas",
+    "columns": {
+      "game": "Juego",
+      "rating": "Elo",
+      "peak": "Máximo",
+      "games": "Partidas",
+      "wins": "Victorias"
+    },
+    "findOpponent": "Buscar rival",
+    "searching": "Buscando…",
+    "roomPrefix": "Clasificatoria",
+    "createAccountToRank": "Crea una cuenta para tener Elo y buscar rivales de tu nivel",
+    "leaderboard": "Mejores jugadores",
+    "empty": "Todavía nadie tiene partidas clasificatorias en este juego.",
+    "ratingAfter": "Elo ahora: {{rating}}",
+    "howItWorks": "Todos empiezan en 1200. Al principio el Elo se mueve rápido y se va estabilizando con las partidas; por encima de 2400 cuesta mucho más subir. La puntuación general es el promedio de los juegos que has jugado. Un \"?\" indica que aún hay pocas partidas. La práctica en solitario no cuenta."
   }
 }

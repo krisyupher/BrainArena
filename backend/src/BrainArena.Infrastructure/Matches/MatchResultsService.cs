@@ -26,7 +26,7 @@ public class MatchResultsService(BrainArenaDbContext db, IGameModeRegistry gameM
 
         var ranking = match.Players
             .OrderBy(p => p.FinalRank ?? int.MaxValue)
-            .Select(p => new RankingEntry(p.UserId, p.User?.DisplayName ?? string.Empty, p.Score, p.FinalRank ?? 0))
+            .Select(p => new RankingEntry(p.UserId, p.User?.DisplayName ?? string.Empty, p.Score, p.FinalRank ?? 0, p.RatingBefore, p.RatingAfter))
             .ToList();
 
         // Same mode-shaping the live orchestrator uses (MatchOrchestrator.FinalizeMatchAsync) — the

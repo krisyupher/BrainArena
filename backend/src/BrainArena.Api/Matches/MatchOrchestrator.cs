@@ -3,6 +3,7 @@ using BrainArena.Api.Hubs;
 using BrainArena.Application.Abstractions;
 using BrainArena.Application.Common;
 using BrainArena.Application.Matches;
+using BrainArena.Application.Ratings;
 using BrainArena.Application.Tournaments;
 using BrainArena.Domain.Entities;
 using BrainArena.Domain.Enums;
@@ -489,6 +490,23 @@ public class MatchOrchestrator(
             room.Status = RoomStatus.Finished;
 
             await db.SaveChangesAsync();
+
+            // Elo for the room's game mode (no-op for practice rooms). A rating failure must never
+            // stop the match from finishing or a tournament from advancing, so it's contained here.
+            try
+            {
+                var ratingService = scope.ServiceProvider.GetRequiredService<IRatingService>();
+                var changes = await ratingService.ApplyMatchResultAsync(state.MatchId);
+                ranked = ranked
+                    .Select(r => changes.TryGetValue(r.UserId, out var change)
+                        ? r with { RatingBefore = change.Before, RatingAfter = change.After }
+                        : r)
+                    .ToList();
+            }
+            catch (Exception ex)
+            {
+                logger.LogError(ex, "Applying ratings for match {MatchId} failed", state.MatchId);
+            }
 
             // No-ops for an ordinary room; advances the bracket if this room belongs to an
             // active tournament round. Resolved from this same scope (not constructor-injected —

@@ -51,7 +51,8 @@ public record QuestionRevealPayload(
     IReadOnlyList<ScoreboardEntry> Scoreboard,
     string? CorrectTextAnswer = null);
 
-public record RankingEntry(Guid UserId, string DisplayName, int Score, int Rank);
+/// <summary>RatingBefore/After: the player's Elo in this game mode around the match; null when the match is unrated.</summary>
+public record RankingEntry(Guid UserId, string DisplayName, int Score, int Rank, int? RatingBefore = null, int? RatingAfter = null);
 
 public record QuestionReviewEntry(
     int Index,

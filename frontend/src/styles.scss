@@ -379,3 +379,41 @@ a {
   gap: var(--spacing);
   min-width: 0;
 }
+
+/* Password input with an inline show/hide toggle (login + register). */
+.password-field {
+  position: relative;
+  display: block;
+
+  input {
+    width: 100%;
+    padding-right: 84px;
+  }
+
+  .auth-card & .reveal,
+  .reveal {
+    position: absolute;
+    top: 50%;
+    right: 6px;
+    transform: translateY(-50%);
+    width: auto;
+    padding: 4px 10px;
+    font-size: 0.75rem;
+    background: transparent;
+    border: 1px solid var(--color-border);
+    color: var(--color-muted);
+    box-shadow: none;
+  }
+}
+
+.field-hint,
+.field-error {
+  display: block;
+  margin-top: 4px;
+  font-size: 0.78rem;
+  color: var(--color-muted);
+}
+
+.field-error {
+  color: var(--color-danger, #ff6b6b);
+}

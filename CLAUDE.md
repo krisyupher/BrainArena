@@ -647,6 +647,56 @@ so the **admin question list returned 500** (generated rows have no options to m
 rooms could draw generated questions** and stall. `QuestionRepository` now filters every bank query by type.
 Anything new that reads `Questions` must do the same.
 
+### Sign-in with Google, Facebook or phone (`AuthService`, `Infrastructure/ExternalAuth/`)
+
+Besides email + password (PBKDF2 via Identity's `PasswordHasher`; register now asks to confirm the
+password), users can sign in with **Google** (ID token verified locally against Google's JWKS — issuer,
+audience = `Auth:Google:ClientId`, expiry), **Facebook** (`debug_token` against `Auth:Facebook:AppId`/
+`AppSecret`, then `/me` with `appsecret_proof`) or **phone** (6-digit SMS code: `PhoneVerificationStore`,
+in-memory, hashed, 10 min lifetime, 60 s resend cooldown, 5 wrong tries burn it). Each method is off
+until configured; `GET /api/auth/providers` tells the frontend which buttons to show (`SocialLogin`
+component on login and register). `Sms:Provider` is `None` in `appsettings.json`, `Simulated` (code
+written to the server log) only in `appsettings.Development.json`, or `Twilio`. These accounts have an
+empty `PasswordHash`, which never verifies, and a synthetic email when the provider gives none. A
+Google/Facebook email that already belongs to an account is **refused (409), not auto-linked**: sign-up
+by email doesn't verify the address, so auto-linking would let someone pre-register a victim's email
+and share the account. Bare 10-digit numbers starting with 3 are read as Colombian mobiles (+57).
+
+### Elo ratings, leaderboards and quick match (`Application/Ratings/`)
+
+Chess.com-style Elo, **one rating per game mode** (`PlayerRating`, key `(UserId, GameMode)`) plus an
+**overall** rating that is never stored: it is the average of the modes the player has games in
+(`RatingService.Overall`). Everyone starts at 1200 (floor 100). Fewer than 10 games in a mode (or
+overall) marks the number as provisional, shown with a "?".
+
+**What is rated:** a finished match in a `RoomKind.Multiplayer` room (so tournament rounds count;
+Solitary practice never does) with at least two registered players; guests are skipped even though
+they can't reach shared rooms anyway. `MatchOrchestrator.FinalizeMatchAsync` calls
+`IRatingService.ApplyMatchResultAsync` after saving final ranks and *before* tournament advancement,
+inside its own try/catch so a rating failure can never block results or the bracket. The before/after
+values are stored on `MatchPlayer.RatingBefore/RatingAfter`, which also makes the call idempotent (a
+match with any `RatingAfter` set is not rated again) and lets `RankingEntry` carry them, both in the
+`MatchEnded` broadcast and the REST results (the results page shows the ± change).
+
+**The formula** (`EloCalculator`): multiplayer Elo done pairwise. Each player is compared with every
+other by final score (higher 1, equal 0.5, lower 0), `E = 1 / (1 + 10^((R_opp − R)/400))`, and
+`Δ = K × Σ(S − E) / (N − 1)`, so a 1v1 is ordinary Elo. `K` is per player and makes climbing harder
+over time: 40 under 30 games in that mode, 20 after, 10 from 2400. Since each side uses its own K,
+a match between a newcomer and a veteran is not zero-sum, as on chess.com. Rating rows are
+read-modify-written under a process-wide `SemaphoreSlim` (single instance, like `MatchOrchestrator`).
+
+**Quick match** (`MatchmakingService`, `POST /api/ratings/quick-match`, registered users only, under
+the `room-creation` rate limit): returns the open room you're already in for that mode; otherwise
+joins the waiting, public Multiplayer room of that mode whose players' average rating is closest to
+yours, within a band of 150 that widens 50 per 10 s the room has waited (cap 800); otherwise creates a
+2-player, 10-question room through `RoomService` (store gate and `RoomValidation` apply as usual). Its
+name comes from the client like every other room's (`"Clasificatoria: {mode}"`).
+
+**Endpoints:** `GET /api/ratings/leaderboard/{overall|modeKey}?take=` and `GET /api/ratings/players/{id}`
+are anonymous; `GET /api/ratings/me` needs a registered user. **Frontend:** `/ranking` (header menu)
+shows your overall + every mode (unplayed ones at a provisional 1200) with a "Buscar rival" per mode,
+and a leaderboard with one tab per scope; the lobby banner has "Buscar rival" for the featured game.
+
 ### Operational notes
 
 - The EF tool was blocked by Windows Application Control for one session

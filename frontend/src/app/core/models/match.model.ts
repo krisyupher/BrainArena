@@ -60,6 +60,9 @@ export interface RankingEntry {
   displayName: string;
   score: number;
   rank: number;
+  /** Elo in this game mode before/after the match; null when it wasn't rated (practice). */
+  ratingBefore?: number | null;
+  ratingAfter?: number | null;
 }
 
 export interface QuestionReviewEntry {
