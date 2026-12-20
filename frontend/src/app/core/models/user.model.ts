@@ -7,3 +7,10 @@ export interface AuthResponse {
   displayName: string;
   role: UserRole;
 }
+
+/** Which extra sign-in methods the server has switched on (ids are public by design). */
+export interface AuthProviders {
+  googleClientId: string | null;
+  facebookAppId: string | null;
+  phone: boolean;
+}

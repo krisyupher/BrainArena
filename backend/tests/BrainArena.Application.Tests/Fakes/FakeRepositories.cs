@@ -30,6 +30,17 @@ public class FakeUserRepository : IUserRepository
     public Task<User?> GetByIdAsync(Guid id, CancellationToken ct = default) =>
         Task.FromResult(_users.GetValueOrDefault(id));
 
+    public Task<User?> GetByGoogleSubjectAsync(string subject, CancellationToken ct = default) =>
+        Task.FromResult(_users.Values.FirstOrDefault(u => u.GoogleSubject == subject));
+
+    public Task<User?> GetByFacebookIdAsync(string facebookId, CancellationToken ct = default) =>
+        Task.FromResult(_users.Values.FirstOrDefault(u => u.FacebookId == facebookId));
+
+    public Task<User?> GetByPhoneNumberAsync(string phoneNumber, CancellationToken ct = default) =>
+        Task.FromResult(_users.Values.FirstOrDefault(u => u.PhoneNumber == phoneNumber));
+
+    public IReadOnlyCollection<User> All => _users.Values;
+
     public Task AddAsync(User user, CancellationToken ct = default)
     {
         _users[user.Id] = user;

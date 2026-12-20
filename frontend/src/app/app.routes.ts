@@ -44,6 +44,11 @@ export const routes: Routes = [
     loadComponent: () => import('./features/admin/admin').then((m) => m.Admin)
   },
   {
+    // Leaderboards are public; your own ratings and "find an opponent" need an account.
+    path: 'ranking',
+    loadComponent: () => import('./features/ranking/ranking').then((m) => m.Ranking)
+  },
+  {
     path: 'tienda',
     loadComponent: () => import('./features/store/store').then((m) => m.StorePage)
   },

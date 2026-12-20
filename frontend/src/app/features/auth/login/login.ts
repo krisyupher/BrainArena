@@ -4,9 +4,10 @@ import { Router, RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { AuthService } from '../../../core/services/auth.service';
 import { ErrorBanner } from '../../../shared/error-banner/error-banner';
+import { SocialLogin } from '../social-login/social-login';
 
 @Component({
-  imports: [ReactiveFormsModule, RouterLink, TranslocoPipe, ErrorBanner],
+  imports: [ReactiveFormsModule, RouterLink, TranslocoPipe, ErrorBanner, SocialLogin],
   selector: 'app-login',
   styleUrl: './login.scss',
   templateUrl: './login.html'
@@ -18,6 +19,7 @@ export class Login {
 
   readonly errorMessage = signal<string | null>(null);
   readonly submitting = signal(false);
+  readonly showPassword = signal(false);
 
   readonly form = this.fb.nonNullable.group({
     email: ['', [Validators.required, Validators.email]],
@@ -34,11 +36,15 @@ export class Login {
     const { email, password } = this.form.getRawValue();
 
     this.auth.login(email, password).subscribe({
-      next: () => this.router.navigateByUrl('/lobby'),
+      next: () => this.goToLobby(),
       error: (err) => {
         this.submitting.set(false);
         this.errorMessage.set(err?.error?.title ?? null);
       }
     });
+  }
+
+  goToLobby(): void {
+    this.router.navigateByUrl('/lobby');
   }
 }

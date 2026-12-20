@@ -6,6 +6,8 @@ import { AuthService } from '../../core/services/auth.service';
 import { RoomService } from '../../core/services/room.service';
 import { TournamentService } from '../../core/services/tournament.service';
 import { RoomHubService } from '../../core/services/room-hub.service';
+import { RatingService } from '../../core/services/rating.service';
+import { ErrorBanner } from '../../shared/error-banner/error-banner';
 import { GAME_MODES, GameMode, RoomSummary } from '../../core/models/room.model';
 import { TournamentSummary } from '../../core/models/tournament.model';
 import { CreateGameForm, GameKind } from './create-game-form/create-game-form';
@@ -24,7 +26,7 @@ const GAME_GLYPHS: Record<GameMode, string> = {
 };
 
 @Component({
-  imports: [TranslocoPipe, RouterLink, CreateGameForm],
+  imports: [TranslocoPipe, RouterLink, CreateGameForm, ErrorBanner],
   selector: 'app-lobby',
   styleUrl: './lobby.scss',
   templateUrl: './lobby.html'
@@ -35,6 +37,7 @@ export class Lobby implements OnInit, OnDestroy {
   private readonly tournamentService = inject(TournamentService);
   private readonly roomHub = inject(RoomHubService);
   private readonly router = inject(Router);
+  private readonly ratingService = inject(RatingService);
   protected readonly auth = inject(AuthService);
 
   readonly featuredMode = FEATURED_GAME_MODE;
@@ -47,6 +50,8 @@ export class Lobby implements OnInit, OnDestroy {
 
   /** Create form state: which kind/mode it opens with. `formKey` remounts it so new presets apply. */
   readonly showCreateForm = signal(false);
+  readonly searchingOpponent = signal(false);
+  readonly quickMatchError = signal<string | null>(null);
   readonly createKind = signal<GameKind>('multiplayer');
   readonly createMode = signal<GameMode | null>(null);
   readonly formKey = signal(0);
@@ -92,6 +97,23 @@ export class Lobby implements OnInit, OnDestroy {
     this.formKey.update((k) => k + 1);
     this.showCreateForm.set(true);
     setTimeout(() => document.getElementById('create-panel')?.scrollIntoView?.({ behavior: 'smooth', block: 'start' }));
+  }
+
+  /** Rated matchmaking: joins the open room closest to your Elo in this game, or opens a 1v1 and waits. */
+  findOpponent(mode: GameMode): void {
+    if (!this.auth.isRegistered() || this.searchingOpponent()) {
+      return;
+    }
+
+    this.searchingOpponent.set(true);
+    this.quickMatchError.set(null);
+    this.ratingService.quickMatch(mode).subscribe({
+      next: (result) => this.router.navigate(['/rooms', result.roomId]),
+      error: (err) => {
+        this.searchingOpponent.set(false);
+        this.quickMatchError.set(err?.error?.title ?? null);
+      }
+    });
   }
 
   scrollRow(track: HTMLElement, direction: 1 | -1): void {

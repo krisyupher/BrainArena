@@ -1,0 +1,69 @@
+@if (providers(); as p) {
+  @if (hasAny(p)) {
+    <div class="social">
+      <div class="divider"><span>{{ 'auth.social.divider' | transloco }}</span></div>
+
+      @if (p.googleClientId) {
+        <div class="google-slot" #googleButton></div>
+      }
+
+      @if (p.facebookAppId) {
+        <button type="button" class="provider-btn facebook" [disabled]="!facebookReady() || busy()" (click)="loginWithFacebook()">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              fill="currentColor"
+              d="M13.5 21v-7.5h2.5l.4-3h-2.9V8.6c0-.9.3-1.5 1.5-1.5h1.5V4.4c-.3 0-1.2-.1-2.2-.1-2.2 0-3.7 1.3-3.7 3.8v2.4H8v3h2.6V21z"
+            />
+          </svg>
+          {{ 'auth.social.facebook' | transloco }}
+        </button>
+      }
+
+      @if (p.phone) {
+        <button type="button" class="provider-btn phone" [attr.aria-expanded]="phoneStep() !== 'closed'" (click)="openPhone()">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <rect x="7" y="2.5" width="10" height="19" rx="2" stroke="currentColor" stroke-width="1.6" />
+            <path d="M11 18.5h2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+          </svg>
+          {{ 'auth.social.phone' | transloco }}
+        </button>
+
+        @if (phoneStep() === 'number') {
+          <form class="phone-form" [formGroup]="phoneForm" (ngSubmit)="sendCode()">
+            <label>
+              {{ 'auth.social.phoneNumber' | transloco }}
+              <input type="tel" formControlName="phoneNumber" autocomplete="tel" inputmode="tel" placeholder="+57 300 123 4567" />
+              <small>{{ 'auth.social.phoneHint' | transloco }}</small>
+            </label>
+            <label>
+              {{ 'auth.social.nameIfNew' | transloco }}
+              <input type="text" formControlName="displayName" autocomplete="nickname" maxlength="30" />
+            </label>
+            <button type="submit" [disabled]="phoneForm.invalid || busy()">{{ 'auth.social.sendCode' | transloco }}</button>
+          </form>
+        } @else if (phoneStep() === 'code') {
+          <form class="phone-form" [formGroup]="codeForm" (ngSubmit)="verifyCode()">
+            <p class="hint" role="status">{{ 'auth.social.codeSent' | transloco: { phone: sentTo() } }}</p>
+            <label>
+              {{ 'auth.social.code' | transloco }}
+              <input
+                type="text"
+                formControlName="code"
+                autocomplete="one-time-code"
+                inputmode="numeric"
+                maxlength="6"
+                pattern="[0-9]{6}"
+              />
+            </label>
+            <button type="submit" [disabled]="codeForm.invalid || busy()">{{ 'auth.social.verify' | transloco }}</button>
+            <button type="button" class="secondary" (click)="changeNumber()">{{ 'auth.social.changeNumber' | transloco }}</button>
+          </form>
+        }
+      }
+
+      @if (errorMessage(); as msg) {
+        <app-error-banner [message]="msg" />
+      }
+    </div>
+  }
+}

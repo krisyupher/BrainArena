@@ -7,7 +7,8 @@
     "settings": "Settings",
     "themeLight": "Switch to light mode",
     "themeDark": "Switch to dark mode",
-    "store": "Store"
+    "store": "Store",
+    "ranking": "Ranking"
   },
   "auth": {
     "login": {
@@ -25,10 +26,29 @@
     "fields": {
       "email": "Email",
       "password": "Password",
-      "displayName": "Display name"
+      "displayName": "Display name",
+      "confirmPassword": "Confirm password",
+      "passwordMismatch": "Passwords don't match.",
+      "passwordHint": "At least 8 characters.",
+      "showPassword": "Show",
+      "hidePassword": "Hide"
     },
     "errors": {
       "generic": "Something went wrong. Please try again."
+    },
+    "social": {
+      "divider": "or continue with",
+      "facebook": "Continue with Facebook",
+      "phone": "Continue with phone",
+      "phoneNumber": "Mobile number",
+      "phoneHint": "Include the country code, e.g. +57 300 123 4567.",
+      "nameIfNew": "Your name (only if this is your first time)",
+      "sendCode": "Text me a code",
+      "codeSent": "We texted a 6-digit code to {{phone}}.",
+      "code": "Verification code",
+      "verify": "Verify and sign in",
+      "changeNumber": "Change number",
+      "providerUnavailable": "This sign-in method isn't available right now."
     }
   },
   "lobby": {
@@ -104,7 +124,7 @@
       "multiple-choice": "Multiple choice",
       "calculation": "Calculation",
       "flash-arithmetic": "Flash mental arithmetic",
-        "simon-memory": "Simon memory",
+      "simon-memory": "Simon memory",
       "equations": "Solving equations",
       "transcription": "Audio transcription"
     },
@@ -161,18 +181,18 @@
       "accuracy": "Accuracy",
       "sumPlaceholder": "Sum of the numbers"
     },
-      "simon": {
-        "label": "Simon memory game",
-        "watch": "Watch the pattern",
-        "getReady": "Get ready to repeat it",
-        "repeat": "Repeat the pattern: {{selected}} of {{total}}",
-        "colour": {
-          "red": "Red",
-          "blue": "Blue",
-          "green": "Green",
-          "yellow": "Yellow"
-        }
-      },
+    "simon": {
+      "label": "Simon memory game",
+      "watch": "Watch the pattern",
+      "getReady": "Get ready to repeat it",
+      "repeat": "Repeat the pattern: {{selected}} of {{total}}",
+      "colour": {
+        "red": "Red",
+        "blue": "Blue",
+        "green": "Green",
+        "yellow": "Yellow"
+      }
+    },
     "equation": {
       "placeholder": "Expression for x, e.g. (c - b)/a",
       "hint": "Solve for x in terms of a, b and c. Use * or · to multiply and / to divide."
@@ -276,5 +296,28 @@
       "rechazado": "The payment was not completed. You have not been charged for this game.",
       "pendiente": "Your payment is pending. The game unlocks once it is approved."
     }
+  },
+  "ranking": {
+    "eyebrow": "Elo",
+    "title": "Ranking",
+    "intro": "Your rating goes up or down after every multiplayer match depending on who you play: beating someone rated higher earns more, losing to someone rated lower costs more.",
+    "overall": "Overall",
+    "gamesCount": "{{count}} games",
+    "provisionalHint": "Provisional: you have few games so far",
+    "columns": {
+      "game": "Game",
+      "rating": "Elo",
+      "peak": "Peak",
+      "games": "Games",
+      "wins": "Wins"
+    },
+    "findOpponent": "Find an opponent",
+    "searching": "Searching…",
+    "roomPrefix": "Ranked",
+    "createAccountToRank": "Create an account to get an Elo and find opponents at your level",
+    "leaderboard": "Top players",
+    "empty": "Nobody has played a rated match in this game yet.",
+    "ratingAfter": "Elo now: {{rating}}",
+    "howItWorks": "Everyone starts at 1200. Early on your Elo moves fast and settles as you play more; above 2400 it is much harder to climb. The overall rating is the average of the games you have played. A \"?\" means few games so far. Solo practice is not rated."
   }
 }

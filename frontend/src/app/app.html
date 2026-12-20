@@ -55,6 +55,10 @@
             </button>
           </div>
 
+          <a routerLink="/ranking" class="dropdown-item" (click)="dropdownOpen.set(false)">
+            {{ 'app.ranking' | transloco }}
+          </a>
+
           <a routerLink="/tienda" class="dropdown-item" (click)="dropdownOpen.set(false)">
             {{ 'app.store' | transloco }}
           </a>

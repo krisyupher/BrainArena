@@ -123,6 +123,12 @@ namespace BrainArena.Infrastructure.Data.Migrations
                     b.Property<int?>("FinalRank")
                         .HasColumnType("integer");
 
+                    b.Property<int?>("RatingAfter")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("RatingBefore")
+                        .HasColumnType("integer");
+
                     b.Property<int>("Score")
                         .HasColumnType("integer");
 
@@ -155,6 +161,37 @@ namespace BrainArena.Infrastructure.Data.Migrations
                     b.HasIndex("QuestionId");
 
                     b.ToTable("MatchQuestions");
+                });
+
+            modelBuilder.Entity("BrainArena.Domain.Entities.PlayerRating", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("GameMode")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<int>("GamesPlayed")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("PeakRating")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Rating")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Wins")
+                        .HasColumnType("integer");
+
+                    b.HasKey("UserId", "GameMode");
+
+                    b.HasIndex("GameMode", "Rating");
+
+                    b.ToTable("PlayerRatings");
                 });
 
             modelBuilder.Entity("BrainArena.Domain.Entities.Product", b =>
@@ -532,9 +569,21 @@ namespace BrainArena.Infrastructure.Data.Migrations
                         .HasMaxLength(256)
                         .HasColumnType("character varying(256)");
 
+                    b.Property<string>("FacebookId")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("GoogleSubject")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
+
                     b.Property<string>("PasswordHash")
                         .IsRequired()
                         .HasColumnType("text");
+
+                    b.Property<string>("PhoneNumber")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
 
                     b.Property<string>("Role")
                         .IsRequired()
@@ -544,6 +593,15 @@ namespace BrainArena.Infrastructure.Data.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("Email")
+                        .IsUnique();
+
+                    b.HasIndex("FacebookId")
+                        .IsUnique();
+
+                    b.HasIndex("GoogleSubject")
+                        .IsUnique();
+
+                    b.HasIndex("PhoneNumber")
                         .IsUnique();
 
                     b.ToTable("Users");
@@ -634,6 +692,17 @@ namespace BrainArena.Infrastructure.Data.Migrations
                     b.Navigation("Match");
 
                     b.Navigation("Question");
+                });
+
+            modelBuilder.Entity("BrainArena.Domain.Entities.PlayerRating", b =>
+                {
+                    b.HasOne("BrainArena.Domain.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("BrainArena.Domain.Entities.Purchase", b =>

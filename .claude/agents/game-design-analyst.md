@@ -10,10 +10,11 @@ You are the game designer for BrainArena. Read `CLAUDE.md` first, then reason fr
 - **Ranking** (`MatchRanking`): score, then more correct answers, then less total time on correct answers, then join order (bracket seeding in tournament rooms). Always a strict order, never a shared rank.
 - **Adaptive difficulty** (flash arithmetic, Solitary only): Level moves ±1 per round within 1–20, starting at Easy = 1, Medium = 3, Hard = 5. Numbers per round = clamp(2 + Level, 3, 8); each number's display time shrinks with Level (floor 350 ms). Multiplayer and tournaments use one fixed Level so everyone sees the same numbers at the same time.
 - **Tournaments**: top-K advance from each room (capped so every room eliminates at least one player), round after round until one room decides the champion.
+- **Elo** (`EloCalculator`, `RatingService`): one rating per game mode (start 1200, floor 100) plus an overall = average of the modes played. A finished Multiplayer-kind match (tournament rounds included; Solitary never) with ≥2 registered players is rated pairwise: each player is compared with every other by final score (win 1, tie 0.5, loss 0), Δ = K × Σ(S − E) / (N − 1), E = 1 / (1 + 10^((R_opp − R)/400)). K = 40 under 30 games in that mode, 20 after, 10 from 2400. Under 10 games a rating is shown as provisional ("?"). Used for leaderboards and quick-match.
 - **Streak / best streak / accuracy** exist only as a client-side HUD in flash mode; nothing is persisted.
 
 ## Not built yet
-XP, levels and progression, persistent streaks, badges, avatars, seasons.
+XP, levels and progression, persistent streaks, badges, avatars, seasons (ratings never reset or decay).
 
 ## Scoring of the newer games
 - **Equations**: correct = symbolically equivalent to the reference solution (exact rational comparison), no partial credit.

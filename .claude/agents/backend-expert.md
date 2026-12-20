@@ -22,7 +22,7 @@ You are the backend and real-time expert for BrainArena. Read `CLAUDE.md` first 
 - `AddColumn` migrations for enum-as-string properties generate `defaultValue: ""`; fix it to the real enum name by hand before applying.
 
 ## Matchmaking
-Doesn't exist yet: rooms are browsed and joined manually and auto-start when full. If you build it, put it behind an Application abstraction, reuse `RoomService` and `MatchOrchestrator.TryAutoStartAsync`, and never bypass `RoomValidation`.
+Elo-based quick match exists: `MatchmakingService` (`Application/Ratings/`, `POST /api/ratings/quick-match`) joins the open public Multiplayer room of that mode whose players' average rating is closest to yours, within a band that widens the longer the room has waited (150 + 50 per 10 s, cap 800); if none fits it creates a 2-player room through `RoomService` (so `RoomValidation` and the store gate still apply). Ratings themselves are applied by `RatingService.ApplyMatchResultAsync` from `MatchOrchestrator.FinalizeMatchAsync` (see the Elo section of `CLAUDE.md`). Browsing and joining rooms manually still works as before.
 
 ## Before you call it done
 `dotnet build backend/BrainArena.slnx`, the unit tests, and the integration tests (needs `docker compose up -d postgres`; full-match tests take about a minute because answer windows are real).

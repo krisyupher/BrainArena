@@ -3,6 +3,7 @@ using BrainArena.Application.Auth;
 using BrainArena.Application.Chat;
 using BrainArena.Application.Matches;
 using BrainArena.Application.Questions;
+using BrainArena.Application.Ratings;
 using BrainArena.Application.Rooms;
 using BrainArena.Application.Store;
 using BrainArena.Application.Tournaments;
@@ -30,6 +31,9 @@ public static class DependencyInjection
         services.AddSingleton<IGameMode, TranscriptionGameMode>();
         services.AddSingleton<IGameModeRegistry, GameModeRegistry>();
         services.AddSingleton<IChatRateLimiter, ChatRateLimiter>();
+        services.AddSingleton<PhoneVerificationStore>();
+        services.AddScoped<IRatingService, RatingService>();
+        services.AddScoped<IMatchmakingService, MatchmakingService>();
         services.AddSingleton<TournamentAdvancementLock>();
 
         return services;

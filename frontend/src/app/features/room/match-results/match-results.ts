@@ -4,7 +4,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { AuthService } from '../../../core/services/auth.service';
 import { RoomService } from '../../../core/services/room.service';
 import { RoomHubService } from '../../../core/services/room-hub.service';
-import { MatchResultsDto } from '../../../core/models/match.model';
+import { MatchResultsDto, RankingEntry } from '../../../core/models/match.model';
 import { Chat } from '../chat/chat';
 import { LoadingSkeleton } from '../../../shared/loading-skeleton/loading-skeleton';
 
@@ -23,6 +23,14 @@ export class MatchResults implements OnInit {
   readonly results = signal<MatchResultsDto | null>(null);
   readonly loading = signal(true);
   protected roomId!: string;
+
+  /** Elo change for a rated match (multiplayer, registered players); null for practice/unrated. */
+  ratingDelta(entry: RankingEntry): { delta: number; after: number } | null {
+    if (entry.ratingBefore == null || entry.ratingAfter == null) {
+      return null;
+    }
+    return { delta: entry.ratingAfter - entry.ratingBefore, after: entry.ratingAfter };
+  }
 
   ngOnInit(): void {
     this.roomId = this.route.snapshot.paramMap.get('id')!;

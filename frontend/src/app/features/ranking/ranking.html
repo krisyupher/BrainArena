@@ -1,0 +1,91 @@
+<section class="ranking-page">
+  <span class="ranking-eyebrow">{{ 'ranking.eyebrow' | transloco }}</span>
+  <h1>{{ 'ranking.title' | transloco }}</h1>
+  <p class="ranking-intro">{{ 'ranking.intro' | transloco }}</p>
+
+  @if (errorMessage(); as msg) {
+    <app-error-banner [message]="msg" />
+  }
+
+  @if (auth.isRegistered()) {
+    @if (mine(); as me) {
+      <div class="my-ratings">
+        <div class="overall-card">
+          <span class="overall-label">{{ 'ranking.overall' | transloco }}</span>
+          <span class="overall-value">{{ me.overallRating }}@if (me.provisional) {<span class="provisional" [attr.title]="'ranking.provisionalHint' | transloco">?</span>}</span>
+          <span class="overall-games">{{ 'ranking.gamesCount' | transloco: { count: me.totalGames } }}</span>
+        </div>
+
+        <table class="mode-table">
+          <thead>
+            <tr>
+              <th>{{ 'ranking.columns.game' | transloco }}</th>
+              <th>{{ 'ranking.columns.rating' | transloco }}</th>
+              <th class="hide-narrow">{{ 'ranking.columns.peak' | transloco }}</th>
+              <th class="hide-narrow">{{ 'ranking.columns.games' | transloco }}</th>
+              <th class="hide-narrow">{{ 'ranking.columns.wins' | transloco }}</th>
+              <th><span class="visually-hidden">{{ 'ranking.findOpponent' | transloco }}</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of myModes(); track row.gameMode) {
+              <tr [class.unplayed]="row.gamesPlayed === 0">
+                <td>{{ 'createRoom.gameModeOption.' + row.gameMode | transloco }}</td>
+                <td class="rating-cell">
+                  {{ row.rating }}@if (row.provisional) {<span class="provisional">?</span>}
+                </td>
+                <td class="hide-narrow">{{ row.gamesPlayed ? row.peakRating : '—' }}</td>
+                <td class="hide-narrow">{{ row.gamesPlayed }}</td>
+                <td class="hide-narrow">{{ row.wins }}</td>
+                <td class="action-cell">
+                  <button type="button" class="secondary" [disabled]="searchingMode() !== null" (click)="findOpponent(row.gameMode)">
+                    {{ (searchingMode() === row.gameMode ? 'ranking.searching' : 'ranking.findOpponent') | transloco }}
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  } @else {
+    <p class="ranking-login-hint">
+      <a routerLink="/register">{{ 'ranking.createAccountToRank' | transloco }}</a>
+    </p>
+  }
+
+  <h2>{{ 'ranking.leaderboard' | transloco }}</h2>
+  <div class="scope-tabs" role="tablist">
+    @for (s of scopes; track s) {
+      <button
+        type="button"
+        role="tab"
+        class="scope-tab"
+        [class.active]="scope() === s"
+        [attr.aria-selected]="scope() === s"
+        (click)="selectScope(s)"
+      >
+        {{ (s === 'overall' ? 'ranking.overall' : 'createRoom.gameModeOption.' + s) | transloco }}
+      </button>
+    }
+  </div>
+
+  @if (loading()) {
+    <app-loading-skeleton [rows]="5" height="48px" />
+  } @else if (leaderboard()?.entries?.length) {
+    <ol class="leaderboard">
+      @for (entry of leaderboard()!.entries; track entry.userId) {
+        <li [class.me]="isMe(entry.userId)" [class.top-1]="entry.rank === 1" [class.top-3]="entry.rank <= 3">
+          <span class="lb-rank">#{{ entry.rank }}</span>
+          <span class="lb-name">{{ entry.displayName }}</span>
+          <span class="lb-games">{{ 'ranking.gamesCount' | transloco: { count: entry.gamesPlayed } }}</span>
+          <span class="lb-rating">{{ entry.rating }}@if (entry.provisional) {<span class="provisional">?</span>}</span>
+        </li>
+      }
+    </ol>
+  } @else {
+    <app-empty-state [message]="'ranking.empty' | transloco" />
+  }
+
+  <p class="ranking-note">{{ 'ranking.howItWorks' | transloco }}</p>
+</section>

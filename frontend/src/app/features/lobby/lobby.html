@@ -18,6 +18,9 @@
           {{ (auth.isRegistered() ? 'lobby.hero.play' : 'lobby.practiceNow') | transloco }}
         </button>
         @if (auth.isRegistered()) {
+          <button type="button" class="secondary" [disabled]="searchingOpponent()" (click)="findOpponent(featuredMode)">
+            {{ (searchingOpponent() ? 'ranking.searching' : 'ranking.findOpponent') | transloco }}
+          </button>
           <button type="button" class="secondary" (click)="openCreate(featuredMode, 'solitary')">
             {{ 'lobby.hero.practice' | transloco }}
           </button>
@@ -25,6 +28,9 @@
           <a class="secondary-link" routerLink="/login">{{ 'lobby.loginToPlay' | transloco }}</a>
         }
       </div>
+      @if (quickMatchError(); as msg) {
+        <app-error-banner [message]="msg" />
+      }
     </div>
   </section>
 
