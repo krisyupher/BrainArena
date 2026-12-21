@@ -1,0 +1,215 @@
+/*
+ * Premium styles sold in the store (product key "theme-<name>"). Dark (the :root default) and light
+ * are free for everyone and live in styles.scss.
+ *
+ * Each style sets the same tokens as the dark/light blocks, so the whole app follows it without any
+ * per-component override. `[data-theme-preview='<name>']` applies the same tokens to one element,
+ * which is how the store and the header menu show a style before (or without) switching to it.
+ *
+ * Adding a style: add a block here, add its name to THEMES in core/themes.ts and to the list in
+ * index.html's inline script, add its i18n strings, and seed its product in ProductSeeder.
+ */
+
+@mixin dark-surfaces($header-from, $header-to) {
+  --header-bg: linear-gradient(180deg, #{$header-from} 0%, #{$header-to} 100%);
+  --header-chip-bg: rgba(255, 255, 255, 0.05);
+  --header-track-bg: rgba(0, 0, 0, 0.3);
+  --input-bg: rgba(0, 0, 0, 0.35);
+  --shadow-panel: 0 14px 34px rgba(0, 0, 0, 0.5), 0 1px 0 rgba(255, 255, 255, 0.05) inset;
+  --shadow-raised: 0 4px 14px rgba(0, 0, 0, 0.35);
+}
+
+/* Océano profundo: deep blue water, aqua accents, coral highlights. */
+:root[data-theme='ocean'],
+[data-theme-preview='ocean'] {
+  --color-bg: #04121c;
+  --color-bg-deep: #020a12;
+  --color-surface: #0a2233;
+  --color-surface-elevated: #0f2e44;
+  --color-border: rgba(120, 190, 230, 0.16);
+  --color-border-strong: rgba(34, 184, 240, 0.45);
+  --color-text: #e6f6ff;
+  --color-muted: #7fa3b8;
+  --color-primary: #22b8f0;
+  --color-primary-dark: #0b7fb3;
+  --color-primary-contrast: #04121c;
+  --color-cta: #2ef2c8;
+  --color-cta-dark: #0f9e80;
+  --color-gold: #ffb38a;
+  --color-gold-dark: #f08a5d;
+  --color-error: #ff6b81;
+  --color-success: #2ef2c8;
+  --color-warning: #ffc061;
+  --color-primary-rgb: 34, 184, 240;
+  --color-primary-dark-rgb: 11, 127, 179;
+  --color-cta-rgb: 46, 242, 200;
+  --color-gold-rgb: 255, 179, 138;
+  --brand-title-from: #ffffff;
+  --brand-title-to: #9be3ff;
+  @include dark-surfaces(rgba(10, 34, 51, 0.92), rgba(4, 18, 28, 0.88));
+}
+
+/* Bosque esmeralda: dark greens, lime calls to action, amber highlights. */
+:root[data-theme='forest'],
+[data-theme-preview='forest'] {
+  --color-bg: #07140e;
+  --color-bg-deep: #030b07;
+  --color-surface: #0f261b;
+  --color-surface-elevated: #153324;
+  --color-border: rgba(140, 210, 170, 0.15);
+  --color-border-strong: rgba(52, 209, 122, 0.45);
+  --color-text: #ecfff3;
+  --color-muted: #86a894;
+  --color-primary: #34d17a;
+  --color-primary-dark: #1d9a55;
+  --color-primary-contrast: #04140b;
+  --color-cta: #c3f53b;
+  --color-cta-dark: #7fae12;
+  --color-gold: #ffc857;
+  --color-gold-dark: #e09b1f;
+  --color-error: #ff6b6b;
+  --color-success: #5be39a;
+  --color-warning: #ffc857;
+  --color-primary-rgb: 52, 209, 122;
+  --color-primary-dark-rgb: 29, 154, 85;
+  --color-cta-rgb: 195, 245, 59;
+  --color-gold-rgb: 255, 200, 87;
+  --brand-title-from: #ffffff;
+  --brand-title-to: #b9f5cf;
+  @include dark-surfaces(rgba(15, 38, 27, 0.92), rgba(7, 20, 14, 0.88));
+}
+
+/* Atardecer: wine-dark sky, orange sun, golden and pink light. */
+:root[data-theme='sunset'],
+[data-theme-preview='sunset'] {
+  --color-bg: #1a0a12;
+  --color-bg-deep: #10050b;
+  --color-surface: #2a1020;
+  --color-surface-elevated: #36152a;
+  --color-border: rgba(255, 170, 150, 0.16);
+  --color-border-strong: rgba(255, 107, 61, 0.45);
+  --color-text: #fff1ec;
+  --color-muted: #c09aa3;
+  --color-primary: #ff6b3d;
+  --color-primary-dark: #d9431a;
+  --color-primary-contrast: #1f0a04;
+  --color-cta: #ffd23f;
+  --color-cta-dark: #d9a400;
+  --color-gold: #ff8fc7;
+  --color-gold-dark: #e0569b;
+  --color-error: #ff5c7a;
+  --color-success: #7ee0a0;
+  --color-warning: #ffd23f;
+  --color-primary-rgb: 255, 107, 61;
+  --color-primary-dark-rgb: 217, 67, 26;
+  --color-cta-rgb: 255, 210, 63;
+  --color-gold-rgb: 255, 143, 199;
+  --brand-title-from: #ffffff;
+  --brand-title-to: #ffc2a8;
+  @include dark-surfaces(rgba(42, 16, 32, 0.92), rgba(26, 10, 18, 0.88));
+}
+
+/* Neón synthwave: violet night, hot pink and electric cyan. */
+:root[data-theme='neon'],
+[data-theme-preview='neon'] {
+  --color-bg: #0d0221;
+  --color-bg-deep: #07011a;
+  --color-surface: #1b0b3a;
+  --color-surface-elevated: #26104d;
+  --color-border: rgba(255, 46, 151, 0.18);
+  --color-border-strong: rgba(0, 240, 255, 0.5);
+  --color-text: #fdf0ff;
+  --color-muted: #a68bc2;
+  --color-primary: #ff2e97;
+  --color-primary-dark: #c4126e;
+  --color-primary-contrast: #ffffff;
+  --color-cta: #00f0ff;
+  --color-cta-dark: #00a3c4;
+  --color-gold: #ffe14d;
+  --color-gold-dark: #ffb000;
+  --color-error: #ff4d6d;
+  --color-success: #00f0ff;
+  --color-warning: #ffe14d;
+  --color-primary-rgb: 255, 46, 151;
+  --color-primary-dark-rgb: 196, 18, 110;
+  --color-cta-rgb: 0, 240, 255;
+  --color-gold-rgb: 255, 225, 77;
+  --brand-title-from: #ffffff;
+  --brand-title-to: #ff9be0;
+  @include dark-surfaces(rgba(27, 11, 58, 0.92), rgba(13, 2, 33, 0.88));
+}
+
+/* Oro real: near-black with gold. Buttons carry dark text, since they are gold. */
+:root[data-theme='royal'],
+[data-theme-preview='royal'] {
+  --color-bg: #0c0a07;
+  --color-bg-deep: #060504;
+  --color-surface: #17130d;
+  --color-surface-elevated: #211b12;
+  --color-border: rgba(227, 179, 65, 0.16);
+  --color-border-strong: rgba(227, 179, 65, 0.5);
+  --color-text: #f8f1df;
+  --color-muted: #a89a7c;
+  --color-primary: #e3b341;
+  --color-primary-dark: #a87b1f;
+  --color-primary-contrast: #1a1405;
+  --color-cta: #5ee39a;
+  --color-cta-dark: #1f9e5c;
+  --color-gold: #f5d77a;
+  --color-gold-dark: #c9a23c;
+  --color-error: #ff6b6b;
+  --color-success: #5ee39a;
+  --color-warning: #f5b84d;
+  --color-primary-rgb: 227, 179, 65;
+  --color-primary-dark-rgb: 168, 123, 31;
+  --color-cta-rgb: 94, 227, 154;
+  --color-gold-rgb: 245, 215, 122;
+  --brand-title-from: #fff4d1;
+  --brand-title-to: #e3b341;
+  @include dark-surfaces(rgba(23, 19, 13, 0.94), rgba(12, 10, 7, 0.9));
+}
+
+/* Sakura: a light style in cherry-blossom pinks. */
+:root[data-theme='sakura'],
+[data-theme-preview='sakura'] {
+  --color-bg: #fff4f7;
+  --color-bg-deep: #fde8ef;
+  --color-surface: #ffffff;
+  --color-surface-elevated: #fff7fa;
+  --color-border: rgba(190, 80, 120, 0.14);
+  --color-border-strong: rgba(232, 90, 140, 0.4);
+  --color-text: #3a1f2b;
+  --color-muted: #74505f;
+  --color-primary: #e85a8c;
+  --color-primary-dark: #c43a6c;
+  --color-primary-contrast: #ffffff;
+  --color-cta: #3fbf8f;
+  --color-cta-dark: #23946b;
+  --color-gold: #e0a03a;
+  --color-gold-dark: #b87816;
+  --color-error: #d9364f;
+  --color-success: #2fa77a;
+  --color-warning: #d98a1a;
+  --color-primary-rgb: 232, 90, 140;
+  --color-primary-dark-rgb: 196, 58, 108;
+  --color-cta-rgb: 63, 191, 143;
+  --color-gold-rgb: 224, 160, 58;
+  --brand-title-from: #c43a6c;
+  --brand-title-to: #e85a8c;
+  --header-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.94) 0%, rgba(255, 240, 245, 0.9) 100%);
+  --header-chip-bg: rgba(120, 30, 70, 0.05);
+  --header-track-bg: rgba(120, 30, 70, 0.07);
+  --input-bg: rgba(120, 30, 70, 0.04);
+  --shadow-panel: 0 10px 26px rgba(90, 30, 60, 0.1), 0 1px 0 rgba(255, 255, 255, 0.6) inset;
+  --shadow-raised: 0 4px 12px rgba(90, 30, 60, 0.1);
+}
+
+/* The dark body backdrop already follows the tokens; the light-based style needs a lighter one. */
+:root[data-theme='sakura'] body {
+  background-color: var(--color-bg);
+  background-image:
+    radial-gradient(ellipse 900px 560px at 12% -8%, rgba(232, 90, 140, 0.14), transparent 60%),
+    radial-gradient(ellipse 700px 520px at 108% 6%, rgba(63, 191, 143, 0.08), transparent 55%),
+    radial-gradient(ellipse 1000px 650px at 50% 118%, rgba(232, 90, 140, 0.1), transparent 60%),
+    radial-gradient(ellipse 140% 100% at 50% 40%, transparent 70%, rgba(240, 200, 215, 0.4) 100%);
+}

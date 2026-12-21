@@ -6,14 +6,26 @@
       <span class="hero-eyebrow">{{ 'lobby.hero.eyebrow' | transloco }}</span>
       <h1>{{ 'createRoom.gameModeOption.' + featuredMode | transloco }}</h1>
       <p class="hero-desc">{{ 'lobby.games.' + featuredMode | transloco }}</p>
+      <p class="hero-benefit">{{ 'lobby.benefits.' + featuredMode | transloco }}</p>
       <div class="hero-meta">
         <span class="room-status status-dot status-InProgress">
           {{ 'lobby.hero.live' | transloco: { count: liveCount(featuredMode) } }}
         </span>
         <span>{{ 'lobby.hero.open' | transloco: { count: waitingCount(featuredMode) } }}</span>
+        @switch (access(featuredMode).state) {
+          @case ('owned') {
+            <span class="hero-access">{{ 'lobby.access.unlimited' | transloco }}</span>
+          }
+          @case ('free') {
+            <span class="hero-access">{{ 'lobby.access.freeLeft' | transloco: { minutes: access(featuredMode).minutesLeft } }}</span>
+          }
+          @case ('out') {
+            <a class="hero-access out" routerLink="/tienda">{{ 'lobby.access.noTimeLeft' | transloco }}</a>
+          }
+        }
       </div>
       <div class="hero-actions">
-        <button type="button" class="btn-play" (click)="openCreate(featuredMode)">
+        <button type="button" class="btn-play" (click)="playGame(access(featuredMode))">
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z" fill="currentColor" /></svg>
           {{ (auth.isRegistered() ? 'lobby.hero.play' : 'lobby.practiceNow') | transloco }}
         </button>
@@ -21,7 +33,7 @@
           <button type="button" class="secondary" [disabled]="searchingOpponent()" (click)="findOpponent(featuredMode)">
             {{ (searchingOpponent() ? 'ranking.searching' : 'ranking.findOpponent') | transloco }}
           </button>
-          <button type="button" class="secondary" (click)="openCreate(featuredMode, 'solitary')">
+          <button type="button" class="secondary" (click)="playGame(access(featuredMode), 'solitary')">
             {{ 'lobby.hero.practice' | transloco }}
           </button>
         } @else {
@@ -33,6 +45,23 @@
       }
     </div>
   </section>
+
+  @if (!auth.isRegistered()) {
+    <!-- What a visitor can do here, in plain words, before they hit a wall. -->
+    <section class="visitor-panel">
+      <div>
+        <h2>{{ 'lobby.visitor.title' | transloco }}</h2>
+        <p>{{ 'lobby.visitor.canDo' | transloco: { minutes: freeMinutesPerDay() } }}</p>
+        <p>{{ 'lobby.visitor.needAccount' | transloco }}</p>
+      </div>
+      <div class="visitor-actions">
+        <a class="btn-join" routerLink="/register">{{ 'lobby.visitor.register' | transloco }}</a>
+        @if (!auth.isAuthenticated()) {
+          <a class="btn-join btn-join-ghost" routerLink="/login">{{ 'lobby.visitor.login' | transloco }}</a>
+        }
+      </div>
+    </section>
+  }
 
   @if (showCreateForm()) {
     <div id="create-panel">
@@ -49,23 +78,43 @@
     </div>
   }
 
-  <!-- Row: the other games. -->
+  <!-- Row: my games. Owned ones first; the rest are greyed out with today's free time left. -->
   <section class="row">
     <div class="row-head">
-      <h2>{{ 'lobby.rows.games' | transloco }}</h2>
+      <div>
+        <h2>{{ 'lobby.rows.myGames' | transloco }}</h2>
+        <p class="row-hint">{{ 'lobby.rows.myGamesHint' | transloco: { minutes: freeMinutesPerDay() } }}</p>
+      </div>
       <div class="row-arrows">
         <button type="button" class="arrow" [attr.aria-label]="'lobby.scrollPrev' | transloco" (click)="scrollRow(gamesTrack, -1)">‹</button>
         <button type="button" class="arrow" [attr.aria-label]="'lobby.scrollNext' | transloco" (click)="scrollRow(gamesTrack, 1)">›</button>
       </div>
     </div>
     <ul class="track" #gamesTrack>
-      @for (mode of otherModes; track mode) {
+      @for (game of myGames(); track game.mode) {
         <li>
-          <button type="button" class="game-card" [class]="'art-' + mode" (click)="openCreate(mode)">
-            <span class="card-glyph" aria-hidden="true">{{ glyphs[mode] }}</span>
+          <button
+            type="button"
+            class="game-card"
+            [class]="'art-' + game.mode"
+            [class.locked]="game.state === 'free' || game.state === 'out'"
+            (click)="playGame(game)"
+          >
+            @switch (game.state) {
+              @case ('owned') {
+                <span class="access-badge owned">{{ 'lobby.access.owned' | transloco }}</span>
+              }
+              @case ('free') {
+                <span class="access-badge">{{ 'lobby.access.freeLeft' | transloco: { minutes: game.minutesLeft } }}</span>
+              }
+              @case ('out') {
+                <span class="access-badge out">{{ 'lobby.access.noTimeLeft' | transloco }}</span>
+              }
+            }
+            <span class="card-glyph" aria-hidden="true">{{ glyphs[game.mode] }}</span>
             <span class="card-body">
-              <span class="card-title">{{ 'createRoom.gameModeOption.' + mode | transloco }}</span>
-              <span class="card-desc">{{ 'lobby.games.' + mode | transloco }}</span>
+              <span class="card-title">{{ 'createRoom.gameModeOption.' + game.mode | transloco }}</span>
+              <span class="card-desc">{{ 'lobby.games.' + game.mode | transloco }}</span>
             </span>
           </button>
         </li>
@@ -108,7 +157,12 @@
             </a>
           </li>
         } @empty {
-          <li class="row-empty">{{ 'lobby.noLive' | transloco }}</li>
+          <li class="row-empty">
+            {{ 'lobby.noLive' | transloco }}
+            <button type="button" class="secondary empty-action" (click)="openCreate(featuredMode, 'solitary')">
+              {{ 'lobby.practiceNow' | transloco }}
+            </button>
+          </li>
         }
       }
     </ul>
@@ -148,7 +202,16 @@
             }
           </li>
         } @empty {
-          <li class="row-empty">{{ 'lobby.noRooms' | transloco }}</li>
+          <li class="row-empty">
+            {{ 'lobby.noRooms' | transloco }}
+            @if (auth.isRegistered()) {
+              <button type="button" class="secondary empty-action" (click)="openCreate(featuredMode, 'multiplayer')">
+                {{ 'lobby.createRoom' | transloco }}
+              </button>
+            } @else {
+              <a class="empty-action" routerLink="/login">{{ 'lobby.loginToPlay' | transloco }}</a>
+            }
+          </li>
         }
       }
     </ul>
@@ -181,7 +244,17 @@
           <a class="btn-join btn-join-ghost" [routerLink]="['/tournaments', tournament.id]">{{ 'tournaments.view' | transloco }}</a>
         </li>
       } @empty {
-        <li class="row-empty">{{ 'lobby.noTournaments' | transloco }}</li>
+        <li class="row-empty">
+          {{ 'lobby.noTournaments' | transloco }}
+          @if (auth.isRegistered()) {
+            <span class="empty-hint">{{ 'lobby.tournamentsNeedGame' | transloco }}</span>
+            <button type="button" class="secondary empty-action" (click)="openCreate(null, 'tournament')">
+              {{ 'lobby.createTournament' | transloco }}
+            </button>
+          } @else {
+            <a class="empty-action" routerLink="/login">{{ 'lobby.loginForTournaments' | transloco }}</a>
+          }
+        </li>
       }
     </ul>
   </section>

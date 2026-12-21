@@ -63,13 +63,26 @@
             {{ 'app.store' | transloco }}
           </a>
 
-          <button type="button" class="dropdown-item" (click)="toggleTheme()">
-            @if (theme.theme() === 'dark') {
-              {{ 'app.themeLight' | transloco }}
-            } @else {
-              {{ 'app.themeDark' | transloco }}
-            }
-          </button>
+          <div class="theme-picker" role="group" [attr.aria-label]="'app.style' | transloco">
+            <span class="theme-picker-label">{{ 'app.style' | transloco }}</span>
+            <div class="theme-swatches">
+              @for (t of theme.available(); track t) {
+                <button
+                  type="button"
+                  class="theme-swatch"
+                  [attr.data-theme-preview]="t"
+                  [class.active]="theme.theme() === t"
+                  [attr.aria-pressed]="theme.theme() === t"
+                  [attr.title]="'themes.' + t + '.name' | transloco"
+                  [attr.aria-label]="'themes.' + t + '.name' | transloco"
+                  (click)="setTheme(t)"
+                ></button>
+              }
+            </div>
+            <a routerLink="/tienda" fragment="estilos" class="theme-more" (click)="dropdownOpen.set(false)">
+              {{ 'app.moreStyles' | transloco }}
+            </a>
+          </div>
 
           @if (auth.isAuthenticated()) {
             @if (auth.isGuest()) {
@@ -91,6 +104,25 @@
     </div>
   </div>
 </header>
+
+@switch (roomHub.connectionState()) {
+  @case ('reconnecting') {
+    <div class="connection-banner" role="status">
+      <span class="spinner" aria-hidden="true"></span>{{ 'app.connection.reconnecting' | transloco }}
+    </div>
+  }
+  @case ('lost') {
+    <div class="connection-banner lost" role="alert">
+      {{ 'app.connection.lost' | transloco }}
+      <button type="button" class="secondary" (click)="retryConnection()">{{ 'app.connection.retry' | transloco }}</button>
+    </div>
+  }
+  @default {
+    @if (justReconnected()) {
+      <div class="connection-banner ok" role="status">{{ 'app.connection.restored' | transloco }}</div>
+    }
+  }
+}
 
 <main>
   <router-outlet />

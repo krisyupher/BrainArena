@@ -64,6 +64,9 @@ account needed), and a full visual/theming redesign on top:
   punctuation and spelling. Payments run through Mercado Pago (Colombia) when configured, and otherwise
   through a simulated checkout for testing. Admins upload transcription recordings from the admin page.
 - **Phase 15 — Simon memory**: a four-colour memory game for rooms, tournaments and solo practice.
+- **Daily free time**: every game can be played free for 20 minutes a day in rooms you create; buying it
+  removes the limit. Joining another player's room is always free. The lobby's "My games" row shows owned
+  games first and greys out the rest with the minutes left today.
   The server lights one colour at a time and only then opens the answer window; every player in a
   shared match sees the same pattern and repeats it by pressing the colours in the same order.
   Easy, Medium and Hard choose a fixed pattern length and presentation speed for the whole shared

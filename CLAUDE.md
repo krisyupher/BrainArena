@@ -61,6 +61,12 @@ cd frontend
 npm test                 # Vitest (not Karma — see below)
 npx ng build
 ```
+`npm run i18n:check` fails if a key used in `src/app` is missing from `es.json`/`en.json` or the two files
+differ (a missing key renders as the raw key). Translations are **bundled**, not fetched from `/i18n/*.json`:
+`TranslocoHttpLoader` lazy-imports `public/i18n/{es,en}.json` (still the source of truth), so each release
+gets content-hashed chunks. With the fixed URL, browsers kept copies cached from older builds and every newer
+key showed raw (seen in real testing even after adding `no-cache`, which only helps responses served after it).
+nginx still sends `index.html` and `/i18n/` with `no-cache`.
 No lint script is configured (no ESLint); `prettier` is a devDependency but not wired to an npm script.
 
 ## Architecture
@@ -88,7 +94,11 @@ runtime state (`ConcurrentDictionary<RoomId, MatchRuntimeState>`) and drives eac
 plain async delay loop (`Task.Run` per match — countdown → question → reveal → ... → finished),
 not a `System.Threading.Timer`. Match/answer rows are persisted to Postgres as the match
 progresses (so a client disconnect never loses data), but a full backend restart mid-match loses
-that match's live state — an accepted tradeoff for this app's scale, not a bug to fix reflexively.
+that match's live state — an accepted tradeoff for this app's scale, not a bug to fix reflexively. What is
+handled: at startup `AbandonedMatches.CloseAllAsync` (Infrastructure) marks every room still `InProgress`
+(and its unfinished match) as finished, and a crashed match loop does the same for its room; joining a room
+marked in progress with nothing running it sends `MatchUnavailable`, and `MatchPlay` shows an "interrupted"
+panel or goes to the results (which note the interruption when no player has a final rank).
 
 A Room has at most one Match in the current design (enforced by a unique index on
 `Match.RoomId`) — the frontend routes and the results endpoint are keyed by **room id**, never
@@ -136,6 +146,12 @@ component listens for *both* `MatchStarting` and `MatchResync` (plus `MatchSpect
 non-participants) as "go to match play" signals — this closes a real race where a player's own
 join (filling the room) triggers auto-start server-side before their client has joined the SignalR
 group to hear the live broadcast.
+
+**Reconnects:** a reconnected SignalR connection is in no groups, so `RoomHubService` remembers the current
+room (player or spectator) and joined tournaments and rejoins them in `onreconnected` (rejoining as a player
+also triggers `MatchResync`). It exposes `connectionState` (`idle`/`connected`/`reconnecting`/`lost`) and a
+`reconnected` event; `App` shows a "Reconectando…" / "Conexión perdida · Reintentar" / "Conexión recuperada"
+banner, and `MatchPlay` re-reads the room after a reconnect in case the match ended meanwhile.
 
 Hub methods are REST-adjacent commands (`StartNow`, `SubmitAnswer`, `JoinRoomGroup`,
 `LeaveRoomGroup`); room CRUD (`create`, `join`) stays on the REST `RoomsController` — that split
@@ -391,7 +407,7 @@ import, `room/` — waiting room plus `match-play/`, `match-results/`, and `chat
 keyed by room id, `tournaments/` — now just `tournament-detail/`, keyed by tournament id). i18n via
 Transloco, **not** Angular's built-in i18n (needed for runtime language switching without separate
 builds) — Spanish is the default/fallback locale, translation files are
-`frontend/public/i18n/{es,en}.json`. Test runner is **Vitest** (`@angular/build:unit-test`), not
+`frontend/public/i18n/{es,en}.json`, bundled into hashed lazy chunks by the loader. Test runner is **Vitest** (`@angular/build:unit-test`), not
 Karma/Jasmine — this Angular version (22) made Karma a deprecated, webpack-based path.
 
 ### Shared UI building blocks + the dark game-lobby visual language
@@ -439,8 +455,9 @@ hub payloads sidestep this entirely since none of the hub DTOs carry enum proper
 at a time (large white number, black screen between, frontend-only pacing); the player types the
 sum once they're all shown. Works in Multiplayer, Tournament, and Solitary rooms like every other
 mode — but Solitary's difficulty **adapts live** round to round (rises on a correct answer, drops
-on a miss), while Multiplayer/Tournament use a **fixed** difficulty for the whole match, chosen
-once at creation, identical for every player — a hard fairness requirement.
+on a miss), while Multiplayer/Tournament use a **fixed** difficulty for the whole match, set
+once at match start from the players' Elo (see "Difficulty follows Elo" below), identical for every
+player — a hard fairness requirement.
 
 **The JIT question-generation engine.** `MatchOrchestrator.StartMatchAsync` used to always call
 `IGameMode.PrepareQuestionsAsync` once, building every round upfront — impossible for live-adaptive
@@ -474,7 +491,8 @@ carrier (previously dead weight for calculation-mode questions) — not to be co
 Multiplayer/Tournament it's the fixed Level for the whole match, for Solitary it's only the
 *starting* Level before the engine takes over. `Room.Difficulty`/`Tournament.Difficulty` mirror how
 `Tournament` already duplicates `GameMode`/`Topic`/`QuestionCount` for the same reason
-(`TournamentService.CreateNextRoundAsync`'s `new Room {...}` pulls from `tournament.*`).
+(`TournamentService.CreateNextRoundAsync`'s `new Room {...}` pulls from `tournament.*`). Since
+2026-12-20 the value the creator sends is overwritten at match start (see the Elo section).
 `QuestionClientPayload` grew a trailing optional `int? Level` populated only by this mode.
 
 **The numbers are streamed server-paced, because the numbers *are* the answer.** Sending the whole
@@ -539,6 +557,19 @@ correct answer (both already client-side; no new backend field needed). **`match
 `@if (q.kind !== 'flash-arithmetic')` in both the question and reveal blocks (belt and braces now
 that the server sends an empty `Text` for this mode anyway).
 
+### A question closes early once everyone has answered
+
+The answer window is an upper bound, not a fixed wait. `MatchQuestionRuntime.EveryoneAnswered` (a
+`TaskCompletionSource`) completes when every *connected* player has answered
+(`MatchRuntimeState.CloseQuestionIfEveryoneAnswered`, called after each accepted answer, after a
+disconnect, and once right after the window opens), and `RunMatchLoopAsync` waits on
+`Task.WhenAny(deadline, EveryoneAnswered)`. At least one answer is required, so a round nobody is
+present for still runs its full clock. `PlayerRuntime.IsConnected` starts from
+`RoomConnectionTracker.IsInRoom` at match start (not `true`), so a player who never opened the room's
+pages doesn't hold every question open; `Join` flips it to connected when they arrive. The reveal
+phase keeps its fixed duration. Scoring is unchanged: the speed bonus still uses time remaining
+against the original deadline.
+
 ### Final standings are a strict order, with a fixed tie-break
 
 `MatchRanking.Order` (`Application/Matches/`) is the single ordering used by both the live scoreboard
@@ -582,17 +613,46 @@ rejected-anyway request still spends a token. Partitions use `RemoteIpAddress` �
 proxy that needs forwarded-headers configuration first. Hub invocations (e.g. reactions) are not
 rate-limited.
 
-### Store: game types are bought, shared servers are gated on the purchase
+### Store: every game has daily free time; buying it removes the limit
 
 The store (`/tienda`, linked from the header menu) sells the game modes. A **product's key is the mode
-key** it unlocks (`Product` rows: `flash-arithmetic`, `equations`, `transcription`), so there is no separate
-mapping to keep in sync. Solo practice (`Kind == Solitary`) of every mode is free for everyone, guests
-included. Creating a **shared** room or tournament of a store mode needs a completed `Purchase` by the
-creator: `StoreService.EnsureCanHostAsync` is called from `RoomService.CreateRoomAsync` (non-solitary only)
-and `TournamentService.CreateTournamentAsync`, and returns 403 with the product name. Anyone registered can
-join a buyer's server; guests can't buy at all (`AuthPolicies.RegisteredUser` on the purchase endpoint).
-`Purchase` is unique per (user, product), so re-buying is idempotent. Prices (`ProductSeeder`, COP) are
-placeholders to confirm before opening real payments.
+key** it unlocks, and since 2026-12-20 **every** mode is a product (`ProductSeeder`: multiple-choice,
+calculation, simon-memory, flash-arithmetic, equations, transcription), so there is no separate mapping to
+keep in sync. A mode with no active `Game` product is free without limit.
+
+**Daily free time** (`Application/Store/FreePlay.cs`, config `FreePlay:DailyMinutes` = 20,
+`FreePlay:UtcOffsetHours` = -5 for Colombia's day): a user who hasn't bought a game can *create* rooms of it
+(solo or shared) until the matches of rooms they created today add up to 20 minutes for that game.
+`StoreService.EnsureCanHostRoomAsync` (called from `RoomService.CreateRoomAsync` for every kind, except for a
+guest minted in that same request) returns 403 after that. Usage is computed, not stored:
+`IStoreRepository.GetHostedMatchTimesAsync` reads `Match.StartedAt/EndedAt` of rooms the user hosts
+(tournament round rooms excluded), and `FreePlayUsage` counts only the part inside today, capping a match
+with no `EndedAt` at its longest possible length. The check happens at creation only; a match already
+running is never cut. **Joining someone else's room never spends or needs anything**, owned or not.
+Tournaments need the game bought outright (`EnsureOwnsGameAsync`, from `TournamentService`), because
+their round rooms don't spend free time. The catalog reports `freeMinutesPerDay` and, per game not owned,
+`freeSecondsLeft`; the lobby's "Mis juegos" row shows owned games first and greys out the rest with the
+minutes left (a game out of time links to the store). Known gap: an anonymous visitor who clears storage
+gets a fresh guest, so a fresh 20 minutes (the guest-creation rate limit still applies).
+
+Guests can't buy at all (`AuthPolicies.RegisteredUser` on the purchase endpoint). `Purchase` is unique per
+(user, product), so re-buying is idempotent. Prices (`ProductSeeder`, COP) are placeholders to confirm
+before opening real payments.
+
+**Styles (themes) are sold too.** `Product.Kind` (`ProductKind.Game` / `Theme`, string column, migration
+`AddProductKind` written by hand) separates them. A style's key is `"theme-" + name` (ocean, forest, sunset
+at 7.900 COP ≈ US$2; neon, royal, sakura at 11.900 COP ≈ US$3); the hosting checks only ever gate
+`Kind == Game`. Dark and light stay free for everyone and are never products. Frontend: the style list
+lives in `core/themes.ts` (keep it in sync with `src/themes.scss` and the list in `index.html`'s inline
+script); each style is a token block `:root[data-theme='x'], [data-theme-preview='x']` in `themes.scss`,
+so the whole app recolours with no per-component overrides, and any element with `data-theme-preview`
+paints a live preview (store cards, header swatches). The brand glows that used to be hardcoded
+`rgba(124, 107, 255, …)` etc. now use `--color-primary-rgb` / `--color-primary-dark-rgb` /
+`--color-cta-rgb` / `--color-gold-rgb`, so use those for any new translucent accent. `ThemeService`
+keeps a saved premium style until the catalog says whether this user owns it (`syncOwnership`, called by
+`App` on start and on every token change, and by the store page), then falls back to dark if not; buying a
+style applies it. Ownership of a style is only enforced in the UI: styles are cosmetic and rendered on the
+buyer's own device, so this is a purchase gate, not a security boundary.
 
 **Payments go through `IPaymentGateway`**, chosen by `Store:PaymentProvider`:
 - `Simulated` (default in `appsettings.json`): purchases complete instantly, nothing is charged. The
@@ -692,12 +752,28 @@ yours, within a band of 150 that widens 50 per 10 s the room has waited (cap 800
 2-player, 10-question room through `RoomService` (store gate and `RoomValidation` apply as usual). Its
 name comes from the client like every other room's (`"Clasificatoria: {mode}"`).
 
+**Difficulty follows Elo.** The create form no longer asks for a difficulty. When a match starts,
+`MatchOrchestrator.StartMatchAsync` averages the players' rating in that game
+(`IRatingService.GetAverageModeRatingAsync`, unrated = 1200) and `RatingDifficulty.FromRating` sets
+`Room.Difficulty` (Easy below 1150, Medium below 1350, Hard from 1350) before the questions are
+generated, then saves it with the room. It applies to every kind: shared rooms get one level for
+everyone; in Solitary it is only the starting level (flash arithmetic still adapts per round). In a
+tournament each round room computes its own level from its own players. Modes that use it: flash
+arithmetic, Simon, equations.
+
 **Endpoints:** `GET /api/ratings/leaderboard/{overall|modeKey}?take=` and `GET /api/ratings/players/{id}`
 are anonymous; `GET /api/ratings/me` needs a registered user. **Frontend:** `/ranking` (header menu)
 shows your overall + every mode (unplayed ones at a provisional 1200) with a "Buscar rival" per mode,
 and a leaderboard with one tab per scope; the lobby banner has "Buscar rival" for the featured game.
 
 ### Operational notes
+
+- 2026-12-20: Windows Application Control blocked *every* freshly built backend DLL (tests and
+  `dotnet run`, inside or outside OneDrive), not just the EF tool. What worked without touching the
+  policy: run the backend in Docker (`docker compose up -d --build --no-deps api web` → app on :8080),
+  and run the test suites in an SDK container that shares the Postgres container's network so the
+  tests' hardcoded `localhost:5432` still resolves:
+  `docker run --rm --network container:brainarena-postgres -v <repo>/backend:/src:ro -w /src mcr.microsoft.com/dotnet/sdk:10.0 dotnet test tests/BrainArena.IntegrationTests --artifacts-path /tmp/a`.
 
 - The EF tool was blocked by Windows Application Control for one session
   (`An Application Control policy has blocked this file`). Retrying did not help; the migration

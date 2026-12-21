@@ -1,5 +1,5 @@
 import { provideHttpClient } from '@angular/common/http';
-import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideTransloco } from '@jsverse/transloco';
 import { CreateGameForm, GameKind } from './create-game-form';
@@ -47,6 +47,17 @@ describe('CreateGameForm', () => {
     expect(component.form.controls.kind.value).toBe('tournament');
   });
 
+  it('never asks for a difficulty: a levelled game explains it follows the players\' Elo', async () => {
+    const fixture = await createForm(registeredSession);
+    fixture.componentInstance.form.controls.gameMode.setValue('simon-memory');
+    fixture.detectChanges();
+
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('select[formControlName="difficulty"]')).toBeNull();
+    expect(el.querySelector('.difficulty-hint')).not.toBeNull();
+    expect('difficulty' in fixture.componentInstance.form.controls).toBe(false);
+  });
+
   it('switching to solitary hides the multiplayer-only fields but keeps the form valid', async () => {
     const fixture = await createForm(registeredSession);
     fixture.componentInstance.setKind('solitary');
@@ -87,5 +98,54 @@ describe('CreateGameForm', () => {
 
     expect(component.kinds()).toEqual(['solitary']);
     expect(component.form.controls.kind.value).toBe('solitary');
+  });
+  it('says why "Create" is disabled when a number is out of range', async () => {
+    const fixture = await createForm(null);
+    fixture.componentInstance.form.controls.questionCount.setValue(3);
+    fixture.detectChanges();
+
+    const el = fixture.nativeElement as HTMLElement;
+    const hint = el.querySelector('input[formControlName="questionCount"] + .field-hint');
+    expect(hint?.classList.contains('field-error')).toBe(true);
+    expect(el.querySelector('button[type="submit"]')?.hasAttribute('disabled')).toBe(true);
+    // The summary names the field to fix (keys, since this test loads no translations).
+    expect(fixture.componentInstance.invalidFieldLabels()).toEqual(['createRoom.questionCount']);
+  });
+
+  it('shows progress while creating and a message if it fails without one from the server', async () => {
+    const fixture = await createForm(null);
+    const http = TestBed.inject(HttpTestingController);
+    fixture.componentInstance.submit();
+    fixture.detectChanges();
+
+    const button = (fixture.nativeElement as HTMLElement).querySelector('button[type="submit"]')!;
+    expect(button.querySelector('.spinner')).not.toBeNull();
+    expect(button.getAttribute('aria-busy')).toBe('true');
+
+    http.expectOne('/api/rooms').flush(null, { status: 0, statusText: 'Network error' });
+    fixture.detectChanges();
+    expect(fixture.componentInstance.submitting()).toBe(false);
+    expect(fixture.componentInstance.errorMessage()).toBe('createRoom.createFailed');
+  });
+
+  it('locks a game out of free time today, and tournaments of any game not bought', async () => {
+    const fixture = await createForm(registeredSession);
+    const http = TestBed.inject(HttpTestingController);
+    http.expectOne('/api/store/products').flush({
+      paymentMode: 'Simulated',
+      freeMinutesPerDay: 20,
+      products: [
+        { key: 'multiple-choice', name: 'x', priceCop: 1, owned: false, kind: 'Game', freeSecondsLeft: 600 },
+        { key: 'calculation', name: 'y', priceCop: 1, owned: false, kind: 'Game', freeSecondsLeft: 0 }
+      ]
+    });
+    const component = fixture.componentInstance;
+
+    expect(component.lockReason).toBeNull();
+    component.setKind('tournament');
+    expect(component.lockReason).toBe('lockedTournament');
+    component.setKind('solitary');
+    component.form.controls.gameMode.setValue('calculation');
+    expect(component.lockReason).toBe('lockedNoTime');
   });
 });

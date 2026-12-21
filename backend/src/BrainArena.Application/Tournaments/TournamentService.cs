@@ -26,7 +26,7 @@ public class TournamentService(
     public async Task<TournamentDetailDto> CreateTournamentAsync(Guid creatorUserId, CreateTournamentRequest request, CancellationToken ct = default)
     {
         TournamentValidation.Validate(request, gameModeRegistry.ModeKeys);
-        await store.EnsureCanHostAsync(creatorUserId, request.GameMode, ct);
+        await store.EnsureOwnsGameAsync(creatorUserId, request.GameMode, ct);
 
         var creator = await users.GetByIdAsync(creatorUserId, ct)
             ?? throw new AppException("Creator user not found.", 404);

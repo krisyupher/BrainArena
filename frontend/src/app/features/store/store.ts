@@ -1,9 +1,18 @@
-import { Component, OnDestroy, OnInit, inject, signal } from '@angular/core';
+import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { AuthService } from '../../core/services/auth.service';
 import { StoreService } from '../../core/services/store.service';
-import { StoreCatalog } from '../../core/models/store.model';
+import { StoreCatalog, StoreProduct, freeMinutesLeft } from '../../core/models/store.model';
+import { ThemeService } from '../../core/services/theme.service';
+import { FREE_THEMES, ThemeKey, themeForProduct } from '../../core/themes';
+
+/** One card in the styles section: a free style has no product. */
+export interface StyleOffer {
+  theme: ThemeKey;
+  product: StoreProduct | null;
+  owned: boolean;
+}
 import { ErrorBanner } from '../../shared/error-banner/error-banner';
 import { LoadingSkeleton } from '../../shared/loading-skeleton/loading-skeleton';
 
@@ -21,12 +30,31 @@ export class StorePage implements OnInit, OnDestroy {
   private readonly storeService = inject(StoreService);
   private readonly transloco = inject(TranslocoService);
   private readonly route = inject(ActivatedRoute);
+  protected readonly theme = inject(ThemeService);
 
   readonly catalog = signal<StoreCatalog | null>(null);
   readonly loading = signal(true);
   readonly busyKey = signal<string | null>(null);
   readonly errorMessage = signal<string | null>(null);
   readonly notice = signal<string | null>(null);
+
+  /** Games: free for a while each day, unlimited once bought. */
+  readonly games = computed(() => (this.catalog()?.products ?? []).filter((p) => p.kind !== 'Theme'));
+
+  /** Free styles first, then the ones on sale (unknown style keys from the server are skipped). */
+  readonly styles = computed<StyleOffer[]>(() => {
+    const offers: StyleOffer[] = FREE_THEMES.map((theme) => ({ theme, product: null, owned: true }));
+    for (const product of this.catalog()?.products ?? []) {
+      const theme = themeForProduct(product.key);
+      if (theme) {
+        offers.push({ theme, product, owned: product.owned });
+      }
+    }
+    return offers;
+  });
+
+  /** A style bought just now is applied as soon as the catalog confirms it's owned. */
+  private applyWhenOwned: ThemeKey | null = null;
 
   private pollTimer?: ReturnType<typeof setTimeout>;
 
@@ -51,6 +79,7 @@ export class StorePage implements OnInit, OnDestroy {
     }
 
     this.busyKey.set(productKey);
+    this.applyWhenOwned = themeForProduct(productKey);
     this.errorMessage.set(null);
     this.notice.set(null);
 
@@ -63,7 +92,7 @@ export class StorePage implements OnInit, OnDestroy {
         }
 
         this.busyKey.set(null);
-        this.notice.set(this.transloco.translate('store.purchased'));
+        this.notice.set(this.transloco.translate(this.applyWhenOwned ? 'store.stylePurchased' : 'store.purchased'));
         this.load();
       },
       error: (err) => {
@@ -71,6 +100,14 @@ export class StorePage implements OnInit, OnDestroy {
         this.errorMessage.set(err?.error?.title ?? null);
       }
     });
+  }
+
+  minutesLeft(product: StoreProduct): number {
+    return freeMinutesLeft(product);
+  }
+
+  applyStyle(theme: ThemeKey): void {
+    this.theme.setTheme(theme);
   }
 
   formatPrice(priceCop: number): string {
@@ -94,6 +131,12 @@ export class StorePage implements OnInit, OnDestroy {
       next: (catalog) => {
         this.catalog.set(catalog);
         this.loading.set(false);
+        this.theme.syncOwnership(catalog);
+        const pending = this.applyWhenOwned;
+        if (pending && this.theme.isAvailable(pending)) {
+          this.applyWhenOwned = null;
+          this.theme.setTheme(pending);
+        }
       },
       error: () => {
         this.loading.set(false);

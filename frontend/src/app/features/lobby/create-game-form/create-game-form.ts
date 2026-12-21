@@ -7,7 +7,8 @@ import { AuthService } from '../../../core/services/auth.service';
 import { RoomHubService } from '../../../core/services/room-hub.service';
 import { StoreService } from '../../../core/services/store.service';
 import { RouterLink } from '@angular/router';
-import { DIFFICULTIES, Difficulty, GAME_MODES, GameMode, ROOM_TOPICS, RoomKind, RoomTopic } from '../../../core/models/room.model';
+import { GAME_MODES, GameMode, ROOM_TOPICS, RoomKind, RoomTopic } from '../../../core/models/room.model';
+import { StoreProduct } from '../../../core/models/store.model';
 
 /** UI-level kind selector — a superset of the wire-level RoomKind, since "tournament" isn't a Room at all. */
 export type GameKind = 'solitary' | 'multiplayer' | 'tournament';
@@ -43,7 +44,6 @@ export class CreateGameForm implements OnInit {
   readonly kinds = computed<GameKind[]>(() => (this.auth.isRegistered() ? GAME_KINDS : ['solitary']));
   readonly topics = ROOM_TOPICS;
   readonly gameModes = GAME_MODES;
-  readonly difficulties = DIFFICULTIES;
   readonly submitting = signal(false);
   readonly errorMessage = signal<string | null>(null);
   readonly createdShareCode = signal<string | null>(null);
@@ -60,8 +60,7 @@ export class CreateGameForm implements OnInit {
     isPrivate: [false],
     tournamentSize: [8, [Validators.required, Validators.min(4), Validators.max(64)]],
     roomSize: [2, [Validators.required, Validators.min(2), Validators.max(10)]],
-    advancesPerRoom: [1, [Validators.required, Validators.min(1)]],
-    difficulty: ['Medium' as Difficulty, [Validators.required]]
+    advancesPerRoom: [1, [Validators.required, Validators.min(1)]]
   });
 
   /** Topic only drives bank-backed modes — generated modes create their own round content. */
@@ -69,20 +68,54 @@ export class CreateGameForm implements OnInit {
     return this.form.controls.gameMode.value === 'multiple-choice' || this.form.controls.gameMode.value === 'transcription';
   }
 
-  /** Fixed for every player in a shared match; flash arithmetic alone adapts it during solitary practice. */
+  /** Modes with levels: the server picks the level from the players' Elo when the match starts. */
   get isDifficultyRelevant(): boolean {
     const mode = this.form.controls.gameMode.value;
-    return mode === 'flash-arithmetic' || mode === 'simon-memory';
+    return mode === 'flash-arithmetic' || mode === 'simon-memory' || mode === 'equations';
   }
 
-  /** Store games (every product key) and the ones this user owns. The server enforces this too. */
-  readonly storeKeys = signal<Set<string>>(new Set());
-  readonly ownedKeys = signal<Set<string>>(new Set());
+  /** The store's game products (key -> product); a mode missing here isn't sold and is never locked. The server enforces this too. */
+  readonly games = signal<Map<string, StoreProduct>>(new Map());
 
-  /** A store game can be practised alone for free, but shared servers of it need the purchase. */
-  get isModeLocked(): boolean {
-    const mode = this.form.controls.gameMode.value;
-    return this.form.controls.kind.value !== 'solitary' && this.storeKeys().has(mode) && !this.ownedKeys().has(mode);
+  /**
+   * Why this combination can't be created, as an i18n key under createRoom, or null. Rooms of a game not bought
+   * are fine while today's free minutes last; tournaments need the game bought.
+   */
+  get lockReason(): 'lockedTournament' | 'lockedNoTime' | null {
+    const product = this.games().get(this.form.controls.gameMode.value);
+    if (!product || product.owned) {
+      return null;
+    }
+    if (this.form.controls.kind.value === 'tournament') {
+      return 'lockedTournament';
+    }
+    return product.freeSecondsLeft === 0 ? 'lockedNoTime' : null;
+  }
+
+  /** The visible fields that block "Create", by their label, so the summary says exactly what to fix. */
+  invalidFieldLabels(): string[] {
+    const kind = this.form.controls.kind.value;
+    const fields: [keyof typeof this.form.controls, string][] = [
+      ['questionCount', 'createRoom.questionCount'],
+      ['secondsPerQuestion', 'createRoom.secondsPerQuestion']
+    ];
+    if (kind === 'multiplayer') {
+      fields.push(['maxPlayers', 'createRoom.maxPlayers'], ['minPlayersToStart', 'createRoom.minPlayersToStart']);
+    }
+    if (kind === 'tournament') {
+      fields.push(
+        ['tournamentSize', 'tournaments.tournamentSize'],
+        ['roomSize', 'tournaments.roomSize'],
+        ['advancesPerRoom', 'tournaments.advancesPerRoom'],
+        ['minPlayersToStart', 'createRoom.minPlayersToStart']
+      );
+    }
+    return fields.filter(([control]) => this.isInvalid(control)).map(([, label]) => this.transloco.translate(label));
+  }
+
+  /** Out of range: its hint turns into an error so the user sees why "Create" is disabled. */
+  isInvalid(control: keyof typeof this.form.controls): boolean {
+    return this.form.controls[control].invalid;
   }
 
   ngOnInit(): void {
@@ -95,8 +128,7 @@ export class CreateGameForm implements OnInit {
 
     this.storeService.getCatalog().subscribe({
       next: (catalog) => {
-        this.storeKeys.set(new Set(catalog.products.map((p) => p.key)));
-        this.ownedKeys.set(new Set(catalog.products.filter((p) => p.owned).map((p) => p.key)));
+        this.games.set(new Map(catalog.products.filter((p) => p.kind === 'Game').map((p) => [p.key, p])));
       },
       error: () => undefined
     });
@@ -107,7 +139,7 @@ export class CreateGameForm implements OnInit {
   }
 
   submit(): void {
-    if (this.form.invalid || this.submitting() || this.isModeLocked) {
+    if (this.form.invalid || this.submitting() || this.lockReason) {
       return;
     }
 
@@ -128,8 +160,7 @@ export class CreateGameForm implements OnInit {
           tournamentSize: values.tournamentSize,
           roomSize: values.roomSize,
           advancesPerRoom: values.advancesPerRoom,
-          minPlayersToStart: values.minPlayersToStart,
-          difficulty: values.difficulty
+          minPlayersToStart: values.minPlayersToStart
         })
         .subscribe({
           next: (tournament) => {
@@ -153,8 +184,7 @@ export class CreateGameForm implements OnInit {
         maxPlayers: values.maxPlayers,
         minPlayersToStart: values.minPlayersToStart,
         isPrivate: values.isPrivate,
-        kind,
-        difficulty: values.difficulty
+        kind
       })
       .subscribe({
         next: async (result) => {
@@ -204,9 +234,10 @@ export class CreateGameForm implements OnInit {
     this.cancelled.emit();
   }
 
+  /** The server's own message when it gave one (e.g. out of free time), otherwise a generic one: never a silent failure. */
   private handleError(err: { error?: { title?: string } }): void {
     this.submitting.set(false);
-    this.errorMessage.set(err?.error?.title ?? null);
+    this.errorMessage.set(err?.error?.title ?? this.transloco.translate('createRoom.createFailed'));
   }
 
   private computeName(kind: GameKind, gameMode: GameMode, topic: RoomTopic): string {

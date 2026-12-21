@@ -8,11 +8,12 @@ namespace BrainArena.Application.Tests.Store;
 
 public class StoreServiceTests
 {
-    private static (StoreService Service, FakeStoreRepository Repository, FakePaymentGateway Payments) Build(bool completesImmediately = true)
+    private static (StoreService Service, FakeStoreRepository Repository, FakePaymentGateway Payments) Build(
+        bool completesImmediately = true, TimeProvider? clock = null)
     {
         var repository = new FakeStoreRepository();
         var payments = new FakePaymentGateway { CompletesImmediately = completesImmediately };
-        return (new StoreService(repository, payments, TimeProvider.System), repository, payments);
+        return (new StoreService(repository, payments, clock ?? TimeProvider.System, new FreePlayOptions()), repository, payments);
     }
 
     [Fact]
@@ -24,8 +25,10 @@ public class StoreServiceTests
 
         var catalog = await service.GetCatalogAsync(buyer);
 
-        Assert.Equal(2, catalog.Products.Count);
+        Assert.Equal(3, catalog.Products.Count);
         Assert.True(catalog.Products.Single(p => p.Key == "flash-arithmetic").Owned);
+        Assert.Equal("Game", catalog.Products.Single(p => p.Key == "flash-arithmetic").Kind);
+        Assert.Equal("Theme", catalog.Products.Single(p => p.Key == "theme-neon").Kind);
         Assert.False(catalog.Products.Single(p => p.Key == "equations").Owned);
         Assert.Equal("Simulated", catalog.PaymentMode);
     }
@@ -38,6 +41,20 @@ public class StoreServiceTests
         var catalog = await service.GetCatalogAsync(null);
 
         Assert.All(catalog.Products, p => Assert.False(p.Owned));
+    }
+
+    [Fact]
+    public async Task Theme_IsBoughtLikeAGame_AndNeverGatesHosting()
+    {
+        var (service, _, _) = Build();
+        var buyer = Guid.NewGuid();
+
+        var result = await service.PurchaseAsync(buyer, "theme-neon");
+
+        Assert.Equal("Completed", result.Status);
+        Assert.True((await service.GetCatalogAsync(buyer)).Products.Single(p => p.Key == "theme-neon").Owned);
+        // A theme key is not a game mode: checking it as one must never refuse anything.
+        await service.EnsureOwnsGameAsync(Guid.NewGuid(), "theme-neon");
     }
 
     [Fact]
@@ -64,44 +81,125 @@ public class StoreServiceTests
     }
 
     [Fact]
-    public async Task EnsureCanHost_RefusesAStoreModeWithoutPurchase()
+    public async Task EnsureOwnsGame_RefusesAStoreModeWithoutPurchase()
     {
         var (service, _, _) = Build();
 
         var exception = await Assert.ThrowsAsync<AppException>(
-            () => service.EnsureCanHostAsync(Guid.NewGuid(), "flash-arithmetic"));
+            () => service.EnsureOwnsGameAsync(Guid.NewGuid(), "flash-arithmetic"));
 
         Assert.Equal(403, exception.StatusCode);
         Assert.Contains("Suma rápida", exception.Message);
     }
 
     [Fact]
-    public async Task EnsureCanHost_AllowsAfterPurchase()
+    public async Task EnsureOwnsGame_AllowsAfterPurchase()
     {
         var (service, _, _) = Build();
         var buyer = Guid.NewGuid();
         await service.PurchaseAsync(buyer, "flash-arithmetic");
 
-        await service.EnsureCanHostAsync(buyer, "flash-arithmetic");
+        await service.EnsureOwnsGameAsync(buyer, "flash-arithmetic");
     }
 
     [Fact]
-    public async Task EnsureCanHost_IsOwnershipOnlyForTheSameProduct()
+    public async Task EnsureOwnsGame_IsOwnershipOnlyForTheSameProduct()
     {
         var (service, _, _) = Build();
         var buyer = Guid.NewGuid();
         await service.PurchaseAsync(buyer, "flash-arithmetic");
 
-        await Assert.ThrowsAsync<AppException>(() => service.EnsureCanHostAsync(buyer, "equations"));
+        await Assert.ThrowsAsync<AppException>(() => service.EnsureOwnsGameAsync(buyer, "equations"));
     }
 
     [Fact]
-    public async Task EnsureCanHost_NonStoreModesAreAlwaysAllowed()
+    public async Task EnsureOwnsGame_ModesThatArentSoldAreAlwaysAllowed()
     {
         var (service, _, _) = Build();
 
-        await service.EnsureCanHostAsync(Guid.NewGuid(), "multiple-choice");
-        await service.EnsureCanHostAsync(Guid.NewGuid(), "calculation");
+        await service.EnsureOwnsGameAsync(Guid.NewGuid(), "not-for-sale");
+        await service.EnsureCanHostRoomAsync(Guid.NewGuid(), "not-for-sale");
+    }
+
+    // ---- Daily free play ----
+
+    // 15:00 in Bogotá (UTC-5); the free-play day started at 05:00 UTC.
+    private static readonly DateTimeOffset Now = new(2026, 12, 20, 20, 0, 0, TimeSpan.Zero);
+
+    private static HostedMatchTime Played(string mode, DateTimeOffset start, int minutes) =>
+        new(mode, start, start.AddMinutes(minutes), QuestionCount: 20, SecondsPerQuestion: 60);
+
+    [Fact]
+    public async Task Catalog_ReportsFreeTimeLeftForGamesNotOwned()
+    {
+        var (service, repository, _) = Build(clock: new FixedClock(Now));
+        var player = Guid.NewGuid();
+        await service.PurchaseAsync(player, "equations");
+        repository.AddHostedMatch(player, Played("flash-arithmetic", Now.AddHours(-2), 7));
+
+        var catalog = await service.GetCatalogAsync(player);
+
+        Assert.Equal(20, catalog.FreeMinutesPerDay);
+        Assert.Equal(13 * 60, catalog.Products.Single(p => p.Key == "flash-arithmetic").FreeSecondsLeft);
+        Assert.Null(catalog.Products.Single(p => p.Key == "equations").FreeSecondsLeft);
+        Assert.Null(catalog.Products.Single(p => p.Key == "theme-neon").FreeSecondsLeft);
+        Assert.All((await service.GetCatalogAsync(null)).Products.Where(p => p.Kind == "Game"),
+            p => Assert.Equal(20 * 60, p.FreeSecondsLeft));
+    }
+
+    [Fact]
+    public async Task HostingARoom_IsAllowedWhileFreeTimeLasts_ThenNeedsThePurchase()
+    {
+        var (service, repository, _) = Build(clock: new FixedClock(Now));
+        var player = Guid.NewGuid();
+        repository.AddHostedMatch(player, Played("flash-arithmetic", Now.AddHours(-3), 12));
+
+        await service.EnsureCanHostRoomAsync(player, "flash-arithmetic");
+
+        repository.AddHostedMatch(player, Played("flash-arithmetic", Now.AddHours(-1), 8));
+        var refused = await Assert.ThrowsAsync<AppException>(() => service.EnsureCanHostRoomAsync(player, "flash-arithmetic"));
+        Assert.Equal(403, refused.StatusCode);
+        Assert.Contains("Suma rápida", refused.Message);
+
+        // Free time is per game, and buying the game removes the limit.
+        await service.EnsureCanHostRoomAsync(player, "equations");
+        await service.PurchaseAsync(player, "flash-arithmetic");
+        await service.EnsureCanHostRoomAsync(player, "flash-arithmetic");
+    }
+
+    [Fact]
+    public async Task FreeTime_ComesBackTheNextDay()
+    {
+        var (service, repository, _) = Build(clock: new FixedClock(Now));
+        var player = Guid.NewGuid();
+        // 04:50 UTC is 23:50 the previous day in Bogotá.
+        repository.AddHostedMatch(player, Played("flash-arithmetic", new DateTimeOffset(2026, 12, 20, 4, 50, 0, TimeSpan.Zero), 30));
+
+        var catalog = await service.GetCatalogAsync(player);
+
+        // Only the part after midnight (05:00 UTC) counts: 20 of its 30 minutes.
+        Assert.Equal(0, catalog.Products.Single(p => p.Key == "flash-arithmetic").FreeSecondsLeft);
+        var tomorrow = new StoreService(repository, new FakePaymentGateway(), new FixedClock(Now.AddDays(1)), new FreePlayOptions());
+        await tomorrow.EnsureCanHostRoomAsync(player, "flash-arithmetic");
+    }
+
+    [Fact]
+    public void Usage_OfAMatchThatNeverEnded_IsCappedAtItsLongestPossibleLength()
+    {
+        var dayStart = FreePlayUsage.DayStartUtc(Now, new FreePlayOptions());
+        Assert.Equal(new DateTimeOffset(2026, 12, 20, 5, 0, 0, TimeSpan.Zero), dayStart);
+
+        var stuck = new HostedMatchTime("calculation", Now.AddHours(-6), EndedAt: null, QuestionCount: 5, SecondsPerQuestion: 10);
+        // 5 × (10 + 30) + 30 seconds.
+        Assert.Equal(230, FreePlayUsage.SecondsToday(stuck, dayStart, Now));
+
+        var running = new HostedMatchTime("calculation", Now.AddSeconds(-45), EndedAt: null, QuestionCount: 5, SecondsPerQuestion: 10);
+        Assert.Equal(45, FreePlayUsage.SecondsToday(running, dayStart, Now));
+    }
+
+    private sealed class FixedClock(DateTimeOffset now) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => now;
     }
 
     [Fact]
@@ -115,7 +213,7 @@ public class StoreServiceTests
         Assert.Equal("Pending", result.Status);
         Assert.Equal("https://pay.example/checkout/1", result.CheckoutUrl);
         Assert.Equal(1, payments.CheckoutCount);
-        await Assert.ThrowsAsync<AppException>(() => service.EnsureCanHostAsync(buyer, "equations"));
+        await Assert.ThrowsAsync<AppException>(() => service.EnsureOwnsGameAsync(buyer, "equations"));
     }
 
     [Fact]
@@ -132,7 +230,7 @@ public class StoreServiceTests
 
         Assert.Equal(PaymentWebhookOutcome.Processed, first);
         Assert.Equal(PaymentWebhookOutcome.Processed, second);
-        await service.EnsureCanHostAsync(buyer, "equations");
+        await service.EnsureOwnsGameAsync(buyer, "equations");
         Assert.Equal("pay-1", (await repository.GetPurchaseByIdAsync(purchaseId))!.ExternalPaymentId);
     }
 
@@ -158,7 +256,7 @@ public class StoreServiceTests
 
         await service.HandlePaymentWebhookAsync(new PaymentWebhookRequest("payment", "pay-2", "ts=1,v1=x", "req-1"));
 
-        await Assert.ThrowsAsync<AppException>(() => service.EnsureCanHostAsync(buyer, "equations"));
+        await Assert.ThrowsAsync<AppException>(() => service.EnsureOwnsGameAsync(buyer, "equations"));
     }
 
     [Fact]
@@ -172,7 +270,7 @@ public class StoreServiceTests
 
         await service.HandlePaymentWebhookAsync(new PaymentWebhookRequest("payment", "pay-3", "ts=1,v1=x", "req-1"));
 
-        await Assert.ThrowsAsync<AppException>(() => service.EnsureCanHostAsync(buyer, "equations"));
+        await Assert.ThrowsAsync<AppException>(() => service.EnsureOwnsGameAsync(buyer, "equations"));
     }
 
     [Fact]

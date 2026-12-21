@@ -1,13 +1,19 @@
 <div class="page-with-sidebar">
   <div class="match-play-page">
-    @if (phase() === 'countdown') {
+    @if (interrupted()) {
+      <div class="countdown-panel" role="alert">
+        <h1>{{ 'match.interrupted.title' | transloco }}</h1>
+        <p>{{ 'match.interrupted.body' | transloco }}</p>
+        <button type="button" routerLink="/lobby">{{ 'match.backToLobby' | transloco }}</button>
+      </div>
+    } @else if (phase() === 'countdown') {
       <div class="countdown-panel">
         <h1>{{ 'match.getReady' | transloco }}</h1>
         <p class="countdown-number">{{ secondsLeft() }}</p>
       </div>
     }
 
-    @if (phase() === 'question' && currentQuestion(); as q) {
+    @if (!interrupted() && phase() === 'question' && currentQuestion(); as q) {
       <div class="question-panel">
         <p class="progress">{{ 'match.questionProgress' | transloco: { index: q.index + 1, total: q.totalQuestions } }}</p>
         <p class="time-left" [class.time-low]="secondsLeft() <= 5">{{ secondsLeft() }}s</p>
@@ -81,7 +87,7 @@
       </div>
     }
 
-    @if (phase() === 'reveal' && reveal(); as rv) {
+    @if (!interrupted() && phase() === 'reveal' && reveal(); as rv) {
       <div class="reveal-panel">
         <p class="progress">{{ 'match.reviewing' | transloco }}</p>
 

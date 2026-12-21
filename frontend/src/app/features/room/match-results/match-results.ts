@@ -32,6 +32,11 @@ export class MatchResults implements OnInit {
     return { delta: entry.ratingAfter - entry.ratingBefore, after: entry.ratingAfter };
   }
 
+  /** A match closed after a restart never got final ranks: every rank is 0. */
+  wasInterrupted(results: MatchResultsDto): boolean {
+    return results.ranking.length > 0 && results.ranking.every((entry) => !entry.rank);
+  }
+
   ngOnInit(): void {
     this.roomId = this.route.snapshot.paramMap.get('id')!;
 

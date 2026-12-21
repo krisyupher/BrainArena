@@ -1,8 +1,11 @@
 namespace BrainArena.Application.Store;
 
-public record ProductDto(string Key, string Name, int PriceCop, bool Owned);
+/// <param name="Kind">"Game" or "Theme".</param>
+/// <param name="FreeSecondsLeft">Games only, when not owned: free play left today for this user. Null means no limit.</param>
+public record ProductDto(string Key, string Name, int PriceCop, bool Owned, string Kind, int? FreeSecondsLeft = null);
 
-public record CatalogDto(IReadOnlyList<ProductDto> Products, string PaymentMode);
+/// <param name="FreeMinutesPerDay">Free play per game per day before it has to be bought.</param>
+public record CatalogDto(IReadOnlyList<ProductDto> Products, string PaymentMode, int FreeMinutesPerDay);
 
 /// <summary>CheckoutUrl is set only when the buyer must leave the app to pay.</summary>
 public record PurchaseResultDto(string Status, string? CheckoutUrl);

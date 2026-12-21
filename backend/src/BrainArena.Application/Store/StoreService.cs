@@ -5,16 +5,25 @@ using BrainArena.Domain.Enums;
 
 namespace BrainArena.Application.Store;
 
-public class StoreService(IStoreRepository store, IPaymentGateway payments, TimeProvider clock) : IStoreService
+public class StoreService(IStoreRepository store, IPaymentGateway payments, TimeProvider clock, FreePlayOptions freePlay) : IStoreService
 {
     public async Task<CatalogDto> GetCatalogAsync(Guid? userId, CancellationToken ct = default)
     {
         var products = await store.GetActiveProductsAsync(ct);
         var owned = userId is null ? [] : await store.GetCompletedProductKeysAsync(userId.Value, ct);
+        var used = userId is null ? [] : await SecondsUsedTodayAsync(userId.Value, ct);
 
         return new CatalogDto(
-            products.Select(p => new ProductDto(p.Key, p.Name, p.PriceCop, owned.Contains(p.Key))).ToList(),
-            payments.Mode);
+            products.Select(p =>
+            {
+                var isOwned = owned.Contains(p.Key);
+                int? freeLeft = p.Kind == ProductKind.Game && !isOwned
+                    ? Math.Max(0, FreeSecondsPerDay - used.GetValueOrDefault(p.Key))
+                    : null;
+                return new ProductDto(p.Key, p.Name, p.PriceCop, isOwned, p.Kind.ToString(), freeLeft);
+            }).ToList(),
+            payments.Mode,
+            freePlay.DailyMinutes);
     }
 
     public async Task<PurchaseResultDto> PurchaseAsync(Guid userId, string productKey, CancellationToken ct = default)
@@ -94,19 +103,48 @@ public class StoreService(IStoreRepository store, IPaymentGateway payments, Time
         return PaymentWebhookOutcome.Processed;
     }
 
-    public async Task EnsureCanHostAsync(Guid userId, string modeKey, CancellationToken ct = default)
+    public async Task EnsureCanHostRoomAsync(Guid userId, string modeKey, CancellationToken ct = default)
     {
-        var product = await store.GetProductAsync(modeKey, ct);
-        if (product is null || !product.IsActive)
+        var product = await GetSellableGameAsync(modeKey, ct);
+        if (product is null || (await store.GetCompletedProductKeysAsync(userId, ct)).Contains(modeKey))
         {
             return;
         }
 
-        var owned = await store.GetCompletedProductKeysAsync(userId, ct);
-        if (!owned.Contains(modeKey))
+        var used = await SecondsUsedTodayAsync(userId, ct);
+        if (used.GetValueOrDefault(modeKey) >= FreeSecondsPerDay)
         {
-            throw new AppException($"Compra «{product.Name}» en la tienda para crear servidores de este juego.", 403);
+            throw new AppException(
+                $"Ya usaste tus {freePlay.DailyMinutes} minutos gratis de hoy en «{product.Name}». Cómpralo en la tienda para jugarlo sin límite, o únete a la sala de alguien que lo tenga.",
+                403);
         }
+    }
+
+    public async Task EnsureOwnsGameAsync(Guid userId, string modeKey, CancellationToken ct = default)
+    {
+        var product = await GetSellableGameAsync(modeKey, ct);
+        if (product is not null && !(await store.GetCompletedProductKeysAsync(userId, ct)).Contains(modeKey))
+        {
+            throw new AppException($"Compra «{product.Name}» en la tienda para crear torneos de este juego.", 403);
+        }
+    }
+
+    private int FreeSecondsPerDay => Math.Max(0, freePlay.DailyMinutes) * 60;
+
+    /// <summary>The game's product, or null when the mode isn't sold (then it's free without limit).</summary>
+    private async Task<Product?> GetSellableGameAsync(string modeKey, CancellationToken ct)
+    {
+        var product = await store.GetProductAsync(modeKey, ct);
+        return product is { IsActive: true, Kind: ProductKind.Game } ? product : null;
+    }
+
+    private async Task<Dictionary<string, int>> SecondsUsedTodayAsync(Guid userId, CancellationToken ct)
+    {
+        var now = clock.GetUtcNow();
+        var dayStart = FreePlayUsage.DayStartUtc(now, freePlay);
+        // A match that began shortly before midnight still spends today's time for the part after it.
+        var matches = await store.GetHostedMatchTimesAsync(userId, dayStart.AddHours(-3), ct);
+        return FreePlayUsage.SecondsTodayByMode(matches, dayStart, now);
     }
 
     private void Complete(Purchase purchase, string? paymentId)

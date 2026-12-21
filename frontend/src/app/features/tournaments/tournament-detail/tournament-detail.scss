@@ -36,7 +36,7 @@
 
 .champion-banner {
   background: linear-gradient(165deg, var(--color-surface-elevated) 0%, var(--color-surface) 100%);
-  border: 1px solid rgba(255, 207, 77, 0.4);
+  border: 1px solid rgba(var(--color-gold-rgb), 0.4);
   border-radius: var(--radius);
   padding: 16px;
   text-align: center;
@@ -60,7 +60,7 @@
   margin-bottom: var(--spacing);
   box-shadow:
     0 2px 0 rgba(255, 255, 255, 0.35) inset,
-    0 4px 18px rgba(46, 230, 166, 0.3);
+    0 4px 18px rgba(var(--color-cta-rgb), 0.3);
   transition: transform var(--transition-fast);
 
   &:hover {

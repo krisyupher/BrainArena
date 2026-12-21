@@ -204,7 +204,8 @@ public class FakeStoreRepository : IStoreRepository
     private readonly Dictionary<string, Product> _products = new()
     {
         ["flash-arithmetic"] = new Product { Key = "flash-arithmetic", Name = "Suma rápida", PriceCop = 9900 },
-        ["equations"] = new Product { Key = "equations", Name = "Resolver ecuaciones", PriceCop = 14900 }
+        ["equations"] = new Product { Key = "equations", Name = "Resolver ecuaciones", PriceCop = 14900 },
+        ["theme-neon"] = new Product { Key = "theme-neon", Name = "Neón synthwave", Kind = BrainArena.Domain.Enums.ProductKind.Theme, PriceCop = 11900 }
     };
 
     private readonly List<Purchase> _purchases = [];
@@ -232,6 +233,13 @@ public class FakeStoreRepository : IStoreRepository
         _purchases.Add(purchase);
         return Task.CompletedTask;
     }
+
+    private readonly List<(Guid UserId, HostedMatchTime Match)> _hostedMatches = [];
+
+    public void AddHostedMatch(Guid userId, HostedMatchTime match) => _hostedMatches.Add((userId, match));
+
+    public Task<List<HostedMatchTime>> GetHostedMatchTimesAsync(Guid userId, DateTimeOffset since, CancellationToken ct = default) =>
+        Task.FromResult(_hostedMatches.Where(h => h.UserId == userId && h.Match.StartedAt >= since).Select(h => h.Match).ToList());
 
     public Task SaveChangesAsync(CancellationToken ct = default) => Task.CompletedTask;
 

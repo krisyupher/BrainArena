@@ -30,9 +30,9 @@
         </select>
       </label>
 
-      @if (isModeLocked) {
+      @if (lockReason; as reason) {
         <p class="store-lock">
-          {{ 'createRoom.lockedHint' | transloco }}
+          {{ 'createRoom.' + reason | transloco }}
           <a routerLink="/tienda">{{ 'createRoom.goToStore' | transloco }}</a>
         </p>
       }
@@ -49,25 +49,20 @@
       }
 
       @if (isDifficultyRelevant) {
-        <label>
-          {{ 'createRoom.difficulty' | transloco }}
-          <select formControlName="difficulty">
-            @for (difficulty of difficulties; track difficulty) {
-              <option [value]="difficulty">{{ 'createRoom.difficultyOption.' + difficulty | transloco }}</option>
-            }
-          </select>
-        </label>
+        <p class="field-hint difficulty-hint">{{ 'createRoom.difficultyByElo' | transloco }}</p>
       }
 
       @if (form.controls.kind.value === 'multiplayer') {
         <label>
           {{ 'createRoom.maxPlayers' | transloco }}
           <input type="number" formControlName="maxPlayers" min="2" max="10" />
+          <span class="field-hint" [class.field-error]="isInvalid('maxPlayers')">{{ 'createRoom.range' | transloco: { min: 2, max: 10 } }}</span>
         </label>
 
         <label>
           {{ 'createRoom.minPlayersToStart' | transloco }}
           <input type="number" formControlName="minPlayersToStart" min="2" />
+          <span class="field-hint" [class.field-error]="isInvalid('minPlayersToStart')">{{ 'createRoom.minOnly' | transloco: { min: 2 } }}</span>
         </label>
       }
 
@@ -75,32 +70,38 @@
         <label>
           {{ 'tournaments.tournamentSize' | transloco }}
           <input type="number" formControlName="tournamentSize" min="4" max="64" />
+          <span class="field-hint" [class.field-error]="isInvalid('tournamentSize')">{{ 'createRoom.range' | transloco: { min: 4, max: 64 } }}</span>
         </label>
 
         <label>
           {{ 'tournaments.roomSize' | transloco }}
           <input type="number" formControlName="roomSize" min="2" max="10" />
+          <span class="field-hint" [class.field-error]="isInvalid('roomSize')">{{ 'createRoom.range' | transloco: { min: 2, max: 10 } }}</span>
         </label>
 
         <label>
           {{ 'tournaments.advancesPerRoom' | transloco }}
           <input type="number" formControlName="advancesPerRoom" min="1" />
+          <span class="field-hint" [class.field-error]="isInvalid('advancesPerRoom')">{{ 'createRoom.minOnly' | transloco: { min: 1 } }}</span>
         </label>
 
         <label>
           {{ 'createRoom.minPlayersToStart' | transloco }}
           <input type="number" formControlName="minPlayersToStart" min="2" />
+          <span class="field-hint" [class.field-error]="isInvalid('minPlayersToStart')">{{ 'createRoom.minOnly' | transloco: { min: 2 } }}</span>
         </label>
       }
 
       <label>
         {{ 'createRoom.questionCount' | transloco }}
         <input type="number" formControlName="questionCount" min="5" max="20" />
+          <span class="field-hint" [class.field-error]="isInvalid('questionCount')">{{ 'createRoom.range' | transloco: { min: 5, max: 20 } }}</span>
       </label>
 
       <label>
         {{ 'createRoom.secondsPerQuestion' | transloco }}
         <input type="number" formControlName="secondsPerQuestion" min="10" max="60" />
+          <span class="field-hint" [class.field-error]="isInvalid('secondsPerQuestion')">{{ 'createRoom.range' | transloco: { min: 10, max: 60 } }}</span>
       </label>
 
       @if (form.controls.kind.value === 'multiplayer') {
@@ -111,15 +112,25 @@
       }
 
       @if (errorMessage()) {
-        <p class="error">{{ errorMessage() }}</p>
+        <p class="error" role="alert">{{ errorMessage() }}</p>
+      }
+      @if (invalidFieldLabels().length) {
+        <p class="field-hint field-error" role="alert">
+          {{ 'createRoom.fixFields' | transloco: { fields: invalidFieldLabels().join(', ') } }}
+        </p>
       }
 
       <div class="form-actions">
         <button type="button" class="secondary" (click)="cancel()">
           {{ 'createRoom.cancel' | transloco }}
         </button>
-        <button type="submit" [disabled]="form.invalid || submitting() || isModeLocked">
-          {{ 'createRoom.submit' | transloco }}
+        <button type="submit" [disabled]="form.invalid || submitting() || !!lockReason" [attr.aria-busy]="submitting()">
+          @if (submitting()) {
+            <span class="spinner" aria-hidden="true"></span>
+            {{ (form.controls.kind.value === 'solitary' ? 'createRoom.startingPractice' : 'createRoom.creating') | transloco }}
+          } @else {
+            {{ 'createRoom.submit' | transloco }}
+          }
         </button>
       </div>
     </form>

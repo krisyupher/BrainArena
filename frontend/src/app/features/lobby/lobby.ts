@@ -7,6 +7,8 @@ import { RoomService } from '../../core/services/room.service';
 import { TournamentService } from '../../core/services/tournament.service';
 import { RoomHubService } from '../../core/services/room-hub.service';
 import { RatingService } from '../../core/services/rating.service';
+import { StoreService } from '../../core/services/store.service';
+import { GameAccessState, StoreCatalog, freeMinutesLeft, gameAccessState } from '../../core/models/store.model';
 import { ErrorBanner } from '../../shared/error-banner/error-banner';
 import { GAME_MODES, GameMode, RoomSummary } from '../../core/models/room.model';
 import { TournamentSummary } from '../../core/models/tournament.model';
@@ -25,6 +27,16 @@ const GAME_GLYPHS: Record<GameMode, string> = {
   transcription: '♪'
 };
 
+/** One card in "My games". */
+export interface GameAccess {
+  mode: GameMode;
+  state: GameAccessState;
+  /** Free minutes left today; only meaningful when state is 'free'. */
+  minutesLeft: number;
+}
+
+const ACCESS_ORDER: Record<GameAccessState, number> = { owned: 0, free: 1, unknown: 1, out: 2 };
+
 @Component({
   imports: [TranslocoPipe, RouterLink, CreateGameForm, ErrorBanner],
   selector: 'app-lobby',
@@ -38,11 +50,20 @@ export class Lobby implements OnInit, OnDestroy {
   private readonly roomHub = inject(RoomHubService);
   private readonly router = inject(Router);
   private readonly ratingService = inject(RatingService);
+  private readonly storeService = inject(StoreService);
   protected readonly auth = inject(AuthService);
 
   readonly featuredMode = FEATURED_GAME_MODE;
-  readonly otherModes = GAME_MODES.filter((m) => m !== FEATURED_GAME_MODE);
   readonly glyphs = GAME_GLYPHS;
+
+  /** Ownership and today's free time per game; null until loaded (then nothing is shown as locked). */
+  readonly catalog = signal<StoreCatalog | null>(null);
+  readonly freeMinutesPerDay = computed(() => this.catalog()?.freeMinutesPerDay ?? 20);
+
+  /** Every game: owned ones first, then those with free time left today, then the ones out of time (greyed). */
+  readonly myGames = computed<GameAccess[]>(() =>
+    GAME_MODES.map((mode) => this.access(mode)).sort((a, b) => ACCESS_ORDER[a.state] - ACCESS_ORDER[b.state])
+  );
 
   readonly rooms = signal<RoomSummary[]>([]);
   readonly tournaments = signal<TournamentSummary[]>([]);
@@ -74,12 +95,27 @@ export class Lobby implements OnInit, OnDestroy {
     }
 
     this.loadAll();
+    this.loadCatalog();
     this.subscriptions.add(this.roomHub.roomListChanged.subscribe(() => this.loadRooms()));
     this.subscriptions.add(this.roomHub.tournamentListChanged.subscribe(() => this.loadTournaments()));
   }
 
   ngOnDestroy(): void {
     this.subscriptions.unsubscribe();
+  }
+
+  access(mode: GameMode): GameAccess {
+    const product = this.catalog()?.products.find((p) => p.key === mode && p.kind === 'Game');
+    return { mode, state: gameAccessState(product), minutesLeft: product ? freeMinutesLeft(product) : 0 };
+  }
+
+  /** A game out of free time for today goes to the store; anything else opens the create form. */
+  playGame(game: GameAccess, kind?: GameKind): void {
+    if (game.state === 'out') {
+      this.router.navigate(['/tienda']);
+      return;
+    }
+    this.openCreate(game.mode, kind);
   }
 
   liveCount(mode: GameMode): number {
@@ -152,6 +188,14 @@ export class Lobby implements OnInit, OnDestroy {
         this.loading.set(false);
       },
       error: () => this.loading.set(false)
+    });
+  }
+
+  private loadCatalog(): void {
+    this.storeService.getCatalog().subscribe({
+      next: (catalog) => this.catalog.set(catalog),
+      // Without it nothing is greyed out; the server still enforces the daily limit.
+      error: () => undefined
     });
   }
 

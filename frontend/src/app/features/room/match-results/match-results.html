@@ -6,6 +6,9 @@
     <span class="results-eyebrow">{{ 'match.eyebrow' | transloco }}</span>
     <h1>{{ 'match.finalResults' | transloco }}</h1>
     <p class="room-name">{{ r.roomName }}</p>
+    @if (wasInterrupted(r)) {
+      <p class="interrupted-note" role="note">{{ 'match.interrupted.results' | transloco }}</p>
+    }
 
     <ol class="ranking">
       @for (entry of r.ranking; track entry.userId) {
@@ -15,7 +18,7 @@
           [class.rank-2]="entry.rank === 2"
           [class.rank-3]="entry.rank === 3"
         >
-          <span class="rank">#{{ entry.rank }}</span>
+          <span class="rank">{{ entry.rank > 0 ? '#' + entry.rank : '–' }}</span>
           <span class="name">{{ entry.displayName }}</span>
           <span class="score">{{ entry.score }}</span>
           @if (ratingDelta(entry); as d) {

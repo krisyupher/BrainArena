@@ -1,5 +1,5 @@
 import { Component, OnDestroy, OnInit, inject, signal } from '@angular/core';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { Subscription } from 'rxjs';
 import { RoomHubService } from '../../../core/services/room-hub.service';
@@ -25,7 +25,7 @@ import { CompetitorsPanel, CompetitorViewModel } from '../competitors-panel/comp
 type Phase = 'countdown' | 'question' | 'reveal';
 
 @Component({
-  imports: [TranslocoPipe, MultipleChoicePanel, CalculationPanel, EquationPanel, TranscriptionPanel, FlashArithmeticPanel, SimonMemoryPanel, Chat, CompetitorsPanel],
+  imports: [TranslocoPipe, RouterLink, MultipleChoicePanel, CalculationPanel, EquationPanel, TranscriptionPanel, FlashArithmeticPanel, SimonMemoryPanel, Chat, CompetitorsPanel],
   selector: 'app-match-play',
   styleUrl: './match-play.scss',
   templateUrl: './match-play.html'
@@ -51,6 +51,8 @@ export class MatchPlay implements OnInit, OnDestroy {
   readonly flashNumber = signal<FlashNumberEvent | null>(null);
   /** Always true except while a server-paced presentation is still being shown. */
   readonly answerWindowOpen = signal(true);
+  /** Nothing is running this match any more (server restart or failure): show that instead of a frozen countdown. */
+  readonly interrupted = signal(false);
 
   /**
    * Flash-arithmetic HUD state — lives here, not in FlashArithmeticPanel, because match-play.html
@@ -96,6 +98,9 @@ export class MatchPlay implements OnInit, OnDestroy {
     // accordingly, rather than assuming player like the pre-spectator-mode code did.
     this.roomService.getById(this.roomId).subscribe({
       next: (room) => {
+        if (this.leaveIfNotPlaying(room.status)) {
+          return;
+        }
         const userId = this.myUserId;
         const participant = !!userId && room.players.some((p) => p.userId === userId);
         this.isParticipant.set(participant);
@@ -192,6 +197,11 @@ export class MatchPlay implements OnInit, OnDestroy {
 
     this.subscriptions.add(this.roomHub.matchResync.subscribe((resync) => this.applySync(resync)));
 
+    // The server says the room is marked in progress but nothing runs it; after a reconnect the match may
+    // also have ended (or been closed by a restart) meanwhile. Either way, look at the room again.
+    this.subscriptions.add(this.roomHub.matchUnavailable.subscribe(() => this.recheckRoom(true)));
+    this.subscriptions.add(this.roomHub.reconnected.subscribe(() => this.recheckRoom(false)));
+
     // Non-personalized counterpart of matchResync, for a spectator joining mid-match.
     this.subscriptions.add(this.roomHub.matchSpectatorSync.subscribe((sync) => this.applySync(sync)));
 
@@ -244,6 +254,30 @@ export class MatchPlay implements OnInit, OnDestroy {
     this.roomHub
       .submitTextAnswer(this.roomId, question.matchQuestionId, value)
       .catch((err: Error) => this.errorMessage.set(err?.message ?? null));
+  }
+
+  /** Finished: go to the results. Still waiting: back to the waiting room. Returns whether it navigated. */
+  private leaveIfNotPlaying(status: string): boolean {
+    if (status === 'Finished') {
+      this.router.navigate(['/rooms', this.roomId, 'results']);
+      return true;
+    }
+    if (status === 'Waiting') {
+      this.router.navigate(['/rooms', this.roomId]);
+      return true;
+    }
+    return false;
+  }
+
+  private recheckRoom(serverSaidUnavailable: boolean): void {
+    this.roomService.getById(this.roomId).subscribe({
+      next: (room) => {
+        if (!this.leaveIfNotPlaying(room.status) && serverSaidUnavailable) {
+          this.interrupted.set(true);
+        }
+      },
+      error: () => this.interrupted.set(serverSaidUnavailable)
+    });
   }
 
   private applySync(sync: MatchResyncEvent | MatchSpectatorSyncEvent): void {

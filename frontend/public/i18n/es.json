@@ -5,10 +5,16 @@
     "createAccount": "Crear cuenta",
     "admin": "Admin",
     "settings": "Configuración",
-    "themeLight": "Cambiar a modo claro",
-    "themeDark": "Cambiar a modo oscuro",
     "store": "Tienda",
-    "ranking": "Ranking"
+    "ranking": "Ranking",
+    "style": "Estilo",
+    "moreStyles": "Más estilos en la tienda",
+    "connection": {
+      "reconnecting": "Reconectando…",
+      "lost": "Se perdió la conexión con el servidor.",
+      "retry": "Reintentar",
+      "restored": "Conexión recuperada. La sala está al día."
+    }
   },
   "auth": {
     "login": {
@@ -55,8 +61,8 @@
     "eyebrow": "Lobby multijugador",
     "title": "Salas",
     "createRoom": "Crear sala",
-    "noRooms": "No hay salas activas todavía. ¡Crea la primera!",
-    "noTournaments": "No hay torneos abiertos todavía. ¡Crea el primero!",
+    "noRooms": "No hay salas esperando jugadores ahora mismo.",
+    "noTournaments": "No hay torneos abiertos todavía.",
     "practiceCta": "Juega en solitario contra el reloj — sin esperas, sin rivales, solo tú y las preguntas.",
     "practiceNow": "Practicar ahora",
     "join": "Unirse",
@@ -78,7 +84,8 @@
       "open": "{{count}} salas abiertas"
     },
     "rows": {
-      "games": "Más juegos",
+      "myGames": "Mis juegos",
+      "myGamesHint": "Tus juegos comprados se juegan sin límite. Los demás tienen {{minutes}} minutos gratis cada día.",
       "live": "En vivo · Modo espectador",
       "liveHint": "Mira partidas en curso sin interrumpir a los jugadores.",
       "open": "Salas abiertas",
@@ -107,7 +114,30 @@
       "Geography": "Geografía",
       "Chemistry": "Química",
       "IcfesGeneral": "General estilo ICFES"
-    }
+    },
+    "access": {
+      "owned": "Comprado",
+      "freeLeft": "{{minutes}} min gratis hoy",
+      "noTimeLeft": "Sin tiempo hoy · Comprar",
+      "unlimited": "Sin límite: es tuyo"
+    },
+    "benefits": {
+      "multiple-choice": "Ideal para repasar materias y prepararte para exámenes como el ICFES.",
+      "calculation": "Entrena el cálculo mental y la rapidez con los números.",
+      "flash-arithmetic": "Mejora tu concentración y tu memoria de trabajo.",
+      "simon-memory": "Ejercita la memoria visual y la atención.",
+      "equations": "Practica despejar variables, la base del álgebra.",
+      "transcription": "Afina el oído, la ortografía y la puntuación."
+    },
+    "visitor": {
+      "title": "Juega sin registrarte",
+      "canDo": "Sin cuenta puedes practicar cualquier juego en solitario ({{minutes}} minutos gratis al día por juego) y mirar partidas en vivo.",
+      "needAccount": "Con una cuenta gratis compites contra otras personas, subes en el ranking, chateas, juegas torneos y compras juegos y estilos.",
+      "register": "Crear cuenta gratis",
+      "login": "Iniciar sesión"
+    },
+    "tournamentsNeedGame": "Para crear un torneo necesitas haber comprado ese juego.",
+    "loginForTournaments": "Inicia sesión para crear o unirte a torneos"
   },
   "createRoom": {
     "title": "Crear sala",
@@ -144,8 +174,16 @@
     "cancel": "Cancelar",
     "shareCodeCreated": "Sala privada creada. Código para compartir:",
     "solitaryStartFailed": "No se pudo iniciar tu práctica — todavía no hay suficientes preguntas para este tema. Prueba otro tema o modo.",
-    "lockedHint": "Este juego se vende en la tienda. Compralo para abrir servidores compartidos, o practica en solitario gratis.",
-    "goToStore": "Ir a la tienda"
+    "goToStore": "Ir a la tienda",
+    "difficultyByElo": "La dificultad se ajusta sola al Elo de los jugadores en este juego cuando empieza la partida.",
+    "range": "Mínimo {{min}}, máximo {{max}}.",
+    "minOnly": "Mínimo {{min}}.",
+    "fixFields": "Para poder crear, corrige: {{fields}}.",
+    "creating": "Creando…",
+    "startingPractice": "Creando partida…",
+    "createFailed": "No se pudo crear. Revisa tu conexión e inténtalo de nuevo.",
+    "lockedTournament": "Para crear torneos de este juego necesitas comprarlo.",
+    "lockedNoTime": "Ya usaste tus minutos gratis de hoy en este juego. Cómpralo para seguir creando salas, o únete a la sala de otro jugador."
   },
   "room": {
     "eyebrow": "Sala de espera",
@@ -201,6 +239,11 @@
       "placeholder": "Escribe exactamente lo que oyes, con puntuación y tildes.",
       "hint": "Puntos por cada palabra, signo de puntuación y ortografía. La grabación solo suena mientras la pregunta está abierta.",
       "correctWas": "La transcripción exacta era"
+    },
+    "interrupted": {
+      "title": "La partida se interrumpió",
+      "body": "El servidor se reinició o tuvo un problema y esta partida no puede continuar. Puedes empezar otra desde el lobby.",
+      "results": "Esta partida se interrumpió antes de terminar: los puntajes son los que había en ese momento y no hay posiciones finales."
     }
   },
   "admin": {
@@ -268,16 +311,28 @@
   },
   "store": {
     "eyebrow": "Tienda",
-    "title": "Tienda de juegos",
-    "intro": "Cualquiera puede practicar todos los juegos en solitario, gratis. Compra un juego para abrir servidores compartidos, donde otros jugadores entran a competir.",
+    "title": "Tienda",
+    "intro": "Cada juego se puede jugar gratis {{minutes}} minutos al día. Cómpralo para jugarlo sin límite y crear todas las salas que quieras. Los estilos cambian el aspecto de toda la app.",
     "testMode": "Modo de prueba: las compras son gratuitas y no se cobra ningún pago.",
-    "createAccountToBuy": "Crea una cuenta para comprar juegos",
-    "purchased": "Compra completada. Ya puedes abrir servidores de este juego.",
+    "createAccountToBuy": "Crea una cuenta para comprar juegos y estilos",
+    "purchased": "Compra completada. Ya puedes jugar este juego y crear salas sin límite.",
     "loadFailed": "No se pudo cargar la tienda. Inténtalo de nuevo en un momento.",
     "owned": "Comprado",
     "buy": "Comprar",
-    "soloNote": "La práctica en solitario es siempre gratis. Otros jugadores pueden entrar a tus servidores sin comprar.",
+    "soloNote": "Los minutos gratis se gastan en las partidas de las salas que tú creas. Unirte a la sala de otro jugador nunca gasta tu tiempo, aunque no tengas el juego.",
     "products": {
+      "multiple-choice": {
+        "name": "Opción múltiple",
+        "description": "Preguntas de cultura general, matemáticas y más, con cuatro opciones. Gana quien acierta más y más rápido."
+      },
+      "calculation": {
+        "name": "Cálculo",
+        "description": "Operaciones aritméticas generadas al instante. Escribe el resultado exacto antes de que se acabe el tiempo."
+      },
+      "simon-memory": {
+        "name": "Memoria Simón",
+        "description": "Memoriza la secuencia de colores y repítela. Cada ronda es más larga."
+      },
       "flash-arithmetic": {
         "name": "Suma rápida",
         "description": "Los números aparecen en pantalla uno a uno. Escribe su suma lo más rápido que puedas."
@@ -295,7 +350,18 @@
       "aprobado": "Pago recibido. Tu compra se confirma en cuanto la red de pagos lo reporte.",
       "rechazado": "El pago no se completó. No se te cobró este juego.",
       "pendiente": "Tu pago está pendiente. El juego se desbloquea cuando se apruebe."
-    }
+    },
+    "sections": {
+      "games": "Juegos",
+      "styles": "Estilos"
+    },
+    "stylesIntro": "Cambia los colores de toda la app. Oscuro y Claro son gratis para todos; los demás se compran una vez y quedan tuyos.",
+    "free": "Gratis",
+    "apply": "Aplicar",
+    "inUse": "En uso",
+    "stylePurchased": "Estilo comprado y aplicado. Puedes cambiarlo cuando quieras desde el menú.",
+    "freeLeft": "{{minutes}} min gratis hoy",
+    "noTimeLeft": "Sin minutos gratis por hoy"
   },
   "ranking": {
     "eyebrow": "Elo",
@@ -319,5 +385,39 @@
     "empty": "Todavía nadie tiene partidas clasificatorias en este juego.",
     "ratingAfter": "Elo ahora: {{rating}}",
     "howItWorks": "Todos empiezan en 1200. Al principio el Elo se mueve rápido y se va estabilizando con las partidas; por encima de 2400 cuesta mucho más subir. La puntuación general es el promedio de los juegos que has jugado. Un \"?\" indica que aún hay pocas partidas. La práctica en solitario no cuenta."
+  },
+  "themes": {
+    "dark": {
+      "name": "Oscuro",
+      "description": "El estilo de siempre: arcade nocturno en violeta y verde."
+    },
+    "light": {
+      "name": "Claro",
+      "description": "Fondo luminoso con los mismos acentos, cómodo de día."
+    },
+    "ocean": {
+      "name": "Océano profundo",
+      "description": "Azules de mar abierto con destellos aguamarina y coral."
+    },
+    "forest": {
+      "name": "Bosque esmeralda",
+      "description": "Verdes profundos, botones lima y toques ámbar."
+    },
+    "sunset": {
+      "name": "Atardecer",
+      "description": "Cielo vino, sol naranja y luces doradas y rosadas."
+    },
+    "neon": {
+      "name": "Neón synthwave",
+      "description": "Noche violeta con rosa fucsia y cian eléctrico."
+    },
+    "royal": {
+      "name": "Oro real",
+      "description": "Negro profundo y dorado, con botones de oro."
+    },
+    "sakura": {
+      "name": "Sakura",
+      "description": "Un estilo claro en rosas de flor de cerezo."
+    }
   }
 }

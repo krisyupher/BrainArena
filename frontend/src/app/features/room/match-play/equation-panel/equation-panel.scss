@@ -30,7 +30,7 @@
   padding: 10px 16px;
   margin: var(--spacing) 0;
   font-weight: 600;
-  box-shadow: 0 0 16px rgba(46, 230, 166, 0.25);
+  box-shadow: 0 0 16px rgba(var(--color-cta-rgb), 0.25);
 
   strong {
     font-family: var(--font-display);

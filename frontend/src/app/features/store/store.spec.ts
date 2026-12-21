@@ -5,14 +5,18 @@ import { ActivatedRoute, convertToParamMap } from '@angular/router';
 import { provideTransloco } from '@jsverse/transloco';
 import { StorePage } from './store';
 import { StoreCatalog } from '../../core/models/store.model';
+import { ThemeService } from '../../core/services/theme.service';
 
 const AUTH_STORAGE_KEY = 'brainarena.auth';
 
 const catalog: StoreCatalog = {
   paymentMode: 'Simulated',
+  freeMinutesPerDay: 20,
   products: [
-    { key: 'flash-arithmetic', name: 'Suma rápida', priceCop: 9900, owned: true },
-    { key: 'equations', name: 'Resolver ecuaciones', priceCop: 14900, owned: false }
+    { key: 'flash-arithmetic', name: 'Suma rápida', priceCop: 9900, owned: true, kind: 'Game', freeSecondsLeft: null },
+    { key: 'equations', name: 'Resolver ecuaciones', priceCop: 14900, owned: false, kind: 'Game', freeSecondsLeft: 290 },
+    { key: 'theme-neon', name: 'Neón synthwave', priceCop: 11900, owned: false, kind: 'Theme' },
+    { key: 'theme-ocean', name: 'Océano profundo', priceCop: 7900, owned: true, kind: 'Theme' }
   ]
 };
 
@@ -42,6 +46,8 @@ describe('StorePage', () => {
 
   afterEach(() => {
     localStorage.removeItem(AUTH_STORAGE_KEY);
+    localStorage.removeItem('brainarena.theme');
+    document.documentElement.setAttribute('data-theme', 'dark');
     vi.useRealTimers();
   });
 
@@ -50,11 +56,49 @@ describe('StorePage', () => {
     http.expectOne('/api/store/products').flush(catalog);
     fixture.detectChanges();
 
-    const cards = (fixture.nativeElement as HTMLElement).querySelectorAll('.product-card');
+    const cards = (fixture.nativeElement as HTMLElement).querySelectorAll('.product-card:not(.style-card)');
     expect(cards.length).toBe(2);
     expect(cards[0].querySelector('.owned-tag')).not.toBeNull();
     expect(cards[0].querySelector('button')).toBeNull();
     expect(cards[1].querySelector('button')).not.toBeNull();
+    http.verify();
+  });
+
+  it('lists dark and light free, owned styles to apply and the rest to buy', async () => {
+    const { fixture, http } = await createStore();
+    http.expectOne('/api/store/products').flush(catalog);
+    fixture.detectChanges();
+
+    const styles = fixture.componentInstance.styles();
+    expect(styles.map((s) => s.theme)).toEqual(['dark', 'light', 'neon', 'ocean']);
+    expect(styles.filter((s) => s.product === null).every((s) => s.owned)).toBe(true);
+
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelectorAll('.style-card').length).toBe(4);
+    expect(el.querySelectorAll('.style-card [data-theme-preview]').length).toBe(4);
+
+    // Owned style: applying it switches the whole app.
+    fixture.componentInstance.applyStyle('ocean');
+    expect(document.documentElement.getAttribute('data-theme')).toBe('ocean');
+    // Not owned: refused, the app stays as it was.
+    TestBed.inject(ThemeService).setTheme('neon');
+    expect(document.documentElement.getAttribute('data-theme')).toBe('ocean');
+    http.verify();
+  });
+
+  it('applies a style as soon as its purchase is confirmed', async () => {
+    const { fixture, http } = await createStore();
+    http.expectOne('/api/store/products').flush(catalog);
+
+    fixture.componentInstance.buy('theme-neon');
+    http.expectOne('/api/store/products/theme-neon/purchase').flush({ status: 'Completed', checkoutUrl: null });
+    http.expectOne('/api/store/products').flush({
+      ...catalog,
+      products: catalog.products.map((p) => (p.key === 'theme-neon' ? { ...p, owned: true } : p))
+    });
+
+    expect(document.documentElement.getAttribute('data-theme')).toBe('neon');
+    expect(fixture.componentInstance.notice()).toContain('stylePurchased');
     http.verify();
   });
 
@@ -113,6 +157,19 @@ describe('StorePage', () => {
 
     expect(fixture.componentInstance.formatPrice(9900)).toContain('9');
     expect(fixture.componentInstance.formatPrice(9900)).not.toContain(',00');
+    http.verify();
+  });
+  it('shows today\'s free time left only on games not owned', async () => {
+    const { fixture, http } = await createStore();
+    http.expectOne('/api/store/products').flush(catalog);
+    fixture.detectChanges();
+
+    const cards = Array.from(fixture.nativeElement.querySelectorAll('.product-card:not(.style-card)')) as HTMLElement[];
+    expect(cards.length).toBe(2);
+    expect(cards[0].querySelector('.free-left')).toBeNull();
+    expect(cards[1].querySelector('.free-left')).not.toBeNull();
+    // 290 seconds read as 5 minutes (rounded up).
+    expect(fixture.componentInstance.minutesLeft(catalog.products[1])).toBe(5);
     http.verify();
   });
 });

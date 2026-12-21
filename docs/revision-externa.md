@@ -117,7 +117,7 @@ New migrations: `20261220001938_AddExternalLogins` and `20261220171815_AddPlayer
 - Show/hide password toggle on login and registration.
 
 **Provider discovery**
-- `GET /api/auth/providers` returns `{ googleClientId, facebookAppId, phoneEnabled }`; it isn't rate-limited.
+- `GET /api/auth/providers` returns `{ googleClientId, facebookAppId, phone }`; it isn't rate-limited.
 - Each method is off until configured. The frontend (`features/auth/social-login/`) shows only the enabled buttons.
 
 **Google** (`Infrastructure/ExternalAuth/GoogleTokenVerifier.cs`)

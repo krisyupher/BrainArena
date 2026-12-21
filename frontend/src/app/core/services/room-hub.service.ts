@@ -1,4 +1,4 @@
-import { Injectable, inject } from '@angular/core';
+import { Injectable, inject, signal } from '@angular/core';
 import * as signalR from '@microsoft/signalr';
 import { Subject } from 'rxjs';
 import { AuthService } from './auth.service';
@@ -20,11 +20,34 @@ import { ReactionSentEvent } from '../models/reaction.model';
  * user is authenticated, disconnected on logout) — this service just exposes typed events and hub
  * method calls; components join/leave specific room groups as they navigate.
  */
+/**
+ * 'idle': not connected on purpose (before the first connect, or between an identity switch's stop and start).
+ * 'lost': the connection dropped and automatic reconnection gave up; `retry()` tries again.
+ */
+export type HubConnectionState = 'idle' | 'connected' | 'reconnecting' | 'lost';
+
+/** Automatic reconnection keeps trying for this long (backing off up to 10 s) before reporting 'lost'. */
+const RECONNECT_WINDOW_MS = 120_000;
+
 @Injectable({ providedIn: 'root' })
 export class RoomHubService {
   private readonly auth = inject(AuthService);
   private connection: signalR.HubConnection | null = null;
   private connectPromise: Promise<void> | null = null;
+  private stopping = false;
+
+  /**
+   * The room (one page shows one room at a time) and tournaments this client joined, so they can be rejoined
+   * after a reconnect: a new connection starts in no groups.
+   */
+  private currentRoom: { id: string; role: 'player' | 'spectator' } | null = null;
+  private readonly joinedTournaments = new Set<string>();
+
+  readonly connectionState = signal<HubConnectionState>('idle');
+  /** Fires after the connection came back and this client's room/tournament groups were rejoined. */
+  readonly reconnected = new Subject<void>();
+  /** The room is marked in progress but no match is running for it (cut off by a server restart or failure). */
+  readonly matchUnavailable = new Subject<void>();
 
   readonly roomListChanged = new Subject<void>();
   readonly roomUpdated = new Subject<void>();
@@ -56,8 +79,20 @@ export class RoomHubService {
 
     const connection = new signalR.HubConnectionBuilder()
       .withUrl('/hubs/room', { accessTokenFactory: () => this.auth.token() ?? '' })
-      .withAutomaticReconnect()
+      .withAutomaticReconnect({
+        nextRetryDelayInMilliseconds: (ctx) =>
+          ctx.elapsedMilliseconds < RECONNECT_WINDOW_MS ? Math.min(1000 * 2 ** ctx.previousRetryCount, 10_000) : null
+      })
       .build();
+
+    connection.onreconnecting(() => this.connectionState.set('reconnecting'));
+    connection.onreconnected(() => this.afterReconnect());
+    connection.onclose(() => {
+      if (this.connection === connection) {
+        this.connection = null;
+      }
+      this.connectionState.set(this.stopping ? 'idle' : 'lost');
+    });
 
     connection.on('RoomListChanged', () => this.roomListChanged.next());
     connection.on('RoomUpdated', () => this.roomUpdated.next());
@@ -73,6 +108,7 @@ export class RoomHubService {
     connection.on('MatchEnded', (payload: MatchEndedEvent) => this.matchEnded.next(payload));
     connection.on('MatchResync', (payload: MatchResyncEvent) => this.matchResync.next(payload));
     connection.on('MatchSpectatorSync', (payload: MatchSpectatorSyncEvent) => this.matchSpectatorSync.next(payload));
+    connection.on('MatchUnavailable', () => this.matchUnavailable.next());
     connection.on('ChatMessageReceived', (payload: ChatMessageDto) => this.chatMessageReceived.next(payload));
     connection.on('ChatMessageReported', (messageId: string) => this.chatMessageReported.next(messageId));
     connection.on('ReactionSent', (payload: ReactionSentEvent) => this.reactionSent.next(payload));
@@ -84,27 +120,46 @@ export class RoomHubService {
       .then(() => {
         this.connection = connection;
         this.connectPromise = null;
+        this.connectionState.set('connected');
       })
       .catch((err) => {
         this.connectPromise = null;
+        this.connectionState.set('lost');
         throw err;
       });
 
     return this.connectPromise;
   }
 
+  /** Stops on purpose (logout, identity switch). Group memberships belonged to the old identity, so they are forgotten. */
   async disconnect(): Promise<void> {
     const connection = this.connection;
     this.connection = null;
-    await connection?.stop();
+    this.currentRoom = null;
+    this.joinedTournaments.clear();
+    this.stopping = true;
+    try {
+      await connection?.stop();
+    } finally {
+      this.stopping = false;
+      this.connectionState.set('idle');
+    }
+  }
+
+  /** After automatic reconnection gave up: connect again and rejoin this page's groups. */
+  async retry(): Promise<void> {
+    await this.connect();
+    await this.afterReconnect();
   }
 
   async joinRoomGroup(roomId: string): Promise<void> {
     await this.connect();
+    this.currentRoom = { id: roomId, role: 'player' };
     await this.connection!.invoke('JoinRoomGroup', roomId);
   }
 
   async leaveRoomGroup(roomId: string): Promise<void> {
+    this.forgetRoom(roomId);
     if (!this.connection) {
       return;
     }
@@ -114,10 +169,12 @@ export class RoomHubService {
   /** Anonymous-safe alternative to joinRoomGroup for a visitor watching without playing. */
   async joinAsSpectator(roomId: string): Promise<void> {
     await this.connect();
+    this.currentRoom = { id: roomId, role: 'spectator' };
     await this.connection!.invoke('JoinAsSpectator', roomId);
   }
 
   async leaveAsSpectator(roomId: string): Promise<void> {
+    this.forgetRoom(roomId);
     if (!this.connection) {
       return;
     }
@@ -154,13 +211,40 @@ export class RoomHubService {
 
   async joinTournamentGroup(tournamentId: string): Promise<void> {
     await this.connect();
+    this.joinedTournaments.add(tournamentId);
     await this.connection!.invoke('JoinTournamentGroup', tournamentId);
   }
 
   async leaveTournamentGroup(tournamentId: string): Promise<void> {
+    this.joinedTournaments.delete(tournamentId);
     if (!this.connection) {
       return;
     }
     await this.connection.invoke('LeaveTournamentGroup', tournamentId);
+  }
+
+  private forgetRoom(roomId: string): void {
+    if (this.currentRoom?.id === roomId) {
+      this.currentRoom = null;
+    }
+  }
+
+  /**
+   * A reconnected (or new) connection is in no groups. Rejoining the room as a player also makes the server
+   * send MatchResync, so an open match screen catches up by itself.
+   */
+  private async afterReconnect(): Promise<void> {
+    this.connectionState.set('connected');
+    const connection = this.connection;
+    if (connection) {
+      const room = this.currentRoom;
+      const joins = [...this.joinedTournaments].map((id) => connection.invoke('JoinTournamentGroup', id));
+      if (room) {
+        joins.push(connection.invoke(room.role === 'player' ? 'JoinRoomGroup' : 'JoinAsSpectator', room.id));
+      }
+      // A room that no longer accepts this client just stays left; the page's own reload handles it.
+      await Promise.allSettled(joins);
+    }
+    this.reconnected.next();
   }
 }

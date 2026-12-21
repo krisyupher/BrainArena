@@ -55,5 +55,6 @@ export interface CreateRoomRequest {
   isPrivate: boolean;
   gameMode: GameMode;
   kind: RoomKind;
-  difficulty: Difficulty;
+  /** Ignored: the server sets difficulty from the players' Elo when the match starts. */
+  difficulty?: Difficulty;
 }

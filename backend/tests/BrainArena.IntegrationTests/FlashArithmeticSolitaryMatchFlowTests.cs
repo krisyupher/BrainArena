@@ -150,8 +150,9 @@ public class FlashArithmeticSolitaryMatchFlowTests(IntegrationTestFactory factor
         Assert.All(rounds, q => Assert.Equal(QuestionCount, q.TotalQuestions));
         Assert.All(rounds, q => Assert.Equal(string.Empty, q.Text));
 
-        // Level is Easy's baseline in round 0, then follows the previous round's actual outcome.
-        Assert.Equal(1, rounds[0].Level);
+        // Round 0 starts at the level of the player's Elo (a new guest is 1200 -> Medium -> Level 3),
+        // whatever difficulty the request asked for; then it follows the previous round's outcome.
+        Assert.Equal(3, rounds[0].Level);
         var rises = 0;
         var drops = 0;
         for (var i = 1; i < rounds.Count; i++)

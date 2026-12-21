@@ -83,7 +83,7 @@
   border: 2px solid var(--color-success);
   border-radius: var(--radius);
   text-align: center;
-  box-shadow: 0 0 16px rgba(46, 230, 166, 0.2);
+  box-shadow: 0 0 16px rgba(var(--color-cta-rgb), 0.2);
 
   strong { color: var(--color-success); }
 }

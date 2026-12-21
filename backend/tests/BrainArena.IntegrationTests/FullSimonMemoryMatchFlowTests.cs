@@ -21,6 +21,9 @@ public class FullSimonMemoryMatchFlowTests(IntegrationTestFactory factory) : ICl
         Converters = { new JsonStringEnumConverter() }
     };
 
+    // Difficulty comes from the players' Elo (RatingDifficulty): unrated players average 1200 -> Medium.
+    private const int MediumPatternLength = 5;
+
     [Fact]
     public async Task ThreePlayers_RepeatTheSamePatternsAndFinishOneSharedMatch()
     {
@@ -39,7 +42,7 @@ public class FullSimonMemoryMatchFlowTests(IntegrationTestFactory factory) : ICl
             secondsPerQuestion = 10,
             isPrivate = false,
             gameMode = SimonMemoryGameMode.Key,
-            difficulty = "Easy"
+            difficulty = "Easy" // ignored: three new players (1200 Elo) play Medium
         });
         createResponse.EnsureSuccessStatusCode();
         var roomId = (await createResponse.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("room").GetProperty("id").GetGuid();
@@ -88,9 +91,9 @@ public class FullSimonMemoryMatchFlowTests(IntegrationTestFactory factory) : ICl
                     pattern = sequences.TryGetValue(question.MatchQuestionId, out var current) ? [.. current] : null;
                 }
 
-                if (!answered.Add(index) || pattern is null || pattern.Count != 3 || !answerWindows.ContainsKey(question.MatchQuestionId))
+                if (!answered.Add(index) || pattern is null || pattern.Count != MediumPatternLength || !answerWindows.ContainsKey(question.MatchQuestionId))
                 {
-                    if (answered.Contains(index) && (pattern is null || pattern.Count != 3 || !answerWindows.ContainsKey(question.MatchQuestionId)))
+                    if (answered.Contains(index) && (pattern is null || pattern.Count != MediumPatternLength || !answerWindows.ContainsKey(question.MatchQuestionId)))
                     {
                         answered.Remove(index);
                     }

@@ -16,4 +16,8 @@ public class RoomConnectionTracker
 
     public bool TryUntrack(string connectionId, out (Guid RoomId, Guid UserId) info) =>
         _connections.TryRemove(connectionId, out info);
+
+    /// <summary>Whether the user has at least one live connection on this room's pages.</summary>
+    public bool IsInRoom(Guid roomId, Guid userId) =>
+        _connections.Values.Any(c => c.RoomId == roomId && c.UserId == userId);
 }

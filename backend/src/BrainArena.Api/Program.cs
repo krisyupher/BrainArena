@@ -9,6 +9,7 @@ using BrainArena.Api.RateLimiting;
 using BrainArena.Application;
 using BrainArena.Application.Abstractions;
 using BrainArena.Application.Matches;
+using BrainArena.Application.Store;
 using BrainArena.Infrastructure;
 using BrainArena.Infrastructure.Auth;
 using BrainArena.Infrastructure.Data;
@@ -30,6 +31,9 @@ builder.Services.AddScoped<ITournamentNotifier, TournamentNotifier>();
 builder.Services.AddSingleton<RoomConnectionTracker>();
 builder.Services.AddSingleton<IMatchOrchestrator, MatchOrchestrator>();
 builder.Services.Configure<MatchTimingOptions>(builder.Configuration.GetSection(MatchTimingOptions.SectionName));
+// Read when first resolved, so a test host's configuration overrides apply.
+builder.Services.AddSingleton(sp =>
+    sp.GetRequiredService<IConfiguration>().GetSection(FreePlayOptions.SectionName).Get<FreePlayOptions>() ?? new FreePlayOptions());
 builder.Services.Configure<GuestCleanupOptions>(builder.Configuration.GetSection(GuestCleanupOptions.SectionName));
 builder.Services.AddHostedService<GuestCleanupService>();
 builder.Services.AddBrainArenaRateLimiting(builder.Configuration);
@@ -106,6 +110,8 @@ using (var scope = app.Services.CreateScope())
 await AdminSeeder.SeedAsync(app.Services);
 await QuestionSeeder.SeedAsync(app.Services);
 await ProductSeeder.SeedAsync(app.Services);
+// Matches live in memory: any room still "in progress" now was cut off by the restart.
+await AbandonedMatches.CloseAllAsync(app.Services);
 
 if (app.Environment.IsDevelopment())
 {

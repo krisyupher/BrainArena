@@ -18,10 +18,10 @@
 .results-page h1 {
   text-transform: uppercase;
   letter-spacing: 0.03em;
-  color: #ffffff;
+  color: var(--color-text);
   text-shadow:
     0 2px 0 rgba(0, 0, 0, 0.4),
-    0 0 24px rgba(124, 107, 255, 0.35);
+    0 0 24px rgba(var(--color-primary-rgb), 0.35);
 }
 
 .room-name {
@@ -50,12 +50,12 @@
 
     &.me {
       border-color: var(--color-primary);
-      box-shadow: 0 0 0 1px rgba(124, 107, 255, 0.25);
+      box-shadow: 0 0 0 1px rgba(var(--color-primary-rgb), 0.25);
     }
 
     &.rank-1 {
       border-color: var(--color-gold);
-      box-shadow: 0 0 20px rgba(255, 207, 77, 0.25);
+      box-shadow: 0 0 20px rgba(var(--color-gold-rgb), 0.25);
 
       .rank {
         color: var(--color-gold);
@@ -129,7 +129,7 @@
 
 .review-question {
   font-weight: 600;
-  color: #ffffff;
+  color: var(--color-text);
 }
 
 .review-options {
@@ -163,4 +163,12 @@
   text-align: center;
   margin-top: var(--spacing);
   font-weight: 600;
+}
+
+.interrupted-note {
+  padding: 10px 14px;
+  border: 1px solid var(--color-warning);
+  border-radius: var(--radius-sm);
+  color: var(--color-text);
+  background: var(--color-surface-elevated);
 }

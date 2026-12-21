@@ -12,6 +12,7 @@ public class ProductConfiguration : IEntityTypeConfiguration<Product>
         builder.HasKey(p => p.Key);
         builder.Property(p => p.Key).HasMaxLength(30);
         builder.Property(p => p.Name).IsRequired().HasMaxLength(60);
+        builder.Property(p => p.Kind).HasConversion<string>().HasMaxLength(20);
     }
 }
 

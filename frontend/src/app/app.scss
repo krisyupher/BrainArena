@@ -117,22 +117,6 @@
   }
 }
 
-.player-avatar {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 26px;
-  height: 26px;
-  border-radius: 50%;
-  background: linear-gradient(135deg, var(--color-primary) 0%, var(--color-primary-dark) 100%);
-  color: #fff;
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: 0.85rem;
-  text-transform: uppercase;
-  flex: none;
-}
-
 .display-name {
   font-size: 0.85rem;
   font-weight: 500;
@@ -224,3 +208,4 @@
 main {
   min-height: calc(100vh - 62px);
 }
+

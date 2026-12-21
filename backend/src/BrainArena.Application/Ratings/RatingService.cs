@@ -22,6 +22,9 @@ public interface IRatingService
 
     /// <summary>The player's rating in a mode, or the starting rating if they've never played it.</summary>
     Task<int> GetModeRatingAsync(Guid userId, string gameMode, CancellationToken ct = default);
+
+    /// <summary>Average rating of these players in a mode; anyone unrated counts as the starting rating.</summary>
+    Task<int> GetAverageModeRatingAsync(IReadOnlyCollection<Guid> userIds, string gameMode, CancellationToken ct = default);
 }
 
 public class RatingService(
@@ -145,6 +148,18 @@ public class RatingService(
     {
         var rows = await ratings.GetRatingsAsync([userId], gameMode, ct);
         return rows.FirstOrDefault()?.Rating ?? EloCalculator.StartingRating;
+    }
+
+    public async Task<int> GetAverageModeRatingAsync(IReadOnlyCollection<Guid> userIds, string gameMode, CancellationToken ct = default)
+    {
+        if (userIds.Count == 0)
+        {
+            return EloCalculator.StartingRating;
+        }
+
+        var rows = (await ratings.GetRatingsAsync(userIds, gameMode, ct)).ToDictionary(r => r.UserId, r => r.Rating);
+        var average = userIds.Average(id => rows.TryGetValue(id, out var rating) ? rating : EloCalculator.StartingRating);
+        return (int)Math.Round(average, MidpointRounding.AwayFromZero);
     }
 
     /// <summary>Average of the per-mode ratings a player has; the starting rating before any rated game.</summary>

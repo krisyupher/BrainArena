@@ -78,10 +78,11 @@ public class RoomService(
         // server-side regardless of what the client sent, so a crafted payload can't create a
         // many-player "solitary" room.
         var isSolitary = request.Kind == RoomKind.Solitary;
-        // Solo practice is free for everyone; hosting a shared server of a store game needs its purchase.
-        if (!isSolitary)
+        // Every game is free for a while each day; after that, creating rooms of it needs the purchase.
+        // A guest minted just now has used nothing yet.
+        if (guestAuth is null)
         {
-            await store.EnsureCanHostAsync(hostUserId!.Value, request.GameMode, ct);
+            await store.EnsureCanHostRoomAsync(hostUserId!.Value, request.GameMode, ct);
         }
 
         var maxPlayers = isSolitary ? 1 : request.MaxPlayers;

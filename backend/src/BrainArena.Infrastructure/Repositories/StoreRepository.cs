@@ -29,5 +29,14 @@ public class StoreRepository(BrainArenaDbContext db) : IStoreRepository
     public async Task AddPurchaseAsync(Purchase purchase, CancellationToken ct = default) =>
         await db.Purchases.AddAsync(purchase, ct);
 
+    public Task<List<HostedMatchTime>> GetHostedMatchTimesAsync(Guid userId, DateTimeOffset since, CancellationToken ct = default) =>
+        db.Matches
+            .Where(m => m.StartedAt != null
+                        && m.StartedAt >= since
+                        && m.Room!.HostUserId == userId
+                        && !db.TournamentRoundRooms.Any(t => t.RoomId == m.RoomId))
+            .Select(m => new HostedMatchTime(m.Room!.GameMode, m.StartedAt!.Value, m.EndedAt, m.Room.QuestionCount, m.Room.SecondsPerQuestion))
+            .ToListAsync(ct);
+
     public Task SaveChangesAsync(CancellationToken ct = default) => db.SaveChangesAsync(ct);
 }

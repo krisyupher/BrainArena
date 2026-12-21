@@ -1,4 +1,7 @@
-:root {
+@use 'themes';
+
+:root,
+[data-theme-preview='dark'] {
   /* Surfaces */
   --color-bg: #0a0d18;
   --color-bg-deep: #05060c;
@@ -22,6 +25,13 @@
   --color-error: #ff5c72;
   --color-success: #2ee6a6;
   --color-warning: #ffb84d;
+
+  /* The same accents as "r, g, b" so translucent glows (rgba(var(--color-primary-rgb), 0.3)) follow
+     the active theme. The light theme keeps these, so its glows are unchanged. */
+  --color-primary-rgb: 124, 107, 255;
+  --color-primary-dark-rgb: 91, 61, 240;
+  --color-cta-rgb: 46, 230, 166;
+  --color-gold-rgb: 255, 207, 77;
 
   /* Shape / motion */
   --radius: 14px;
@@ -57,16 +67,17 @@
    softer shadows in place of neon glows, deeper accent shades for contrast against white/light
    surfaces. --color-primary/--color-cta/--color-gold stay close to their dark-mode hues so brand
    identity survives the switch. */
-:root[data-theme='light'] {
+:root[data-theme='light'],
+[data-theme-preview='light'] {
   --color-bg: #eef0fa;
   --color-bg-deep: #e4e7f5;
   --color-surface: #ffffff;
   --color-surface-elevated: #f5f6fd;
   --color-border: rgba(60, 60, 120, 0.12);
-  --color-border-strong: rgba(91, 61, 240, 0.35);
+  --color-border-strong: rgba(var(--color-primary-dark-rgb), 0.35);
 
   --color-text: #1b2140;
-  --color-muted: #6b7094;
+  --color-muted: #575c80;
 
   --color-primary: #6d5cf0;
   --color-primary-dark: #4c37d6;
@@ -105,9 +116,9 @@ body {
   color: var(--color-text);
   background-color: var(--color-bg-deep);
   background-image:
-    radial-gradient(ellipse 900px 560px at 12% -8%, rgba(124, 107, 255, 0.28), transparent 60%),
-    radial-gradient(ellipse 700px 520px at 108% 6%, rgba(46, 230, 166, 0.12), transparent 55%),
-    radial-gradient(ellipse 1000px 650px at 50% 118%, rgba(91, 61, 240, 0.22), transparent 60%),
+    radial-gradient(ellipse 900px 560px at 12% -8%, rgba(var(--color-primary-rgb), 0.28), transparent 60%),
+    radial-gradient(ellipse 700px 520px at 108% 6%, rgba(var(--color-cta-rgb), 0.12), transparent 55%),
+    radial-gradient(ellipse 1000px 650px at 50% 118%, rgba(var(--color-primary-dark-rgb), 0.22), transparent 60%),
     repeating-linear-gradient(
       135deg,
       rgba(255, 255, 255, 0.025) 0px,
@@ -123,9 +134,9 @@ body {
 :root[data-theme='light'] body {
   background-color: var(--color-bg);
   background-image:
-    radial-gradient(ellipse 900px 560px at 12% -8%, rgba(124, 107, 255, 0.1), transparent 60%),
+    radial-gradient(ellipse 900px 560px at 12% -8%, rgba(var(--color-primary-rgb), 0.1), transparent 60%),
     radial-gradient(ellipse 700px 520px at 108% 6%, rgba(23, 183, 135, 0.08), transparent 55%),
-    radial-gradient(ellipse 1000px 650px at 50% 118%, rgba(91, 61, 240, 0.08), transparent 60%),
+    radial-gradient(ellipse 1000px 650px at 50% 118%, rgba(var(--color-primary-dark-rgb), 0.08), transparent 60%),
     repeating-linear-gradient(
       135deg,
       rgba(20, 20, 60, 0.02) 0px,
@@ -176,10 +187,14 @@ button {
     filter: brightness(0.96);
   }
 
+  // Clearly off, but still readable in every theme (fading the whole button lost the text contrast).
   &:disabled {
-    opacity: 0.5;
     cursor: not-allowed;
-    filter: grayscale(0.3);
+    color: var(--color-muted);
+    background: var(--color-surface-elevated);
+    border-color: var(--color-border);
+    box-shadow: none;
+    filter: none;
   }
 
   &.secondary {
@@ -213,7 +228,7 @@ select {
   &:focus {
     outline: none;
     border-color: var(--color-primary);
-    box-shadow: 0 0 0 3px rgba(124, 107, 255, 0.25);
+    box-shadow: 0 0 0 3px rgba(var(--color-primary-rgb), 0.25);
   }
 }
 
@@ -279,11 +294,11 @@ a {
   0%,
   100% {
     transform: scale(1);
-    text-shadow: 0 0 18px rgba(124, 107, 255, 0.45);
+    text-shadow: 0 0 18px rgba(var(--color-primary-rgb), 0.45);
   }
   50% {
     transform: scale(1.08);
-    text-shadow: 0 0 32px rgba(124, 107, 255, 0.75);
+    text-shadow: 0 0 32px rgba(var(--color-primary-rgb), 0.75);
   }
 }
 
@@ -292,7 +307,7 @@ a {
   0% {
     transform: scale(1);
     color: var(--color-success);
-    text-shadow: 0 0 12px rgba(46, 230, 166, 0.7);
+    text-shadow: 0 0 12px rgba(var(--color-cta-rgb), 0.7);
   }
   40% {
     transform: scale(1.35);
@@ -322,7 +337,7 @@ a {
   align-items: center;
   justify-content: center;
   padding: var(--spacing);
-  background: radial-gradient(ellipse 520px 420px at 50% 40%, rgba(124, 107, 255, 0.16), transparent 65%);
+  background: radial-gradient(ellipse 520px 420px at 50% 40%, rgba(var(--color-primary-rgb), 0.16), transparent 65%);
 }
 
 .auth-card {
@@ -415,5 +430,115 @@ a {
 }
 
 .field-error {
-  color: var(--color-danger, #ff6b6b);
+  color: var(--color-error);
+}
+
+/* Small inline loading indicator, e.g. inside a button while a request is in flight. */
+.spinner {
+  display: inline-block;
+  width: 0.9em;
+  height: 0.9em;
+  margin-right: 6px;
+  vertical-align: -0.1em;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Style picker in the header's settings menu (global: the header component is near its style budget). */
+.theme-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 6px 10px;
+}
+
+.theme-picker-label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-muted);
+}
+
+.theme-swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* Each swatch carries data-theme-preview, so it paints with that style's own colours. */
+.theme-swatch {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border-radius: 50%;
+  border: 2px solid var(--color-border);
+  background: linear-gradient(135deg, var(--color-bg-deep) 0 45%, var(--color-primary) 45% 72%, var(--color-cta) 72%);
+  box-shadow: none;
+
+  &.active {
+    border-color: var(--color-text);
+    outline: 2px solid var(--color-primary);
+    outline-offset: 1px;
+  }
+}
+
+.theme-more {
+  font-size: 0.8rem;
+  color: var(--color-primary);
+}
+
+/* Live-connection status under the header (global: the header component is near its style budget). */
+.connection-banner {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 8px 16px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--color-text);
+  background: var(--color-surface-elevated);
+  border-bottom: 1px solid var(--color-warning);
+
+  &.lost {
+    border-bottom-color: var(--color-error);
+  }
+
+  &.ok {
+    border-bottom-color: var(--color-success);
+  }
+
+  button {
+    padding: 4px 12px;
+    font-size: 0.8rem;
+  }
+}
+
+/* Header avatar (global for the same budget reason as the style picker). */
+.player-avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--color-primary) 0%, var(--color-primary-dark) 100%);
+  color: var(--color-primary-contrast);
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  flex: none;
 }

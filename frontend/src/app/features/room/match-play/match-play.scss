@@ -13,7 +13,7 @@
   h1 {
     text-transform: uppercase;
     letter-spacing: 0.06em;
-    color: #ffffff;
+    color: var(--color-text);
   }
 
   .countdown-number {
@@ -63,7 +63,7 @@
 .question-panel h2,
 .reveal-panel h2 {
   text-align: center;
-  color: #ffffff;
+  color: var(--color-text);
 }
 
 .explanation {

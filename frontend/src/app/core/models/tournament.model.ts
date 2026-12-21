@@ -13,7 +13,8 @@ export interface CreateTournamentRequest {
   roomSize: number;
   advancesPerRoom: number;
   minPlayersToStart: number;
-  difficulty: Difficulty;
+  /** Ignored: the server sets difficulty from the players' Elo when the match starts. */
+  difficulty?: Difficulty;
 }
 
 export interface TournamentSummary {

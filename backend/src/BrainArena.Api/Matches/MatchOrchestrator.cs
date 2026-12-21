@@ -26,7 +26,8 @@ public class MatchOrchestrator(
     IHubContext<RoomHub> hub,
     IGameModeRegistry gameModeRegistry,
     IOptions<MatchTimingOptions> timingOptions,
-    ILogger<MatchOrchestrator> logger) : IMatchOrchestrator
+    ILogger<MatchOrchestrator> logger,
+    RoomConnectionTracker connectionTracker) : IMatchOrchestrator
 {
     private readonly TimeSpan _countdownDuration = TimeSpan.FromSeconds(timingOptions.Value.CountdownSeconds);
     private readonly TimeSpan _revealDuration = TimeSpan.FromSeconds(timingOptions.Value.RevealSeconds);
@@ -120,6 +121,7 @@ public class MatchOrchestrator(
         }
 
         player.Score += result.Points;
+        state.CloseQuestionIfEveryoneAnswered();
 
         using var scope = scopeFactory.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<BrainArenaDbContext>();
@@ -216,6 +218,7 @@ public class MatchOrchestrator(
         {
             player.IsConnected = false;
             player.DisconnectedAt = DateTimeOffset.UtcNow;
+            state.CloseQuestionIfEveryoneAnswered();
         }
     }
 
@@ -231,6 +234,13 @@ public class MatchOrchestrator(
             var db = scope.ServiceProvider.GetRequiredService<BrainArenaDbContext>();
             var questionRepo = scope.ServiceProvider.GetRequiredService<IQuestionRepository>();
             var gameMode = gameModeRegistry.Resolve(room.GameMode);
+
+            // Difficulty follows the players' Elo in this game, decided now that the line-up is final
+            // (saved with the room below, so every later read — and the generated rounds — agree).
+            var ratingService = scope.ServiceProvider.GetRequiredService<IRatingService>();
+            var averageRating = await ratingService.GetAverageModeRatingAsync(
+                room.Players.Select(p => p.UserId).ToList(), room.GameMode, ct);
+            room.Difficulty = RatingDifficulty.FromRating(averageRating);
 
             IReadOnlyList<Question> questions;
             var initialAdaptiveState = 0;
@@ -297,7 +307,10 @@ public class MatchOrchestrator(
                 {
                     UserId = p.UserId,
                     DisplayName = p.User?.DisplayName ?? string.Empty,
-                    JoinOrder = joinOrder
+                    JoinOrder = joinOrder,
+                    // Someone who isn't on the room's pages yet counts as away until they join the
+                    // group (Join flips this), so they don't hold every question open for the rest.
+                    IsConnected = connectionTracker.IsInRoom(room.Id, p.UserId)
                 })
                 .ToDictionary(p => p.UserId);
 
@@ -378,10 +391,13 @@ public class MatchOrchestrator(
                         "AnswerWindowOpened", new AnswerWindowOpenedPayload(current.MatchQuestion.Id, endsAt));
                 }
 
+                // An answer may have landed in the instant between opening and this check.
+                state.CloseQuestionIfEveryoneAnswered();
                 var remaining = endsAt - DateTimeOffset.UtcNow;
                 if (remaining > TimeSpan.Zero)
                 {
-                    await Task.Delay(remaining);
+                    // Ends at the deadline, or as soon as every connected player has answered.
+                    await Task.WhenAny(Task.Delay(remaining), current.EveryoneAnswered.Task);
                 }
 
                 state.Phase = MatchPhase.Reveal;
@@ -402,6 +418,24 @@ public class MatchOrchestrator(
         {
             logger.LogError(ex, "Match loop for room {RoomId} failed", roomId);
             _matches.TryRemove(roomId, out _);
+            await AbandonAsync(roomId);
+        }
+    }
+
+    /// <summary>Closes a match that can't go on, and tells whoever is watching it instead of leaving them on a frozen screen.</summary>
+    private async Task AbandonAsync(Guid roomId)
+    {
+        try
+        {
+            using var scope = scopeFactory.CreateScope();
+            var db = scope.ServiceProvider.GetRequiredService<BrainArenaDbContext>();
+            await AbandonedMatches.CloseAsync(db, [roomId]);
+            await hub.Clients.Group(RoomHub.RoomGroupName(roomId)).SendAsync("MatchUnavailable");
+            await hub.Clients.Group("lobby").SendAsync("RoomListChanged");
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Closing the abandoned match of room {RoomId} failed", roomId);
         }
     }
 

@@ -50,6 +50,30 @@ internal class MatchRuntimeState
 
     public MatchQuestionRuntime CurrentQuestion => Questions[CurrentIndex];
 
+    /// <summary>
+    /// Closes the open question early once every connected player has answered (there is nothing
+    /// left to wait for). Players who disconnected or never opened the match don't hold it open;
+    /// at least one answer is required, so a round with nobody present still runs its full clock.
+    /// </summary>
+    public void CloseQuestionIfEveryoneAnswered()
+    {
+        if (Phase != MatchPhase.Question || CurrentIndex < 0)
+        {
+            return;
+        }
+
+        var current = CurrentQuestion;
+        if (current.Answers.IsEmpty)
+        {
+            return;
+        }
+
+        if (Players.Values.Where(p => p.IsConnected).All(p => current.Answers.ContainsKey(p.UserId)))
+        {
+            current.EveryoneAnswered.TrySetResult();
+        }
+    }
+
     public IReadOnlyList<ScoreboardEntry> BuildScoreboard() =>
         RankedPlayers()
             .Select(p => new ScoreboardEntry(p.UserId, p.DisplayName, p.Score, p.IsConnected))
@@ -82,6 +106,9 @@ internal class MatchQuestionRuntime
 
     /// <summary>userId -> the answer they submitted for this question.</summary>
     public ConcurrentDictionary<Guid, PlayerAnswerRuntime> Answers { get; } = new();
+
+    /// <summary>Completed once every connected player has answered, so the round can close early.</summary>
+    public TaskCompletionSource EveryoneAnswered { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 }
 
 internal record PlayerAnswerRuntime(SubmittedAnswer Answer, int PointsAwarded, bool IsCorrect, TimeSpan TimeTaken);

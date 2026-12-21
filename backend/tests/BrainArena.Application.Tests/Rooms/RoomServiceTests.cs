@@ -1,3 +1,4 @@
+using BrainArena.Application.Abstractions;
 using BrainArena.Application.Common;
 using BrainArena.Application.Matches;
 using BrainArena.Application.Rooms;
@@ -18,8 +19,9 @@ public class RoomServiceTests
         IsPrivate: isPrivate,
         Kind: kind);
 
-    private static (RoomService Service, FakeUserRepository Users, FakeRoomRepository Rooms, FakeRoomNotifier Notifier, FakeMatchOrchestrator MatchOrchestrator) BuildService()
+    private static (RoomService Service, FakeUserRepository Users, FakeRoomRepository Rooms, FakeRoomNotifier Notifier, FakeMatchOrchestrator MatchOrchestrator) BuildService(FakeStoreRepository? store = null)
     {
+        store ??= new FakeStoreRepository();
         var users = new FakeUserRepository();
         var rooms = new FakeRoomRepository();
         var notifier = new FakeRoomNotifier();
@@ -27,7 +29,7 @@ public class RoomServiceTests
         var gameModeRegistry = new GameModeRegistry([new MultipleChoiceGameMode(), new CalculationGameMode(), new FlashArithmeticGameMode(), new EquationGameMode()]);
         var service = new RoomService(
             rooms, users, notifier, matchOrchestrator, gameModeRegistry,
-            new FakePasswordHasher(), new FakeJwtTokenService(), new BrainArena.Application.Store.StoreService(new FakeStoreRepository(), new FakePaymentGateway(), TimeProvider.System));
+            new FakePasswordHasher(), new FakeJwtTokenService(), new BrainArena.Application.Store.StoreService(store, new FakePaymentGateway(), TimeProvider.System, new BrainArena.Application.Store.FreePlayOptions()));
         return (service, users, rooms, notifier, matchOrchestrator);
     }
 
@@ -268,25 +270,30 @@ public class RoomServiceTests
     }
 
     [Fact]
-    public async Task CreateRoomAsync_SharedServerOfAStoreGame_RequiresThePurchase()
+    public async Task CreateRoomAsync_AnyRoomOfAGameNotBought_IsAllowedWithinTheDailyFreeTime()
     {
         var (service, users, _, _, _) = BuildService();
         var host = users.Seed();
-        var request = Request() with { GameMode = FlashArithmeticGameMode.Key, MaxPlayers = 4 };
 
-        var exception = await Assert.ThrowsAsync<AppException>(() => service.CreateRoomAsync(host.Id, request));
+        var shared = await service.CreateRoomAsync(host.Id, Request() with { GameMode = FlashArithmeticGameMode.Key, MaxPlayers = 4 });
+        var solo = await service.CreateRoomAsync(host.Id, Request(kind: RoomKind.Solitary) with { GameMode = FlashArithmeticGameMode.Key });
 
-        Assert.Equal(403, exception.StatusCode);
+        Assert.Equal(host.Id, shared.Room.HostUserId);
+        Assert.Equal(host.Id, solo.Room.HostUserId);
     }
 
     [Fact]
-    public async Task CreateRoomAsync_SoloPracticeOfAStoreGame_IsFreeForEveryone()
+    public async Task CreateRoomAsync_OnceTodaysFreeTimeIsUsed_NeedsThePurchase()
     {
-        var (service, users, _, _, _) = BuildService();
+        var store = new FakeStoreRepository();
+        var (service, users, _, _, _) = BuildService(store);
         var host = users.Seed();
+        var now = DateTimeOffset.UtcNow;
+        store.AddHostedMatch(host.Id, new HostedMatchTime(FlashArithmeticGameMode.Key, now.AddMinutes(-21), now.AddMinutes(-1), 20, 60));
 
-        var result = await service.CreateRoomAsync(host.Id, Request(kind: RoomKind.Solitary) with { GameMode = FlashArithmeticGameMode.Key });
+        var exception = await Assert.ThrowsAsync<AppException>(() =>
+            service.CreateRoomAsync(host.Id, Request(kind: RoomKind.Solitary) with { GameMode = FlashArithmeticGameMode.Key }));
 
-        Assert.Equal(host.Id, result.Room.HostUserId);
+        Assert.Equal(403, exception.StatusCode);
     }
 }

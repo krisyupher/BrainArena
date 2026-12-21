@@ -6,6 +6,7 @@ using BrainArena.Application.Common;
 using BrainArena.Application.Matches;
 using BrainArena.Application.Reactions;
 using BrainArena.Application.Rooms;
+using BrainArena.Domain.Enums;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.SignalR;
 
@@ -64,9 +65,10 @@ public class RoomHub(
     {
         var userId = Context.User!.GetUserId();
 
+        RoomDetailDto room;
         try
         {
-            var room = await roomService.GetRoomDetailAsync(roomId);
+            room = await roomService.GetRoomDetailAsync(roomId);
             if (room.Players.All(p => p.UserId != userId))
             {
                 throw new HubException("You are not a member of this room.");
@@ -88,6 +90,10 @@ public class RoomHub(
                 await Clients.Caller.SendAsync("MatchResync", resync);
             }
         }
+        else if (room.Status == RoomStatus.InProgress)
+        {
+            await Clients.Caller.SendAsync("MatchUnavailable");
+        }
     }
 
     /// <summary>
@@ -102,9 +108,10 @@ public class RoomHub(
     {
         var userId = Context.User?.GetUserIdOrNull();
 
+        RoomDetailDto room;
         try
         {
-            await roomService.GetVisibleRoomDetailAsync(roomId, userId);
+            room = await roomService.GetVisibleRoomDetailAsync(roomId, userId);
         }
         catch (AppException ex)
         {
@@ -120,6 +127,11 @@ public class RoomHub(
             {
                 await Clients.Caller.SendAsync("MatchSpectatorSync", snapshot);
             }
+        }
+        else if (room.Status == RoomStatus.InProgress)
+        {
+            // Marked in progress but nothing is running it (cut off by a restart or a failure).
+            await Clients.Caller.SendAsync("MatchUnavailable");
         }
     }
 

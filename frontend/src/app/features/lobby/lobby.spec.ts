@@ -1,7 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { provideTransloco } from '@jsverse/transloco';
 import { Subject } from 'rxjs';
 import { Lobby } from './lobby';
@@ -40,10 +40,14 @@ describe('Lobby', () => {
 
   afterEach(() => httpMock.verify());
 
+  const flushCatalog = (products: object[] = []) =>
+    httpMock.expectOne('/api/store/products').flush({ products, paymentMode: 'Simulated', freeMinutesPerDay: 20 });
+
   it('should create and load the open room list', () => {
     expect(component).toBeTruthy();
     httpMock.expectOne('/api/rooms').flush([]);
     httpMock.expectOne('/api/tournaments').flush([]);
+    flushCatalog();
     expect(component.loading()).toBe(false);
   });
 
@@ -56,22 +60,42 @@ describe('Lobby', () => {
       room('live', 'InProgress'), room('open', 'Waiting'), room('solo', 'InProgress', 'Solitary')
     ]);
     httpMock.expectOne('/api/tournaments').flush([]);
+    flushCatalog();
 
     expect(component.liveRooms().map((r) => r.id)).toEqual(['live']);
     expect(component.waitingRooms().map((r) => r.id)).toEqual(['open']);
     expect(component.liveCount('multiple-choice')).toBe(1);
   });
 
-  it('keeps the featured game out of the carousel and presets the create form from a game card', () => {
+  it('lists every game in "My games": owned first, out of free time last and sent to the store', () => {
     httpMock.expectOne('/api/rooms').flush([]);
     httpMock.expectOne('/api/tournaments').flush([]);
+    const game = (key: string, owned: boolean, freeSecondsLeft: number | null) =>
+      ({ key, name: key, priceCop: 9900, owned, kind: 'Game', freeSecondsLeft });
+    flushCatalog([
+      game('multiple-choice', false, 0),
+      game('calculation', false, 600),
+      game('equations', true, null),
+      { key: 'theme-neon', name: 'Neón', priceCop: 11900, owned: false, kind: 'Theme', freeSecondsLeft: null }
+    ]);
 
-    expect(component.otherModes).not.toContain(component.featuredMode);
-    component.openCreate('simon-memory');
+    const games = component.myGames();
+    expect(games.length).toBe(6);
+    expect(games[0]).toEqual({ mode: 'equations', state: 'owned', minutesLeft: 0 });
+    expect(games[games.length - 1].mode).toBe('multiple-choice');
+    expect(component.access('calculation')).toEqual({ mode: 'calculation', state: 'free', minutesLeft: 10 });
+
+    const router = TestBed.inject(Router);
+    const navigate = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+    component.playGame(component.access('multiple-choice'));
+    expect(navigate).toHaveBeenCalledWith(['/tienda']);
+    expect(component.showCreateForm()).toBe(false);
+
+    component.playGame(component.access('calculation'));
     expect(component.showCreateForm()).toBe(true);
-    expect(component.createMode()).toBe('simon-memory');
+    expect(component.createMode()).toBe('calculation');
     // Not signed in in this test, so only solo practice is offered.
     expect(component.createKind()).toBe('solitary');
-    httpMock.match(() => true).forEach((req) => req.flush({ products: [], paymentMode: 'Simulated' }));
+    httpMock.match(() => true).forEach((req) => req.flush({ products: [], paymentMode: 'Simulated', freeMinutesPerDay: 20 }));
   });
 });

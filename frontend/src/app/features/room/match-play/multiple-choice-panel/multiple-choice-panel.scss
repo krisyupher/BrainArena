@@ -29,7 +29,7 @@ button.option {
   &.selected {
     border-color: var(--color-primary);
     background: linear-gradient(165deg, color-mix(in srgb, var(--color-primary) 20%, var(--color-surface)) 0%, var(--color-surface) 100%);
-    box-shadow: 0 0 0 1px rgba(124, 107, 255, 0.3), 0 0 16px rgba(124, 107, 255, 0.25);
+    box-shadow: 0 0 0 1px rgba(var(--color-primary-rgb), 0.3), 0 0 16px rgba(var(--color-primary-rgb), 0.25);
   }
 
   &:disabled {
@@ -48,7 +48,7 @@ div.option {
     border-color: var(--color-success);
     background: color-mix(in srgb, var(--color-success) 16%, var(--color-surface));
     font-weight: 600;
-    box-shadow: 0 0 16px rgba(46, 230, 166, 0.25);
+    box-shadow: 0 0 16px rgba(var(--color-cta-rgb), 0.25);
   }
 }
 

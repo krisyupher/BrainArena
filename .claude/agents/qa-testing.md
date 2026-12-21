@@ -12,7 +12,7 @@ You are the QA and test-automation specialist for BrainArena. Read `CLAUDE.md` f
 
 ## Gotchas
 - `HttpClient` JSON in tests needs `JsonStringEnumConverter` added explicitly.
-- Answer windows are real (10–60 s), so a full match takes about a minute; countdown and reveal are shortened to 1 s in tests.
+- Answer windows are real (10–60 s) but a question closes as soon as every connected player has answered, so a test that has everyone answer runs fast; one that leaves a connected player silent waits the full window. Countdown and reveal are shortened to 1 s in tests. Difficulty comes from Elo, so a request's `difficulty` is ignored (new players → Medium).
 - The base test factory relaxes rate limits because every TestServer request shares one client IP; `RateLimitingTests` opts back into small limits.
 - Don't leave matches running when a test ends — seed rows through the `DbContext` when you only need data.
 

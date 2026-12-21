@@ -5,10 +5,16 @@
     "createAccount": "Create account",
     "admin": "Admin",
     "settings": "Settings",
-    "themeLight": "Switch to light mode",
-    "themeDark": "Switch to dark mode",
     "store": "Store",
-    "ranking": "Ranking"
+    "ranking": "Ranking",
+    "style": "Style",
+    "moreStyles": "More styles in the store",
+    "connection": {
+      "reconnecting": "Reconnecting…",
+      "lost": "Lost the connection to the server.",
+      "retry": "Retry",
+      "restored": "Connection restored. The room is up to date."
+    }
   },
   "auth": {
     "login": {
@@ -55,8 +61,8 @@
     "eyebrow": "Multiplayer Lobby",
     "title": "Rooms",
     "createRoom": "Create room",
-    "noRooms": "No active rooms yet. Create the first one!",
-    "noTournaments": "No open tournaments yet. Create the first one!",
+    "noRooms": "No rooms are waiting for players right now.",
+    "noTournaments": "No open tournaments yet.",
     "practiceCta": "Play solo against the clock — no waiting, no opponents, just you and the questions.",
     "practiceNow": "Practice now",
     "join": "Join",
@@ -78,7 +84,8 @@
       "open": "{{count}} open rooms"
     },
     "rows": {
-      "games": "More games",
+      "myGames": "My games",
+      "myGamesHint": "Games you own are unlimited. The rest have {{minutes}} free minutes every day.",
       "live": "Live · Spectator mode",
       "liveHint": "Watch matches in progress without interrupting the players.",
       "open": "Open rooms",
@@ -107,7 +114,30 @@
       "Geography": "Geography",
       "Chemistry": "Chemistry",
       "IcfesGeneral": "ICFES-style General"
-    }
+    },
+    "access": {
+      "owned": "Owned",
+      "freeLeft": "{{minutes}} free min today",
+      "noTimeLeft": "No time left today · Buy",
+      "unlimited": "Unlimited: you own it"
+    },
+    "benefits": {
+      "multiple-choice": "Great for revising subjects and preparing for exams.",
+      "calculation": "Trains mental arithmetic and speed with numbers.",
+      "flash-arithmetic": "Improves focus and working memory.",
+      "simon-memory": "Exercises visual memory and attention.",
+      "equations": "Practise solving for a variable, the basis of algebra.",
+      "transcription": "Sharpens listening, spelling and punctuation."
+    },
+    "visitor": {
+      "title": "Play without signing up",
+      "canDo": "Without an account you can practise any game solo ({{minutes}} free minutes a day per game) and watch live matches.",
+      "needAccount": "With a free account you compete against other people, climb the ranking, chat, play tournaments and buy games and styles.",
+      "register": "Create a free account",
+      "login": "Log in"
+    },
+    "tournamentsNeedGame": "To create a tournament you need to have bought that game.",
+    "loginForTournaments": "Log in to create or join tournaments"
   },
   "createRoom": {
     "title": "Create room",
@@ -144,8 +174,16 @@
     "cancel": "Cancel",
     "shareCodeCreated": "Private room created. Share code:",
     "solitaryStartFailed": "Couldn't start your practice match — not enough questions for this topic yet. Try a different topic or mode.",
-    "lockedHint": "This game is sold in the store. Buy it to open shared servers, or practise alone for free.",
-    "goToStore": "Go to the store"
+    "goToStore": "Go to the store",
+    "difficultyByElo": "Difficulty adjusts itself to the players' Elo in this game when the match starts.",
+    "range": "Minimum {{min}}, maximum {{max}}.",
+    "minOnly": "Minimum {{min}}.",
+    "fixFields": "To create, fix: {{fields}}.",
+    "creating": "Creating…",
+    "startingPractice": "Creating match…",
+    "createFailed": "Could not create it. Check your connection and try again.",
+    "lockedTournament": "You need to buy this game to create tournaments of it.",
+    "lockedNoTime": "You have used today's free minutes for this game. Buy it to keep creating rooms, or join another player's room."
   },
   "room": {
     "eyebrow": "Waiting Room",
@@ -201,6 +239,11 @@
       "placeholder": "Type exactly what you hear, with punctuation and accents.",
       "hint": "Points for every word, punctuation mark and spelling. The recording plays only while the question is open.",
       "correctWas": "The exact transcript was"
+    },
+    "interrupted": {
+      "title": "The match was interrupted",
+      "body": "The server restarted or ran into a problem, and this match cannot continue. You can start another one from the lobby.",
+      "results": "This match was interrupted before it ended: the scores are those at that moment and there are no final positions."
     }
   },
   "admin": {
@@ -268,16 +311,28 @@
   },
   "store": {
     "eyebrow": "Store",
-    "title": "Game store",
-    "intro": "Anyone can practise every game alone for free. Buy a game to open shared servers for it, where other players join and compete.",
+    "title": "Store",
+    "intro": "Every game can be played free for {{minutes}} minutes a day. Buy it to play without limits and create as many rooms as you like. Styles change the look of the whole app.",
     "testMode": "Test mode: purchases are free and no payment is charged.",
-    "createAccountToBuy": "Create an account to buy games",
-    "purchased": "Purchase complete. You can now open servers for this game.",
+    "createAccountToBuy": "Create an account to buy games and styles",
+    "purchased": "Purchase complete. You can now play this game and create rooms without limits.",
     "loadFailed": "The store could not be loaded. Try again in a moment.",
     "owned": "Owned",
     "buy": "Buy",
-    "soloNote": "Solo practice is always free. Other players can join your servers without buying.",
+    "soloNote": "Free minutes are spent on matches in rooms you create. Joining another player's room never uses your time, even if you don't own the game.",
     "products": {
+      "multiple-choice": {
+        "name": "Multiple choice",
+        "description": "General knowledge, maths and more, with four options. Most right answers, fastest, wins."
+      },
+      "calculation": {
+        "name": "Calculation",
+        "description": "Arithmetic problems generated on the spot. Type the exact result before time runs out."
+      },
+      "simon-memory": {
+        "name": "Simon memory",
+        "description": "Memorise the colour sequence and repeat it. Every round is longer."
+      },
       "flash-arithmetic": {
         "name": "Quick addition",
         "description": "Numbers flash on screen one at a time. Type their sum as fast as you can."
@@ -295,7 +350,18 @@
       "aprobado": "Payment received. Your purchase is confirmed as soon as the payment network reports it.",
       "rechazado": "The payment was not completed. You have not been charged for this game.",
       "pendiente": "Your payment is pending. The game unlocks once it is approved."
-    }
+    },
+    "sections": {
+      "games": "Games",
+      "styles": "Styles"
+    },
+    "stylesIntro": "Change the colours of the whole app. Dark and Light are free for everyone; the others are a one-time purchase and stay yours.",
+    "free": "Free",
+    "apply": "Apply",
+    "inUse": "In use",
+    "stylePurchased": "Style bought and applied. You can switch it any time from the menu.",
+    "freeLeft": "{{minutes}} free min today",
+    "noTimeLeft": "No free minutes left today"
   },
   "ranking": {
     "eyebrow": "Elo",
@@ -319,5 +385,39 @@
     "empty": "Nobody has played a rated match in this game yet.",
     "ratingAfter": "Elo now: {{rating}}",
     "howItWorks": "Everyone starts at 1200. Early on your Elo moves fast and settles as you play more; above 2400 it is much harder to climb. The overall rating is the average of the games you have played. A \"?\" means few games so far. Solo practice is not rated."
+  },
+  "themes": {
+    "dark": {
+      "name": "Dark",
+      "description": "The classic look: a night-time arcade in violet and green."
+    },
+    "light": {
+      "name": "Light",
+      "description": "A bright backdrop with the same accents, easy on the eyes by day."
+    },
+    "ocean": {
+      "name": "Deep ocean",
+      "description": "Open-sea blues with aqua and coral highlights."
+    },
+    "forest": {
+      "name": "Emerald forest",
+      "description": "Deep greens, lime buttons and amber touches."
+    },
+    "sunset": {
+      "name": "Sunset",
+      "description": "A wine-dark sky, an orange sun, golden and pink light."
+    },
+    "neon": {
+      "name": "Neon synthwave",
+      "description": "Violet night with hot pink and electric cyan."
+    },
+    "royal": {
+      "name": "Royal gold",
+      "description": "Deep black and gold, with golden buttons."
+    },
+    "sakura": {
+      "name": "Sakura",
+      "description": "A light style in cherry-blossom pinks."
+    }
   }
 }

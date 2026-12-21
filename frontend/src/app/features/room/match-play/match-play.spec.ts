@@ -1,7 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
-import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { ActivatedRoute, convertToParamMap } from '@angular/router';
+import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { provideTransloco } from '@jsverse/transloco';
 import { Subject } from 'rxjs';
 import { MatchPlay } from './match-play';
@@ -56,6 +56,7 @@ describe('MatchPlay', () => {
     await TestBed.configureTestingModule({
       imports: [MatchPlay],
       providers: [
+        provideRouter([]),
         provideHttpClient(),
         provideHttpClientTesting(),
         provideTransloco({ config: { availableLangs: ['es', 'en'], defaultLang: 'es' } }),
@@ -75,6 +76,8 @@ describe('MatchPlay', () => {
             matchEnded: new Subject(),
             matchResync: new Subject(),
             matchSpectatorSync: new Subject(),
+            matchUnavailable: new Subject(),
+            reconnected: new Subject(),
             chatMessageReceived: new Subject(),
             chatMessageReported: new Subject(),
             reactionSent: new Subject(),
@@ -95,6 +98,32 @@ describe('MatchPlay', () => {
 
   it('should create', () => {
     expect(component).toBeTruthy();
+  });
+
+  it('shows an interrupted message instead of a frozen countdown when no match is running', () => {
+    const http = TestBed.inject(HttpTestingController);
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    http.match('/api/rooms/room-1').forEach((req) => req.flush({ id: 'room-1', status: 'InProgress', players: [] }));
+
+    (TestBed.inject(RoomHubService) as unknown as { matchUnavailable: Subject<void> }).matchUnavailable.next();
+    http.expectOne('/api/rooms/room-1').flush({ id: 'room-1', status: 'InProgress', players: [] });
+    fixture.detectChanges();
+
+    expect(component.interrupted()).toBe(true);
+    expect((fixture.nativeElement as HTMLElement).querySelector('.countdown-number')).toBeNull();
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it('goes to the results when the match ended while the connection was down', () => {
+    const http = TestBed.inject(HttpTestingController);
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    http.match('/api/rooms/room-1').forEach((req) => req.flush({ id: 'room-1', status: 'InProgress', players: [] }));
+
+    (TestBed.inject(RoomHubService) as unknown as { reconnected: Subject<void> }).reconnected.next();
+    http.expectOne('/api/rooms/room-1').flush({ id: 'room-1', status: 'Finished', players: [] });
+
+    expect(navigate).toHaveBeenCalledWith(['/rooms', 'room-1', 'results']);
+    expect(component.interrupted()).toBe(false);
   });
 
   it('ignores a flash-arithmetic answer until the server opens the answer window', () => {

@@ -14,8 +14,11 @@
   >
   <script>
     (function () {
+      // Keep in sync with THEMES in src/app/core/themes.ts. Ownership of premium styles is checked
+      // by ThemeService once the store catalog loads.
+      var themes = ['dark', 'light', 'ocean', 'forest', 'sunset', 'neon', 'royal', 'sakura'];
       var stored = localStorage.getItem('brainarena.theme');
-      var theme = stored === 'light' || stored === 'dark'
+      var theme = themes.indexOf(stored) >= 0
         ? stored
         : (window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
       document.documentElement.setAttribute('data-theme', theme);
