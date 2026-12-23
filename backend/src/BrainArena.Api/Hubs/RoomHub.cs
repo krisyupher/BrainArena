@@ -40,19 +40,18 @@ public class RoomHub(
         await Groups.RemoveFromGroupAsync(Context.ConnectionId, LobbyGroup);
         await Groups.RemoveFromGroupAsync(Context.ConnectionId, TournamentLobbyGroup);
 
-        if (tracker.TryUntrack(Context.ConnectionId, out var info))
-        {
-            if (matchOrchestrator.HasActiveMatch(info.RoomId))
-            {
-                matchOrchestrator.MarkDisconnected(info.RoomId, info.UserId);
-            }
-            else
-            {
-                await roomService.LeaveRoomAsync(info.UserId, info.RoomId);
-            }
-        }
-
+        await ReleasePlayerAsync(null);
         await base.OnDisconnectedAsync(exception);
+    }
+
+    private async Task ReleasePlayerAsync(Guid? expectedRoom)
+    {
+        if (!tracker.RemoveLast(Context.ConnectionId, expectedRoom, out var info)) return;
+
+        if (matchOrchestrator.HasActiveMatch(info.RoomId))
+            matchOrchestrator.MarkDisconnected(info.RoomId, info.UserId);
+        else
+            await roomService.LeaveRoomAsync(info.UserId, info.RoomId);
     }
 
     /// <summary>
@@ -135,13 +134,12 @@ public class RoomHub(
         }
     }
 
-    /// <summary>Explicit leave, called when a player navigates away from the waiting room (a no-op once a match has started).</summary>
+    /// <summary>Leave this connection’s room, preserving membership during an active match.</summary>
     [Authorize]
     public async Task LeaveRoomGroup(Guid roomId)
     {
         await Groups.RemoveFromGroupAsync(Context.ConnectionId, RoomGroupName(roomId));
-        tracker.TryUntrack(Context.ConnectionId, out _);
-        await roomService.LeaveRoomAsync(Context.User!.GetUserId(), roomId);
+        await ReleasePlayerAsync(roomId);
     }
 
     /// <summary>

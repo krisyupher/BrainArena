@@ -68,9 +68,21 @@ public class EarlyCloseMatchFlowTests(IntegrationTestFactory factory) : IClassFi
         await JoinRoomAsync(client, guest.Token, roomId); // fills 2/2 -> auto-start
         await guestConn.InvokeAsync("JoinRoomGroup", roomId);
 
+        // A second tab of the same account closes while the original is still playing.
+        await using var duplicate = BuildHubConnection(guest.Token);
+        await duplicate.StartAsync();
+        await duplicate.InvokeAsync("JoinRoomGroup", roomId);
+        await duplicate.StopAsync();
+
         // Question 1: both answer, so it must close long before its 30 s window.
         var first = await WaitForQuestionAsync(started, gate, 0);
         await hostConn.InvokeAsync("SubmitAnswer", roomId, first.MatchQuestionId, 0, null, null);
+        var snapshot = new TaskCompletionSource<MatchResyncPayload>(TaskCreationOptions.RunContinuationsAsynchronously);
+        hostConn.On<MatchResyncPayload>("MatchResync", m => snapshot.TrySetResult(m));
+        await hostConn.InvokeAsync("JoinRoomGroup", roomId);
+        var sync = await snapshot.Task.WaitAsync(TimeSpan.FromSeconds(3));
+        Assert.Equal("Question", sync.Phase);
+        Assert.True(sync.Scoreboard.Single(p => p.UserId == guest.UserId).IsConnected);
         await guestConn.InvokeAsync("SubmitAnswer", roomId, first.MatchQuestionId, 1, null, null);
         await WaitUntilAsync(() => { lock (gate) return revealed.ContainsKey(0); }, TimeSpan.FromSeconds(10));
 

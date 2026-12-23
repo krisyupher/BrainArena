@@ -186,6 +186,8 @@ public class MatchOrchestrator(
         {
             lock (state.Gate)
             {
+                // A replacement connection may have joined since the old one was removed.
+                if (connectionTracker.IsInRoom(roomId, userId)) return;
                 player.IsConnected = false;
                 player.DisconnectedAt = clock.GetUtcNow();
                 state.CloseQuestionIfEveryoneAnswered();
