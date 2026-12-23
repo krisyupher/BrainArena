@@ -46,6 +46,7 @@ export class MatchPlay implements OnInit, OnDestroy {
   readonly secondsLeft = signal(0);
   readonly errorMessage = signal<string | null>(null);
   /** Unknown until the room detail lookup resolves — the answer UI stays hidden until then. */
+  readonly privateRoom = signal(false);
   readonly isParticipant = signal<boolean | null>(null);
   /** The latest server-paced presentation item (a flash number or Simon colour). */
   readonly flashNumber = signal<FlashNumberEvent | null>(null);
@@ -103,6 +104,7 @@ export class MatchPlay implements OnInit, OnDestroy {
         }
         const userId = this.myUserId;
         const participant = !!userId && room.players.some((p) => p.userId === userId);
+        this.privateRoom.set(room.isPrivate);
         this.isParticipant.set(participant);
         // Seeds the competitors panel before any live match event arrives (e.g. during the very
         // first question, before a reveal/resync has ever populated real ScoreboardEntry data).

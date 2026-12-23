@@ -163,14 +163,17 @@ public class MatchOrchestrator(
         }
     }
 
-    public Guid? OpenQuestionId(Guid matchQuestionId)
+    public Guid? OpenQuestionId(Guid matchQuestionId, Guid? userId)
     {
         foreach (var state in _matches.Values)
         {
             lock (state.Gate)
             {
                 if (state.Phase == MatchPhase.Question && state.CurrentIndex >= 0
-                    && state.CurrentQuestion.MatchQuestion.Id == matchQuestionId)
+                    && state.CurrentQuestion.MatchQuestion.Id == matchQuestionId
+                    && clock.GetUtcNow() < state.PhaseEndsAtUtc
+                    && !state.CurrentQuestion.EveryoneAnswered.Task.IsCompleted
+                    && (!state.IsPrivate || (userId.HasValue && state.Players.ContainsKey(userId.Value))))
                 {
                     return state.CurrentQuestion.MatchQuestion.QuestionId;
                 }
@@ -291,6 +294,7 @@ public class MatchOrchestrator(
             {
                 MatchId = matchId,
                 RoomId = room.Id,
+                IsPrivate = room.IsPrivate,
                 GameMode = gameMode,
                 SecondsPerQuestion = room.SecondsPerQuestion,
                 Topic = room.Topic,

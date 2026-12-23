@@ -1,3 +1,4 @@
+using BrainArena.Api.Extensions;
 using BrainArena.Application.Abstractions;
 using BrainArena.Application.Common;
 using BrainArena.Application.Questions;
@@ -19,7 +20,7 @@ public class MatchAudioController(IMatchOrchestrator orchestrator, IQuestionServ
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public async Task<IActionResult> GetAudio(Guid matchQuestionId, CancellationToken ct)
     {
-        var questionId = orchestrator.OpenQuestionId(matchQuestionId);
+        var questionId = orchestrator.OpenQuestionId(matchQuestionId, User.GetUserIdOrNull());
         if (questionId is null)
         {
             return NotFound();

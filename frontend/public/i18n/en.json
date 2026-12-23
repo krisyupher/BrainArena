@@ -60,7 +60,7 @@
   "lobby": {
     "privateCode": "Private room code",
     "joinPrivate": "Join with code",
-    "joining": "Joining�",
+    "joining": "Joining…",
     "invalidCode": "Check the six-character code shared by the host.",
     "closedRoom": "The room is full or the match has already started.",
     "joinFailed": "Could not join. Wait a moment and try again.",
@@ -242,6 +242,7 @@
       "hint": "Solve for x in terms of a, b and c. Use * or · to multiply and / to divide."
     },
     "transcription": {
+      "audioFailed": "Could not load the recording.",
       "placeholder": "Type exactly what you hear, with punctuation and accents.",
       "hint": "Points for every word, punctuation mark and spelling. The recording plays only while the question is open.",
       "correctWas": "The exact transcript was"

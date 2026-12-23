@@ -153,7 +153,7 @@ public class RoomHub(
         }
     }
 
-    /// <summary>Leave this connection’s room, preserving membership during an active match.</summary>
+    /// <summary>Leave this connectionâ€™s room, preserving membership during an active match.</summary>
     [Authorize]
     public Task LeaveRoomGroup(Guid roomId) => LeaveCurrentAsync(roomId);
 

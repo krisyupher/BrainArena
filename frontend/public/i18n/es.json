@@ -58,12 +58,12 @@
     }
   },
   "lobby": {
-    "privateCode": "C�digo de sala privada",
-    "joinPrivate": "Unirse con c�digo",
-    "joining": "Entrando�",
-    "invalidCode": "Revisa el c�digo de seis caracteres que te comparti� el anfitri�n.",
-    "closedRoom": "La sala est� llena o la partida ya comenz�.",
-    "joinFailed": "No pudimos entrar. Espera un momento e int�ntalo de nuevo.",
+    "privateCode": "Código de sala privada",
+    "joinPrivate": "Unirse con código",
+    "joining": "Entrando…",
+    "invalidCode": "Revisa el código de seis caracteres que te compartió el anfitrión.",
+    "closedRoom": "La sala está llena o la partida ya comenzó.",
+    "joinFailed": "No pudimos entrar. Espera un momento e inténtalo de nuevo.",
     "eyebrow": "Lobby multijugador",
     "title": "Salas",
     "createRoom": "Crear sala",
@@ -242,6 +242,7 @@
       "hint": "Despeja x en términos de a, b y c. Usa * o · para multiplicar y / para dividir."
     },
     "transcription": {
+      "audioFailed": "No se pudo cargar la grabación.",
       "placeholder": "Escribe exactamente lo que oyes, con puntuación y tildes.",
       "hint": "Puntos por cada palabra, signo de puntuación y ortografía. La grabación solo suena mientras la pregunta está abierta.",
       "correctWas": "La transcripción exacta era"

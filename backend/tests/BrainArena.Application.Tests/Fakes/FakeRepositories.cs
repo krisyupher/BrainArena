@@ -175,7 +175,7 @@ public class FakeMatchOrchestrator : IMatchOrchestrator
     public int AutoStartAttempts { get; private set; }
     public Guid? LastAutoStartRoomId { get; private set; }
 
-    public Guid? OpenQuestionId(Guid matchQuestionId) => null;
+    public Guid? OpenQuestionId(Guid matchQuestionId, Guid? userId) => null;
 
     public bool HasActiveMatch(Guid roomId) => false;
 

@@ -22,7 +22,7 @@ public class RoundBoundaryTests
     {
         state = new MatchRuntimeState
         {
-            MatchId = Guid.NewGuid(), RoomId = Guid.NewGuid(), GameMode = new CalculationGameMode(),
+            MatchId = Guid.NewGuid(), RoomId = Guid.NewGuid(), IsPrivate = false, GameMode = new CalculationGameMode(),
             SecondsPerQuestion = 20, TargetQuestionCount = 1, Topic = RoomTopic.Math, Difficulty = Difficulty.Medium,
             Players = new() { [user] = new PlayerRuntime { UserId = user, DisplayName = "Ana", JoinOrder = 0 } },
             Questions = [new MatchQuestionRuntime

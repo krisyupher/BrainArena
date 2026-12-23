@@ -21,6 +21,7 @@ internal class MatchRuntimeState
 {
     public required Guid MatchId { get; init; }
     public required Guid RoomId { get; init; }
+    public required bool IsPrivate { get; init; }
     public required IGameMode GameMode { get; init; }
     public required int SecondsPerQuestion { get; init; }
     public required List<MatchQuestionRuntime> Questions { get; init; }

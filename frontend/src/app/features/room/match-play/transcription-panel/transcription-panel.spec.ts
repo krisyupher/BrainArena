@@ -1,3 +1,5 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideTransloco } from '@jsverse/transloco';
 import { TranscriptionPanel } from './transcription-panel';
@@ -22,7 +24,7 @@ describe('TranscriptionPanel', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [TranscriptionPanel],
-      providers: [provideTransloco({ config: { availableLangs: ['es', 'en'], defaultLang: 'es' } })]
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideTransloco({ config: { availableLangs: ['es', 'en'], defaultLang: 'es' } })]
     }).compileComponents();
 
     fixture = TestBed.createComponent(TranscriptionPanel);
@@ -53,6 +55,27 @@ describe('TranscriptionPanel', () => {
 
     expect(submit.defaultPrevented).toBe(true);
     expect(emitted).toBe('Hola, ¿cómo estás?');
+  });
+
+  it('uses the authenticated client for private audio and revokes the object URL', () => {
+    const revoke = vi.fn();
+    const create = vi.fn(() => 'blob:test');
+    const oldCreate = URL.createObjectURL;
+    const oldRevoke = URL.revokeObjectURL;
+    try {
+      URL.createObjectURL = create;
+      URL.revokeObjectURL = revoke;
+      fixture.componentRef.setInput('privateRoom', true);
+      fixture.detectChanges();
+      TestBed.inject(HttpTestingController).expectOne(component.audioUrl()).flush(new Blob(['audio']));
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelector('audio').getAttribute('src')).toBe('blob:test');
+      fixture.destroy();
+      expect(revoke).toHaveBeenCalledWith('blob:test');
+    } finally {
+      URL.createObjectURL = oldCreate;
+      URL.revokeObjectURL = oldRevoke;
+    }
   });
 
   it('does not emit a blank transcription', () => {
