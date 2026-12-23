@@ -16,6 +16,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="BrainArena.IntegrationTests" />
     <ProjectReference Include="..\BrainArena.Domain\BrainArena.Domain.csproj" />
     <ProjectReference Include="..\BrainArena.Application\BrainArena.Application.csproj" />
     <ProjectReference Include="..\BrainArena.Infrastructure\BrainArena.Infrastructure.csproj" />

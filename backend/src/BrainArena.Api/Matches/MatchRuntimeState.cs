@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using BrainArena.Application.Common;
 using BrainArena.Application.Matches;
 using BrainArena.Domain.Entities;
 using BrainArena.Domain.Enums;
@@ -43,6 +44,83 @@ internal class MatchRuntimeState
 
     /// <summary>Opaque to the orchestrator — only the mode itself assigns meaning (Level, for FlashArithmeticGameMode).</summary>
     public int AdaptiveState { get; set; }
+
+    // Per match, never held across database I/O, SignalR sends or delays.
+    public object Gate { get; } = new();
+
+    public void OpenPhase(int index, MatchPhase phase, DateTimeOffset deadline)
+    {
+        lock (Gate)
+        {
+            CurrentIndex = index;
+            PhaseEndsAtUtc = deadline;
+            Phase = phase;
+        }
+    }
+
+    public IReadOnlyList<ScoreboardEntry> Reveal(DateTimeOffset deadline)
+    {
+        lock (Gate)
+        {
+            Phase = MatchPhase.Reveal;
+            PhaseEndsAtUtc = deadline;
+            return BuildScoreboard();
+        }
+    }
+
+    public (ScoreResult Result, DateTimeOffset AcceptedAt) AcceptAnswer(
+        Guid userId, Guid matchQuestionId, SubmittedAnswer answer, TimeProvider clock)
+    {
+        lock (Gate)
+        {
+            if (Phase == MatchPhase.Flash)
+            {
+                throw new AppException("Wait until the presentation has finished.", 409);
+            }
+
+            if (Phase != MatchPhase.Question)
+            {
+                throw new AppException("This question is closed.", 409);
+            }
+
+            var current = CurrentQuestion;
+            if (current.MatchQuestion.Id != matchQuestionId)
+            {
+                throw new AppException("That's not the current question.", 409);
+            }
+
+            if (!Players.TryGetValue(userId, out var player))
+            {
+                throw new AppException("You're not part of this match.", 403);
+            }
+
+            var now = clock.GetUtcNow();
+            var timeRemaining = PhaseEndsAtUtc - now;
+            if (timeRemaining <= TimeSpan.Zero || current.EveryoneAnswered.Task.IsCompleted)
+            {
+                throw new AppException("This question is closed.", 409);
+            }
+
+            var timeLimit = TimeSpan.FromSeconds(SecondsPerQuestion);
+            // EvaluateAnswer validates the shape (e.g. an option index in range) itself — that check
+            // belongs to whichever mode defines the shape, not to the orchestrator.
+            var result = GameMode.EvaluateAnswer(current.MatchQuestion, answer, timeRemaining, timeLimit);
+            var timeTaken = timeLimit - timeRemaining;
+            if (timeTaken < TimeSpan.Zero)
+            {
+                timeTaken = TimeSpan.Zero;
+            }
+
+            if (!current.Answers.TryAdd(userId, new PlayerAnswerRuntime(answer, result.Points, result.IsCorrect, timeTaken)))
+            {
+                throw new AppException("You already answered this question.", 409);
+            }
+
+            player.Score += result.Points;
+            CloseQuestionIfEveryoneAnswered();
+            return (result, now);
+        }
+    }
 
     public MatchPhase Phase { get; set; } = MatchPhase.Countdown;
     public int CurrentIndex { get; set; } = -1;
