@@ -117,7 +117,8 @@ public class MatchOrchestrator(
                     state.GameMode.ToClientPayload(state.CurrentQuestion.MatchQuestion, state.CurrentIndex, state.TargetQuestionCount, state.PhaseEndsAtUtc),
                     null,
                     player.Score,
-                    scoreboard),
+                    scoreboard,
+                    state.CurrentQuestion.Answers.ContainsKey(userId)),
                 MatchPhase.Reveal => new MatchResyncPayload(
                     state.MatchId,
                     "Reveal",

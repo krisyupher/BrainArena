@@ -72,7 +72,8 @@ public record MatchResyncPayload(
     QuestionClientPayload? CurrentQuestion,
     QuestionRevealPayload? CurrentReveal,
     int YourScore,
-    IReadOnlyList<ScoreboardEntry> Scoreboard);
+    IReadOnlyList<ScoreboardEntry> Scoreboard,
+    bool HasAnsweredCurrentQuestion = false);
 
 /// <summary>
 /// Sync payload for a spectator joining mid-match — a deliberate sibling of

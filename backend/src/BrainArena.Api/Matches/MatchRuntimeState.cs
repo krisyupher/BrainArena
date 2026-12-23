@@ -62,6 +62,20 @@ internal class MatchRuntimeState
     {
         lock (Gate)
         {
+            if (Phase != MatchPhase.Question)
+                throw new InvalidOperationException("Only an open question can be revealed.");
+
+            // Publish points and tie-breaks together. Neither rank nor score may hint at a live answer.
+            foreach (var (id, answer) in CurrentQuestion.Answers)
+            {
+                var player = Players[id];
+                player.Score += answer.PointsAwarded;
+                if (answer.IsCorrect)
+                {
+                    player.CorrectAnswers++;
+                    player.CorrectAnswerTime += answer.TimeTaken;
+                }
+            }
             Phase = MatchPhase.Reveal;
             PhaseEndsAtUtc = deadline;
             return BuildScoreboard();
@@ -89,7 +103,7 @@ internal class MatchRuntimeState
                 throw new AppException("That's not the current question.", 409);
             }
 
-            if (!Players.TryGetValue(userId, out var player))
+            if (!Players.ContainsKey(userId))
             {
                 throw new AppException("You're not part of this match.", 403);
             }
@@ -116,7 +130,6 @@ internal class MatchRuntimeState
                 throw new AppException("You already answered this question.", 409);
             }
 
-            player.Score += result.Points;
             CloseQuestionIfEveryoneAnswered();
             return (result, now);
         }
@@ -160,20 +173,7 @@ internal class MatchRuntimeState
     public IReadOnlyList<PlayerRuntime> RankedPlayers()
     {
         var candidates = Players.Values.Select(p =>
-        {
-            var correct = Questions
-                .Select(q => q.Answers.TryGetValue(p.UserId, out var answer) ? answer : null)
-                .Where(answer => answer is { IsCorrect: true })
-                .ToList();
-
-            return new RankingCandidate(
-                p.UserId,
-                p.Score,
-                correct.Count,
-                correct.Aggregate(TimeSpan.Zero, (total, answer) => total + answer!.TimeTaken),
-                p.JoinOrder);
-        });
-
+            new RankingCandidate(p.UserId, p.Score, p.CorrectAnswers, p.CorrectAnswerTime, p.JoinOrder));
         return MatchRanking.Order(candidates).Select(c => Players[c.UserId]).ToList();
     }
 }
@@ -198,6 +198,8 @@ internal class PlayerRuntime
     /// <summary>Position in the room's join order — the final tie-breaker (see MatchRanking).</summary>
     public required int JoinOrder { get; init; }
     public int Score { get; set; }
+    public int CorrectAnswers { get; set; }
+    public TimeSpan CorrectAnswerTime { get; set; }
     public bool IsConnected { get; set; } = true;
     public DateTimeOffset? DisconnectedAt { get; set; }
 }

@@ -96,6 +96,16 @@ describe('MatchPlay', () => {
     component.isParticipant.set(true);
   });
 
+  it('restores the submission lock only for the question confirmed by the server', () => {
+    const service = TestBed.inject(RoomHubService);
+    const sync = { matchId: 'm', phase: 'Question' as const, currentReveal: null, scoreboard: [], yourScore: 0 };
+    service.matchResync.next({ ...sync, currentQuestion: flashQuestion(0, 3), hasAnsweredCurrentQuestion: true });
+    expect(component.answerLocked()).toBe(true);
+    service.matchResync.next({ ...sync, currentQuestion: flashQuestion(1, 3), hasAnsweredCurrentQuestion: false });
+    service.answerAccepted.next('q-0');
+    expect(component.answerLocked()).toBe(false);
+  });
+
   it('should create', () => {
     expect(component).toBeTruthy();
   });

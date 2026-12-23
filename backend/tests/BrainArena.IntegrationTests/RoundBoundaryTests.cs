@@ -37,6 +37,20 @@ public class RoundBoundaryTests
         state.OpenPhase(0, MatchPhase.Question, deadline);
     }
 
+    [Fact]
+    public void CurrentRoundCannotChangePublicScoreOrTieBreaksUntilReveal()
+    {
+        var second = Guid.NewGuid();
+        state.Players[second] = new PlayerRuntime { UserId = second, DisplayName = "Luis", JoinOrder = 1 };
+        state.AcceptAnswer(second, question, new(null, 4), new Clock(deadline.AddSeconds(-10)));
+        var board = state.BuildScoreboard();
+        Assert.Equal(user, board[0].UserId);
+        Assert.All(board, row => Assert.Equal(0, row.Score));
+        var revealed = state.Reveal(deadline.AddSeconds(5));
+        Assert.Equal(second, revealed[0].UserId);
+        Assert.Equal(125, revealed[0].Score);
+    }
+
     [Theory]
     [InlineData(0)]
     [InlineData(1)]

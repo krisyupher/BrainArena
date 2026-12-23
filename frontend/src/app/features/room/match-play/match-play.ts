@@ -160,7 +160,9 @@ export class MatchPlay implements OnInit, OnDestroy {
       })
     );
 
-    this.subscriptions.add(this.roomHub.answerAccepted.subscribe(() => this.answerLocked.set(true)));
+    this.subscriptions.add(this.roomHub.answerAccepted.subscribe((id) => {
+      if (id === this.currentQuestion()?.matchQuestionId) this.answerLocked.set(true);
+    }));
 
     this.subscriptions.add(
       this.roomHub.questionRevealed.subscribe((event) => {
@@ -285,6 +287,13 @@ export class MatchPlay implements OnInit, OnDestroy {
     this.flashNumber.set(null);
     if ((sync.phase === 'Question' || sync.phase === 'Flash') && sync.currentQuestion) {
       this.phase.set('question');
+      if (this.currentQuestion()?.matchQuestionId !== sync.currentQuestion.matchQuestionId) {
+        this.selectedOption.set(null);
+        this.mySubmittedAnswer.set(null);
+      }
+      this.answerLocked.set('hasAnsweredCurrentQuestion' in sync && sync.hasAnsweredCurrentQuestion);
+      this.errorMessage.set(null);
+      this.reveal.set(null);
       this.currentQuestion.set(sync.currentQuestion);
       // Mid-flash, the remaining numbers (and AnswerWindowOpened) still arrive live.
       this.answerWindowOpen.set(sync.phase === 'Question');

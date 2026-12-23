@@ -82,6 +82,25 @@ public class FullCalculationMatchFlowTests(IntegrationTestFactory factory) : ICl
                 // Host answers correctly, second player deliberately wrong — mirrors
                 // FullMatchFlowTests' "one correct enough, one not" pattern.
                 await hostConn.InvokeAsync("SubmitAnswer", roomId, q.MatchQuestionId, null, correctAnswer, null);
+                if (q.Index == 0)
+                {
+                    var player = new TaskCompletionSource<MatchResyncPayload>(TaskCreationOptions.RunContinuationsAsynchronously);
+                    using var subscription = hostConn.On<MatchResyncPayload>("MatchResync", m => player.TrySetResult(m));
+                    await hostConn.InvokeAsync("JoinRoomGroup", roomId);
+                    var sync = await player.Task.WaitAsync(TimeSpan.FromSeconds(3));
+                    Assert.True(sync.HasAnsweredCurrentQuestion);
+                    Assert.Equal(0, sync.YourScore);
+                    Assert.All(sync.Scoreboard, row => Assert.Equal(0, row.Score));
+
+                    await using var spectator = BuildHubConnection(string.Empty);
+                    var snapshot = new TaskCompletionSource<MatchSpectatorSyncPayload>(TaskCreationOptions.RunContinuationsAsynchronously);
+                    spectator.On<MatchSpectatorSyncPayload>("MatchSpectatorSync", m => snapshot.TrySetResult(m));
+                    await spectator.StartAsync();
+                    await spectator.InvokeAsync("JoinAsSpectator", roomId);
+                    var view = await snapshot.Task.WaitAsync(TimeSpan.FromSeconds(3));
+                    Assert.Equal("Question", view.Phase);
+                    Assert.All(view.Scoreboard, row => Assert.Equal(0, row.Score));
+                }
                 await secondConn.InvokeAsync("SubmitAnswer", roomId, q.MatchQuestionId, null, correctAnswer + 1, null);
             }
 
