@@ -76,6 +76,7 @@ export class CreateGameForm implements OnInit {
 
   /** The store's game products (key -> product); a mode missing here isn't sold and is never locked. The server enforces this too. */
   readonly games = signal<Map<string, StoreProduct>>(new Map());
+  readonly checkoutDisabled = signal(false);
 
   /**
    * Why this combination can't be created, as an i18n key under createRoom, or null. Rooms of a game not bought
@@ -128,6 +129,7 @@ export class CreateGameForm implements OnInit {
 
     this.storeService.getCatalog().subscribe({
       next: (catalog) => {
+        this.checkoutDisabled.set(catalog.paymentMode === 'Disabled');
         this.games.set(new Map(catalog.products.filter((p) => p.kind === 'Game').map((p) => [p.key, p])));
       },
       error: () => undefined

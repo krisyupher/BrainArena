@@ -322,6 +322,7 @@
     "title": "Store",
     "intro": "Every game can be played free for {{minutes}} minutes a day. Buy it to play without limits and create as many rooms as you like. Styles change the look of the whole app.",
     "testMode": "Test mode: purchases are free and no payment is charged.",
+    "checkoutDisabled": "Purchases are unavailable. You keep your games and styles and get {{minutes}} free minutes a day for each game you don't own.",
     "createAccountToBuy": "Create an account to buy games and styles",
     "purchased": "Purchase complete. You can now play this game and create rooms without limits.",
     "loadFailed": "The store could not be loaded. Try again in a moment.",

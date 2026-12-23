@@ -59,6 +59,9 @@ export class Lobby implements OnInit, OnDestroy {
   /** Ownership and today's free time per game; null until loaded (then nothing is shown as locked). */
   readonly catalog = signal<StoreCatalog | null>(null);
   readonly freeMinutesPerDay = computed(() => this.catalog()?.freeMinutesPerDay ?? 20);
+  readonly noTimeLabel = computed(() =>
+    this.catalog()?.paymentMode === 'Disabled' ? 'store.noTimeLeft' : 'lobby.access.noTimeLeft'
+  );
 
   /** Every game: owned ones first, then those with free time left today, then the ones out of time (greyed). */
   readonly myGames = computed<GameAccess[]>(() =>

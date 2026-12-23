@@ -32,9 +32,13 @@ public static class DependencyInjection
             client.BaseAddress = new Uri(options.ApiBaseUrl);
             client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", options.AccessToken);
         });
-        services.AddScoped<IPaymentGateway>(sp => config["Store:PaymentProvider"] == "MercadoPago"
-            ? sp.GetRequiredService<MercadoPagoGateway>()
-            : new SimulatedPaymentGateway());
+        var paymentProvider = config["Store:PaymentProvider"];
+        services.AddScoped<IPaymentGateway>(sp => paymentProvider switch
+        {
+            "MercadoPago" => sp.GetRequiredService<MercadoPagoGateway>(),
+            "Simulated" => new SimulatedPaymentGateway(),
+            _ => new DisabledPaymentGateway()
+        });
         services.AddScoped<IGuestCleanup, GuestCleanup>();
         services.AddScoped<IRoomRepository, RoomRepository>();
         services.AddScoped<IRatingRepository, RatingRepository>();

@@ -41,6 +41,12 @@ public class StoreService(IStoreRepository store, IPaymentGateway payments, Time
             return new PurchaseResultDto("Completed", null);
         }
 
+        // Never create a pending order or give away a product when checkout is offline.
+        if (payments.Mode == IPaymentGateway.DisabledMode)
+        {
+            throw new AppException("Las compras no están disponibles en este momento.", 503);
+        }
+
         if (purchase is null)
         {
             purchase = new Purchase
@@ -114,9 +120,10 @@ public class StoreService(IStoreRepository store, IPaymentGateway payments, Time
         var used = await SecondsUsedTodayAsync(userId, ct);
         if (used.GetValueOrDefault(modeKey) >= FreeSecondsPerDay)
         {
-            throw new AppException(
-                $"Ya usaste tus {freePlay.DailyMinutes} minutos gratis de hoy en «{product.Name}». Cómpralo en la tienda para jugarlo sin límite, o únete a la sala de alguien que lo tenga.",
-                403);
+            var nextStep = payments.Mode == IPaymentGateway.DisabledMode
+                ? "Puedes unirte a la sala de otro jugador."
+                : "Cómpralo en la tienda para jugarlo sin límite, o únete a la sala de alguien que lo tenga.";
+            throw new AppException($"Ya usaste tus {freePlay.DailyMinutes} minutos gratis de hoy en «{product.Name}». {nextStep}", 403);
         }
     }
 
@@ -125,7 +132,9 @@ public class StoreService(IStoreRepository store, IPaymentGateway payments, Time
         var product = await GetSellableGameAsync(modeKey, ct);
         if (product is not null && !(await store.GetCompletedProductKeysAsync(userId, ct)).Contains(modeKey))
         {
-            throw new AppException($"Compra «{product.Name}» en la tienda para crear torneos de este juego.", 403);
+            throw new AppException(payments.Mode == IPaymentGateway.DisabledMode
+                ? $"Para crear este torneo necesitas tener «{product.Name}». Las compras están desactivadas."
+                : $"Compra «{product.Name}» en la tienda para crear torneos de este juego.", 403);
         }
     }
 

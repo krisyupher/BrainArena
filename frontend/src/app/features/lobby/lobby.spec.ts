@@ -67,6 +67,13 @@ describe('Lobby', () => {
     expect(navigate).toHaveBeenCalledWith(['/rooms', 'invite-room']);
   });
 
+  it('does not advertise purchases for exhausted games when checkout is offline', () => {
+    httpMock.expectOne('/api/rooms').flush([]);
+    httpMock.expectOne('/api/tournaments').flush([]);
+    httpMock.expectOne('/api/store/products').flush({ products: [], paymentMode: 'Disabled', freeMinutesPerDay: 20 });
+    expect(component.noTimeLabel()).toBe('store.noTimeLeft');
+  });
+
   it('should create and load the open room list', () => {
     expect(component).toBeTruthy();
     httpMock.expectOne('/api/rooms').flush([]);

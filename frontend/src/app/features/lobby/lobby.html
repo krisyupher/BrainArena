@@ -20,7 +20,7 @@
             <span class="hero-access">{{ 'lobby.access.freeLeft' | transloco: { minutes: access(featuredMode).minutesLeft } }}</span>
           }
           @case ('out') {
-            <a class="hero-access out" routerLink="/tienda">{{ 'lobby.access.noTimeLeft' | transloco }}</a>
+            <a class="hero-access out" routerLink="/tienda">{{ noTimeLabel() | transloco }}</a>
           }
         }
       </div>
@@ -123,7 +123,7 @@
                 <span class="access-badge">{{ 'lobby.access.freeLeft' | transloco: { minutes: game.minutesLeft } }}</span>
               }
               @case ('out') {
-                <span class="access-badge out">{{ 'lobby.access.noTimeLeft' | transloco }}</span>
+                <span class="access-badge out">{{ noTimeLabel() | transloco }}</span>
               }
             }
             <span class="card-glyph" aria-hidden="true">{{ glyphs[game.mode] }}</span>

@@ -51,6 +51,21 @@ describe('StorePage', () => {
     vi.useRealTimers();
   });
 
+  it('keeps owned styles and free play but never offers or submits disabled purchases', async () => {
+    const { fixture, http } = await createStore();
+    http.expectOne('/api/store/products').flush({ ...catalog, paymentMode: 'Disabled' });
+    fixture.detectChanges();
+
+    const page = fixture.nativeElement as HTMLElement;
+    expect(page.querySelector('.store-intro')?.textContent).toContain('store.checkoutDisabled');
+    expect(page.querySelector('.product-card:not(.owned) button')).toBeNull();
+    expect(page.querySelector('.product-card:not(.owned) .product-price')).toBeNull();
+    expect(page.querySelector('.style-card.owned button')).not.toBeNull();
+    expect(page.querySelector('.free-left')).not.toBeNull();
+    fixture.componentInstance.buy('equations');
+    http.verify();
+  });
+
   it('shows owned products without a buy button and offers buy for the rest', async () => {
     const { fixture, http } = await createStore();
     http.expectOne('/api/store/products').flush(catalog);
