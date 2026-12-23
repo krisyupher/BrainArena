@@ -140,6 +140,29 @@ Open `http://localhost:4200`, register an account, and you should land on the lo
 second browser (or a private window) with a second account to try a full match with `docker
 compose up -d` + the backend + the frontend all running.
 
+### Private invitations and multiplayer checks
+
+In a registered session, create a private room and share its six-character code with the
+other player. The second player enters it under the lobby banner. The client submits
+`POST /api/rooms/join-by-code` with `{"code":"ABC234"}`. A first-time private join requires
+the invitation. Public rooms and existing members can still join by room ID. When the last
+seat triggers auto-start, the response reflects the persisted room status.
+
+Run these checks with two separate browser profiles connected to a disposable local database.
+
+1. Start a calculation duel. Answer on one side and refresh that tab before the other player
+   answers. The form stays locked and both scores show only completed rounds.
+2. Duplicate the other player's tab, then close the copy. The remaining tab still counts for
+   early closing. After both answers, both players see the same scores and ranking.
+3. Leave a multiplayer match through the header and start solo practice. The previous match
+   must never change the practice question, scoreboard or results.
+4. Finish a private match. Both members can review it. A registered non-member sees the same
+   unavailable result as for an unknown room.
+
+The Angular and API changes belong in the same release. Match events include the room ID
+for routing, and player sync includes `hasAnsweredCurrentQuestion`. Refresh existing browser
+sessions after upgrading. Live matches still require one API instance.
+
 ## Project structure
 
 ```

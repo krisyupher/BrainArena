@@ -60,6 +60,14 @@ describe('MatchResults', () => {
     expect(component.loading()).toBe(false);
   });
 
+  it('shows a generic error and way back when results are unavailable', () => {
+    httpMock.expectOne('/api/rooms/room-1/results').flush({}, { status: 404, statusText: 'Not found' });
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[role="alert"]')).toBeTruthy();
+    expect(fixture.nativeElement.querySelector('.back-link')).toBeTruthy();
+    expect(fixture.nativeElement.querySelector('.ranking')).toBeNull();
+  });
+
   it('shows the Elo change for rated players only', () => {
     httpMock.expectOne('/api/rooms/room-1/results').flush({
       matchId: 'm1',

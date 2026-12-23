@@ -204,6 +204,7 @@
     "signUpToPlay": "Regístrate o inicia sesión para jugar"
   },
   "match": {
+    "resultsUnavailable": "No se pudieron cargar los resultados de esta sala.",
     "eyebrow": "Partida finalizada",
     "getReady": "¡Prepárate! La partida comienza en...",
     "questionProgress": "Pregunta {{index}} de {{total}}",

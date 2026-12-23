@@ -51,6 +51,40 @@ public class RoundBoundaryTests
         Assert.Equal(125, revealed[0].Score);
     }
 
+    [Fact]
+    public async Task ConcurrentAnswersAndRevealAlwaysAgreeOnAcceptedPoints()
+    {
+        var other = Guid.NewGuid();
+        state.Players[other] = new PlayerRuntime { UserId = other, DisplayName = "Luis", JoinOrder = 1 };
+        var start = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        async Task<int> Submit(Guid id)
+        {
+            await start.Task;
+            try
+            {
+                return state.AcceptAnswer(id, question, new(null, 4), new Clock(deadline.AddSeconds(-10))).Result.Points;
+            }
+            catch (AppException error) when (error.StatusCode == 409)
+            {
+                return 0;
+            }
+        }
+
+        var submissions = new[] { Submit(user), Submit(user), Submit(other) };
+        var reveal = Task.Run(async () =>
+        {
+            await start.Task;
+            return state.Reveal(deadline.AddSeconds(5));
+        });
+        start.SetResult();
+        var accepted = await Task.WhenAll(submissions);
+        var board = await reveal;
+        Assert.Equal(accepted.Sum(), board.Sum(row => row.Score));
+        Assert.Equal(accepted.Count(points => points > 0), state.CurrentQuestion.Answers.Count);
+        Assert.All(board, row => Assert.Contains(row.Score, new[] { 0, 125 }));
+        Assert.Equal(board, state.BuildScoreboard());
+    }
+
     [Theory]
     [InlineData(0)]
     [InlineData(1)]

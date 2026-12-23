@@ -204,6 +204,7 @@
     "signUpToPlay": "Sign up or log in to play"
   },
   "match": {
+    "resultsUnavailable": "The results for this room could not be loaded.",
     "eyebrow": "Match Complete",
     "getReady": "Get ready! The match starts in...",
     "questionProgress": "Question {{index}} of {{total}}",

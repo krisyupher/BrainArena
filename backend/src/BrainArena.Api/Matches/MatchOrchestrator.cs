@@ -283,10 +283,7 @@ public class MatchOrchestrator(
                 {
                     UserId = p.UserId,
                     DisplayName = p.User?.DisplayName ?? string.Empty,
-                    JoinOrder = joinOrder,
-                    // Someone who isn't on the room's pages yet counts as away until they join the
-                    // group (Join flips this), so they don't hold every question open for the rest.
-                    IsConnected = connectionTracker.IsInRoom(room.Id, p.UserId)
+                    JoinOrder = joinOrder
                 })
                 .ToDictionary(p => p.UserId);
 
@@ -304,7 +301,14 @@ public class MatchOrchestrator(
                 Questions = matchQuestions.Select(mq => new MatchQuestionRuntime { MatchQuestion = mq }).ToList(),
                 Players = runtimePlayers
             };
-            _matches[room.Id] = state;
+            // Publish under the same gate used by Join/MarkDisconnected. Connections changing
+            // during startup either appear in this snapshot or update the published state.
+            lock (state.Gate)
+            {
+                _matches[room.Id] = state;
+                foreach (var player in state.Players.Values)
+                    player.IsConnected = connectionTracker.IsInRoom(room.Id, player.UserId);
+            }
 
             await hub.Clients.Group("lobby").SendAsync("RoomListChanged", cancellationToken: ct);
             await hub.Clients.Group(RoomHub.RoomGroupName(room.Id)).SendAsync(

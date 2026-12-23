@@ -5,7 +5,6 @@ using BrainArena.Infrastructure.Data;
 using BrainArena.Infrastructure.ExternalAuth;
 using BrainArena.Infrastructure.Payments;
 using System.Net.Http.Headers;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using BrainArena.Infrastructure.Matches;
 using BrainArena.Infrastructure.Repositories;

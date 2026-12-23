@@ -6,10 +6,11 @@ import { RoomService } from '../../../core/services/room.service';
 import { RoomHubService } from '../../../core/services/room-hub.service';
 import { MatchResultsDto, RankingEntry } from '../../../core/models/match.model';
 import { Chat } from '../chat/chat';
+import { ErrorBanner } from '../../../shared/error-banner/error-banner';
 import { LoadingSkeleton } from '../../../shared/loading-skeleton/loading-skeleton';
 
 @Component({
-  imports: [TranslocoPipe, RouterLink, Chat, LoadingSkeleton],
+  imports: [TranslocoPipe, RouterLink, Chat, LoadingSkeleton, ErrorBanner],
   selector: 'app-match-results',
   styleUrl: './match-results.scss',
   templateUrl: './match-results.html'
