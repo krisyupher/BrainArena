@@ -7,7 +7,8 @@ COPY src/BrainArena.Domain/BrainArena.Domain.csproj src/BrainArena.Domain/
 COPY src/BrainArena.Application/BrainArena.Application.csproj src/BrainArena.Application/
 COPY src/BrainArena.Infrastructure/BrainArena.Infrastructure.csproj src/BrainArena.Infrastructure/
 COPY src/BrainArena.Api/BrainArena.Api.csproj src/BrainArena.Api/
-RUN dotnet restore src/BrainArena.Api/BrainArena.Api.csproj -p:NuGetAuditMode=all -warnaserror:NU1900,NU1901,NU1902,NU1903,NU1904,NU1905
+RUN dotnet restore src/BrainArena.Api/BrainArena.Api.csproj -p:Configuration=Release \
+    -p:NuGetAuditMode=all -warnaserror:NU1900,NU1901,NU1902,NU1903,NU1904,NU1905
 
 COPY src/ src/
 RUN dotnet publish src/BrainArena.Api/BrainArena.Api.csproj -c Release -o /app --no-restore

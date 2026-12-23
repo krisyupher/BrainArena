@@ -3,3 +3,8 @@
 tests/
 *.user
 .vs/
+**/.env*
+**/appsettings.Development.json
+**/*.pem
+**/*.key
+**/*.pfx

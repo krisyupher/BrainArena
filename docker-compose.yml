@@ -1,3 +1,4 @@
+# Local development only. Production settings are documented in docs/produccion.md.
 # Full stack:         docker compose up -d --build    -> app on http://localhost:8080
 # Database only (for local dev with `dotnet run` + `npm start`):  docker compose up -d postgres
 services:
@@ -9,7 +10,7 @@ services:
       POSTGRES_USER: brainarena
       POSTGRES_PASSWORD: brainarena_dev_password
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     volumes:
       - brainarena-postgres-data:/var/lib/postgresql/data
     healthcheck:
@@ -24,8 +25,11 @@ services:
     build: ./backend
     container_name: brainarena-api
     environment:
+      ASPNETCORE_ENVIRONMENT: Development
       ConnectionStrings__Default: Host=postgres;Port=5432;Database=brainarena;Username=brainarena;Password=brainarena_dev_password;GSS Encryption Mode=Disable
       ForwardedHeaders__Enabled: "true"
+    volumes:
+      - ./backend/src/BrainArena.Api/appsettings.Development.json:/app/appsettings.Development.json:ro
     depends_on:
       postgres:
         condition: service_healthy
@@ -35,7 +39,7 @@ services:
     build: ./frontend
     container_name: brainarena-web
     ports:
-      - "${WEB_PORT:-8080}:80"
+      - "127.0.0.1:${WEB_PORT:-8080}:80"
     depends_on:
       - api
     restart: unless-stopped

@@ -2,6 +2,8 @@
 
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
+    <!-- A framework-dependent publish must not roll back to an unpatched shared runtime. -->
+    <RuntimeFrameworkVersion Condition="'$(Configuration)' == 'Release'">10.0.16</RuntimeFrameworkVersion>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
@@ -16,6 +18,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Content Update="appsettings.Development.json" CopyToPublishDirectory="Never" />
     <InternalsVisibleTo Include="BrainArena.IntegrationTests" />
     <ProjectReference Include="..\BrainArena.Domain\BrainArena.Domain.csproj" />
     <ProjectReference Include="..\BrainArena.Application\BrainArena.Application.csproj" />

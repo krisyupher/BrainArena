@@ -3,6 +3,14 @@ backend/**/bin/
 backend/**/obj/
 *.user
 
+# Local configuration and private keys
+.env
+.env.*
+!.env.production.example
+*.pfx
+*.key
+*.pem
+
 # OS / editors
 .DS_Store
 Thumbs.db

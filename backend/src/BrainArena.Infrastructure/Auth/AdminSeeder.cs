@@ -10,7 +10,7 @@ namespace BrainArena.Infrastructure.Auth;
 public static class AdminSeeder
 {
     /// <summary>
-    /// Ensures the admin account named in config exists and has the Admin role.
+    /// Bootstraps a new admin. Configuration is never a way to elevate an existing player.
     /// No-op if Admin:Email/Admin:Password aren't configured.
     /// </summary>
     public static async Task SeedAsync(IServiceProvider services)
@@ -45,7 +45,7 @@ public static class AdminSeeder
         }
         else if (admin.Role != UserRole.Admin)
         {
-            admin.Role = UserRole.Admin;
+            throw new InvalidOperationException("Admin:Email belongs to a non-admin account. Choose a new address or disable bootstrap.");
         }
 
         await db.SaveChangesAsync();
