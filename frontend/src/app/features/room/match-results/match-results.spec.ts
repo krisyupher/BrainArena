@@ -33,7 +33,7 @@ describe('MatchResults', () => {
         },
         {
           provide: RoomHubService,
-          useValue: { joinRoomGroup: () => Promise.resolve() }
+          useValue: { joinAsSpectator: () => Promise.resolve(), leaveAsSpectator: vi.fn().mockResolvedValue(undefined) }
         }
       ]
     })

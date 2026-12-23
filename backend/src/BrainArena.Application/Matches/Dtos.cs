@@ -20,7 +20,10 @@ public record QuestionClientPayload(
     string Text,
     IReadOnlyList<string>? Options,
     DateTimeOffset EndsAtUtc,
-    int? Level = null);
+    int? Level = null)
+{
+    public Guid RoomId { get; init; }
+}
 
 /// <summary>
 /// A question whose content the server reveals one item at a time on its own clock, instead of
@@ -49,7 +52,10 @@ public record QuestionRevealPayload(
     string Explanation,
     DateTimeOffset EndsAtUtc,
     IReadOnlyList<ScoreboardEntry> Scoreboard,
-    string? CorrectTextAnswer = null);
+    string? CorrectTextAnswer = null)
+{
+    public Guid RoomId { get; init; }
+}
 
 /// <summary>RatingBefore/After: the player's Elo in this game mode around the match; null when the match is unrated.</summary>
 public record RankingEntry(Guid UserId, string DisplayName, int Score, int Rank, int? RatingBefore = null, int? RatingAfter = null);
@@ -64,7 +70,10 @@ public record QuestionReviewEntry(
     string Explanation,
     string? CorrectTextAnswer = null);
 
-public record MatchEndedPayload(Guid MatchId, IReadOnlyList<RankingEntry> Ranking, IReadOnlyList<QuestionReviewEntry> Review);
+public record MatchEndedPayload(Guid MatchId, IReadOnlyList<RankingEntry> Ranking, IReadOnlyList<QuestionReviewEntry> Review)
+{
+    public Guid RoomId { get; init; }
+}
 
 public record MatchResyncPayload(
     Guid MatchId,
@@ -73,7 +82,10 @@ public record MatchResyncPayload(
     QuestionRevealPayload? CurrentReveal,
     int YourScore,
     IReadOnlyList<ScoreboardEntry> Scoreboard,
-    bool HasAnsweredCurrentQuestion = false);
+    bool HasAnsweredCurrentQuestion = false)
+{
+    public Guid RoomId { get; init; }
+}
 
 /// <summary>
 /// Sync payload for a spectator joining mid-match — a deliberate sibling of
@@ -85,7 +97,10 @@ public record MatchSpectatorSyncPayload(
     string Phase,
     QuestionClientPayload? CurrentQuestion,
     QuestionRevealPayload? CurrentReveal,
-    IReadOnlyList<ScoreboardEntry> Scoreboard);
+    IReadOnlyList<ScoreboardEntry> Scoreboard)
+{
+    public Guid RoomId { get; init; }
+}
 
 public record MatchResultsDto(
     Guid MatchId,

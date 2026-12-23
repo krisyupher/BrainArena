@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnDestroy, OnInit, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { AuthService } from '../../../core/services/auth.service';
@@ -14,7 +14,7 @@ import { LoadingSkeleton } from '../../../shared/loading-skeleton/loading-skelet
   styleUrl: './match-results.scss',
   templateUrl: './match-results.html'
 })
-export class MatchResults implements OnInit {
+export class MatchResults implements OnInit, OnDestroy {
   private readonly route = inject(ActivatedRoute);
   private readonly roomService = inject(RoomService);
   private readonly roomHub = inject(RoomHubService);
@@ -40,8 +40,8 @@ export class MatchResults implements OnInit {
   ngOnInit(): void {
     this.roomId = this.route.snapshot.paramMap.get('id')!;
 
-    // Joins this room's SignalR group so chat (waiting room + results screen only) works live here too.
-    this.roomHub.joinRoomGroup(this.roomId);
+    // Results are read-only for the match. Spectator membership also supports public viewers.
+    void this.roomHub.joinAsSpectator(this.roomId).catch(() => undefined);
 
     this.roomService.getResults(this.roomId).subscribe({
       next: (results) => {
@@ -50,5 +50,9 @@ export class MatchResults implements OnInit {
       },
       error: () => this.loading.set(false)
     });
+  }
+
+  ngOnDestroy(): void {
+    void this.roomHub.leaveAsSpectator(this.roomId);
   }
 }

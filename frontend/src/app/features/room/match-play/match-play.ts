@@ -96,7 +96,7 @@ export class MatchPlay implements OnInit, OnDestroy {
     // Whether we can submit answers depends on room membership, which we don't know until this
     // resolves — join as a player (gets MatchResync) or a spectator (gets MatchSpectatorSync)
     // accordingly, rather than assuming player like the pre-spectator-mode code did.
-    this.roomService.getById(this.roomId).subscribe({
+    this.subscriptions.add(this.roomService.getById(this.roomId).subscribe({
       next: (room) => {
         if (this.leaveIfNotPlaying(room.status)) {
           return;
@@ -119,7 +119,7 @@ export class MatchPlay implements OnInit, OnDestroy {
         // to join anything, the hub would reject it the same way.
         this.router.navigateByUrl('/lobby');
       }
-    });
+    }));
 
     this.subscriptions.add(
       this.roomHub.matchStarting.subscribe((event) => {
@@ -212,6 +212,8 @@ export class MatchPlay implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.subscriptions.unsubscribe();
+    if (this.isParticipant() === true) void this.roomHub.leaveRoomGroup(this.roomId);
+    if (this.isParticipant() === false) void this.roomHub.leaveAsSpectator(this.roomId);
     if (this.tickHandle) {
       clearInterval(this.tickHandle);
     }
@@ -272,14 +274,14 @@ export class MatchPlay implements OnInit, OnDestroy {
   }
 
   private recheckRoom(serverSaidUnavailable: boolean): void {
-    this.roomService.getById(this.roomId).subscribe({
+    this.subscriptions.add(this.roomService.getById(this.roomId).subscribe({
       next: (room) => {
         if (!this.leaveIfNotPlaying(room.status) && serverSaidUnavailable) {
           this.interrupted.set(true);
         }
       },
       error: () => this.interrupted.set(serverSaidUnavailable)
-    });
+    }));
   }
 
   private applySync(sync: MatchResyncEvent | MatchSpectatorSyncEvent): void {

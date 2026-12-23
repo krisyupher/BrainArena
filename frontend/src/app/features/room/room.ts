@@ -83,7 +83,7 @@ export class Room implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.subscriptions.unsubscribe();
-    if (!this.skipLeaveOnDestroy) {
+    if (this.hasJoinedGroup && !this.skipLeaveOnDestroy) {
       this.leaveAppropriateGroup();
     }
   }
@@ -114,7 +114,7 @@ export class Room implements OnInit, OnDestroy {
   }
 
   private loadRoom(): void {
-    this.roomService.getById(this.roomId).subscribe({
+    this.subscriptions.add(this.roomService.getById(this.roomId).subscribe({
       next: (room) => {
         if (room.status === 'Finished') {
           this.skipLeaveOnDestroy = true;
@@ -128,7 +128,7 @@ export class Room implements OnInit, OnDestroy {
         }
       },
       error: () => this.errorMessage.set(this.transloco.translate('room.notFound'))
-    });
+    }));
   }
 
   private joinAppropriateGroup(): Promise<void> {

@@ -22,6 +22,7 @@ public class RoomHub(
     IChatService chatService,
     RoomConnectionTracker tracker) : Hub
 {
+    private static readonly object CurrentRoom = new();
     private const string LobbyGroup = "lobby";
     private const string TournamentLobbyGroup = "tournament-lobby";
 
@@ -54,6 +55,24 @@ public class RoomHub(
             await roomService.LeaveRoomAsync(info.UserId, info.RoomId);
     }
 
+    // Context.Items survives hub invocations on this connection, including anonymous spectators.
+    private async Task SelectRoomAsync(Guid roomId)
+    {
+        if (Context.Items.TryGetValue(CurrentRoom, out var item) && item is Guid previous && previous != roomId)
+            await LeaveCurrentAsync(previous);
+
+        await Groups.AddToGroupAsync(Context.ConnectionId, RoomGroupName(roomId));
+        Context.Items[CurrentRoom] = roomId;
+    }
+
+    private async Task LeaveCurrentAsync(Guid roomId)
+    {
+        if (!Context.Items.TryGetValue(CurrentRoom, out var item) || item is not Guid current || current != roomId) return;
+        await Groups.RemoveFromGroupAsync(Context.ConnectionId, RoomGroupName(roomId));
+        Context.Items.Remove(CurrentRoom);
+        await ReleasePlayerAsync(roomId);
+    }
+
     /// <summary>
     /// Called once when a client lands on a room's waiting-room or match-play page. Joins the
     /// room's SignalR group and, if a match is already running, pushes a resync payload back —
@@ -78,7 +97,7 @@ public class RoomHub(
             throw new HubException(ex.Message);
         }
 
-        await Groups.AddToGroupAsync(Context.ConnectionId, RoomGroupName(roomId));
+        await SelectRoomAsync(roomId);
         tracker.Track(Context.ConnectionId, roomId, userId);
 
         if (matchOrchestrator.HasActiveMatch(roomId))
@@ -86,7 +105,7 @@ public class RoomHub(
             var resync = matchOrchestrator.Join(roomId, userId);
             if (resync is not null)
             {
-                await Clients.Caller.SendAsync("MatchResync", resync);
+                await Clients.Caller.SendAsync("MatchResync", resync with { RoomId = roomId });
             }
         }
         else if (room.Status == RoomStatus.InProgress)
@@ -117,14 +136,14 @@ public class RoomHub(
             throw new HubException(ex.Message);
         }
 
-        await Groups.AddToGroupAsync(Context.ConnectionId, RoomGroupName(roomId));
+        await SelectRoomAsync(roomId);
 
         if (matchOrchestrator.HasActiveMatch(roomId))
         {
             var snapshot = matchOrchestrator.Snapshot(roomId);
             if (snapshot is not null)
             {
-                await Clients.Caller.SendAsync("MatchSpectatorSync", snapshot);
+                await Clients.Caller.SendAsync("MatchSpectatorSync", snapshot with { RoomId = roomId });
             }
         }
         else if (room.Status == RoomStatus.InProgress)
@@ -136,20 +155,9 @@ public class RoomHub(
 
     /// <summary>Leave this connection�s room, preserving membership during an active match.</summary>
     [Authorize]
-    public async Task LeaveRoomGroup(Guid roomId)
-    {
-        await Groups.RemoveFromGroupAsync(Context.ConnectionId, RoomGroupName(roomId));
-        await ReleasePlayerAsync(roomId);
-    }
+    public Task LeaveRoomGroup(Guid roomId) => LeaveCurrentAsync(roomId);
 
-    /// <summary>
-    /// Symmetric counterpart to <see cref="JoinAsSpectator"/> — the app-wide hub connection stays
-    /// alive across navigation, so a spectator leaving a room's page must explicitly drop the
-    /// group or stay subscribed to its broadcasts for the rest of the session. No player-domain
-    /// side effect to run (spectators never had one), so this is just a group removal.
-    /// </summary>
-    public Task LeaveSpectatorGroup(Guid roomId) =>
-        Groups.RemoveFromGroupAsync(Context.ConnectionId, RoomGroupName(roomId));
+    public Task LeaveSpectatorGroup(Guid roomId) => LeaveCurrentAsync(roomId);
 
     [Authorize(Policy = AuthPolicies.RegisteredUser)]
     public async Task StartNow(Guid roomId)

@@ -75,6 +75,7 @@ public class FullCalculationMatchFlowTests(IntegrationTestFactory factory) : ICl
         {
             if (latestQuestion is { } q && answeredIndexes.Add(q.Index))
             {
+                Assert.Equal(roomId, q.RoomId);
                 Assert.Equal(CalculationGameMode.Key, q.Kind);
                 Assert.Null(q.Options);
 
@@ -88,6 +89,7 @@ public class FullCalculationMatchFlowTests(IntegrationTestFactory factory) : ICl
                     using var subscription = hostConn.On<MatchResyncPayload>("MatchResync", m => player.TrySetResult(m));
                     await hostConn.InvokeAsync("JoinRoomGroup", roomId);
                     var sync = await player.Task.WaitAsync(TimeSpan.FromSeconds(3));
+                    Assert.Equal(roomId, sync.RoomId);
                     Assert.True(sync.HasAnsweredCurrentQuestion);
                     Assert.Equal(0, sync.YourScore);
                     Assert.All(sync.Scoreboard, row => Assert.Equal(0, row.Score));
@@ -110,6 +112,7 @@ public class FullCalculationMatchFlowTests(IntegrationTestFactory factory) : ICl
         Assert.True(matchEndedTcs.Task.IsCompletedSuccessfully, "The match did not finish within the expected time.");
         var ended = await matchEndedTcs.Task;
 
+        Assert.Equal(roomId, ended.RoomId);
         Assert.Equal(2, ended.Ranking.Count);
         Assert.Equal(5, ended.Review.Count);
         Assert.All(ended.Review, r =>

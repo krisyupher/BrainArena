@@ -114,7 +114,7 @@ public class MatchOrchestrator(
                 MatchPhase.Question or MatchPhase.Flash => new MatchResyncPayload(
                     state.MatchId,
                     state.Phase.ToString(),
-                    state.GameMode.ToClientPayload(state.CurrentQuestion.MatchQuestion, state.CurrentIndex, state.TargetQuestionCount, state.PhaseEndsAtUtc),
+                    state.GameMode.ToClientPayload(state.CurrentQuestion.MatchQuestion, state.CurrentIndex, state.TargetQuestionCount, state.PhaseEndsAtUtc) with { RoomId = roomId },
                     null,
                     player.Score,
                     scoreboard,
@@ -123,7 +123,7 @@ public class MatchOrchestrator(
                     state.MatchId,
                     "Reveal",
                     null,
-                    state.GameMode.ToRevealPayload(state.CurrentQuestion.MatchQuestion, state.CurrentIndex, state.PhaseEndsAtUtc, scoreboard),
+                    state.GameMode.ToRevealPayload(state.CurrentQuestion.MatchQuestion, state.CurrentIndex, state.PhaseEndsAtUtc, scoreboard) with { RoomId = roomId },
                     player.Score,
                     scoreboard),
                 MatchPhase.Countdown => new MatchResyncPayload(state.MatchId, "Countdown", null, null, player.Score, scoreboard),
@@ -148,14 +148,14 @@ public class MatchOrchestrator(
                 MatchPhase.Question or MatchPhase.Flash => new MatchSpectatorSyncPayload(
                     state.MatchId,
                     state.Phase.ToString(),
-                    state.GameMode.ToClientPayload(state.CurrentQuestion.MatchQuestion, state.CurrentIndex, state.TargetQuestionCount, state.PhaseEndsAtUtc),
+                    state.GameMode.ToClientPayload(state.CurrentQuestion.MatchQuestion, state.CurrentIndex, state.TargetQuestionCount, state.PhaseEndsAtUtc) with { RoomId = roomId },
                     null,
                     scoreboard),
                 MatchPhase.Reveal => new MatchSpectatorSyncPayload(
                     state.MatchId,
                     "Reveal",
                     null,
-                    state.GameMode.ToRevealPayload(state.CurrentQuestion.MatchQuestion, state.CurrentIndex, state.PhaseEndsAtUtc, scoreboard),
+                    state.GameMode.ToRevealPayload(state.CurrentQuestion.MatchQuestion, state.CurrentIndex, state.PhaseEndsAtUtc, scoreboard) with { RoomId = roomId },
                     scoreboard),
                 MatchPhase.Countdown => new MatchSpectatorSyncPayload(state.MatchId, "Countdown", null, null, scoreboard),
                 _ => null
@@ -342,7 +342,7 @@ public class MatchOrchestrator(
                     state.OpenPhase(i, MatchPhase.Flash, projectedEndsAt);
                     await hub.Clients.Group(groupName).SendAsync(
                         "QuestionStarted",
-                        state.GameMode.ToClientPayload(current.MatchQuestion, i, state.TargetQuestionCount, projectedEndsAt));
+                        state.GameMode.ToClientPayload(current.MatchQuestion, i, state.TargetQuestionCount, projectedEndsAt) with { RoomId = roomId });
                     await RunFlashSequenceAsync(groupName, current.MatchQuestion.Id, flash);
                 }
 
@@ -353,7 +353,7 @@ public class MatchOrchestrator(
                 {
                     await hub.Clients.Group(groupName).SendAsync(
                         "QuestionStarted",
-                        state.GameMode.ToClientPayload(current.MatchQuestion, i, state.TargetQuestionCount, endsAt));
+                        state.GameMode.ToClientPayload(current.MatchQuestion, i, state.TargetQuestionCount, endsAt) with { RoomId = roomId });
                 }
                 else
                 {
@@ -373,7 +373,7 @@ public class MatchOrchestrator(
                 var revealEndsAt = clock.GetUtcNow().Add(_revealDuration);
                 var scoreboard = state.Reveal(revealEndsAt);
                 var revealPayload = state.GameMode.ToRevealPayload(current.MatchQuestion, i, revealEndsAt, scoreboard);
-                await hub.Clients.Group(groupName).SendAsync("QuestionRevealed", revealPayload);
+                await hub.Clients.Group(groupName).SendAsync("QuestionRevealed", revealPayload with { RoomId = roomId });
 
                 await Task.Delay(_revealDuration);
             }
@@ -517,7 +517,7 @@ public class MatchOrchestrator(
             await tournamentService.HandleRoomMatchFinishedAsync(state.RoomId);
         }
 
-        var payload = new MatchEndedPayload(state.MatchId, ranked, review);
+        var payload = new MatchEndedPayload(state.MatchId, ranked, review) { RoomId = state.RoomId };
         await hub.Clients.Group(RoomHub.RoomGroupName(state.RoomId)).SendAsync("MatchEnded", payload);
         await hub.Clients.Group("lobby").SendAsync("RoomListChanged");
 
