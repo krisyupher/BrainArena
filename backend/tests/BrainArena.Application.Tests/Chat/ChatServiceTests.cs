@@ -171,10 +171,23 @@ public class ChatServiceTests
         await rooms.AddAsync(room);
         var message = await service.SendMessageAsync(room.Id, player.Id, "borderline message");
 
-        await service.ReportMessageAsync(message.Id);
+        await service.ReportMessageAsync(message.Id, player.Id);
 
         var history = await service.GetHistoryAsync(room.Id);
         Assert.True(history.Single().IsReported);
+    }
+
+    [Fact]
+    public async Task PrivateMessageCanOnlyBeReportedByMembers()
+    {
+        var (service, _, rooms, users) = BuildService();
+        var player = users.Seed();
+        var room = BuildRoom(RoomStatus.Waiting, isPrivate: true, player.Id);
+        await rooms.AddAsync(room);
+        var message = await service.SendMessageAsync(room.Id, player.Id, "Hello");
+        var error = await Assert.ThrowsAsync<AppException>(() => service.ReportMessageAsync(message.Id, Guid.NewGuid()));
+        Assert.Equal(404, error.StatusCode);
+        Assert.False((await service.GetHistoryAsync(room.Id)).Single().IsReported);
     }
 
     [Fact]
@@ -183,7 +196,7 @@ public class ChatServiceTests
         var (service, _, _, _) = BuildService();
 
         var exception = await Assert.ThrowsAsync<AppException>(
-            () => service.ReportMessageAsync(Guid.NewGuid()));
+            () => service.ReportMessageAsync(Guid.NewGuid(), Guid.NewGuid()));
 
         Assert.Equal(404, exception.StatusCode);
     }

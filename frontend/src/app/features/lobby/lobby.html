@@ -46,7 +46,22 @@
     </div>
   </section>
 
-  @if (!auth.isRegistered()) {
+  @if (auth.isRegistered()) {
+    <form class="invitation" (submit)="$event.preventDefault(); joinPrivate(code.value)">
+      <label for="invitation-code">{{ 'lobby.privateCode' | transloco }}</label>
+      <input #code id="invitation-code" type="text" autocapitalize="characters" autocomplete="off"
+        spellcheck="false" placeholder="ABC234" [readOnly]="joiningPrivate()"
+        [attr.aria-invalid]="invitationError() === 'lobby.invalidCode'"
+        [attr.aria-describedby]="invitationError() ? 'invitation-error' : null"
+        (input)="invitationError.set(null)" />
+      <button type="submit" class="secondary" [disabled]="joiningPrivate()">
+        {{ (joiningPrivate() ? 'lobby.joining' : 'lobby.joinPrivate') | transloco }}
+      </button>
+      @if (invitationError(); as key) {
+        <app-error-banner id="invitation-error" [message]="key | transloco" />
+      }
+    </form>
+  } @else {
     <!-- What a visitor can do here, in plain words, before they hit a wall. -->
     <section class="visitor-panel">
       <div>

@@ -147,6 +147,18 @@ public class RoomService(
         var room = await rooms.GetByIdAsync(roomId, ct)
             ?? throw new AppException("Room not found.", 404);
 
+        RoomVisibility.EnsureVisible(room, userId);
+        return await AddPlayerAsync(room, userId, ct);
+    }
+
+    public async Task<RoomDetailDto> JoinByCodeAsync(Guid userId, string code, CancellationToken ct = default)
+    {
+        var room = await FindByCodeAsync(code, ct);
+        return await AddPlayerAsync(room, userId, ct);
+    }
+
+    private async Task<RoomDetailDto> AddPlayerAsync(Room room, Guid userId, CancellationToken ct)
+    {
         if (room.Players.Any(p => p.UserId == userId))
         {
             return MapDetail(room);
@@ -173,7 +185,8 @@ public class RoomService(
         await notifier.NotifyRoomListChangedAsync(ct);
         await notifier.NotifyRoomUpdatedAsync(room.Id, ct);
         await matchOrchestrator.TryAutoStartAsync(room.Id, ct);
-
+        // Auto-start runs in another scope. Do not return the tracked pre-start status.
+        room.Status = await rooms.GetStatusNoTrackingAsync(room.Id, ct) ?? room.Status;
         return MapDetail(room);
     }
 
@@ -211,12 +224,13 @@ public class RoomService(
         await notifier.NotifyRoomUpdatedAsync(room.Id, ct);
     }
 
-    public async Task<RoomDetailDto> GetRoomByShareCodeAsync(string shareCode, CancellationToken ct = default)
-    {
-        var room = await rooms.GetByShareCodeAsync(shareCode.Trim().ToUpperInvariant(), ct)
-            ?? throw new AppException("No room found for that code.", 404);
+    public async Task<RoomDetailDto> GetRoomByShareCodeAsync(string shareCode, CancellationToken ct = default) =>
+        MapDetail(await FindByCodeAsync(shareCode, ct));
 
-        return MapDetail(room);
+    private async Task<Room> FindByCodeAsync(string code, CancellationToken ct)
+    {
+        var room = await rooms.GetByShareCodeAsync(code.Trim().ToUpperInvariant(), ct);
+        return room is { IsPrivate: true } ? room : throw new AppException("Room not found.", 404);
     }
 
     public async Task<RoomDetailDto> GetRoomDetailAsync(Guid roomId, CancellationToken ct = default)
@@ -232,14 +246,7 @@ public class RoomService(
         var room = await rooms.GetByIdAsync(roomId, ct)
             ?? throw new AppException("Room not found.", 404);
 
-        var isMember = requestingUserId is not null && room.Players.Any(p => p.UserId == requestingUserId.Value);
-        if (room.IsPrivate && !isMember)
-        {
-            // Same message/status as "doesn't exist" — a private room shouldn't confirm its own
-            // existence to a non-member.
-            throw new AppException("Room not found.", 404);
-        }
-
+        RoomVisibility.EnsureVisible(room, requestingUserId);
         return MapDetail(room);
     }
 

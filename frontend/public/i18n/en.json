@@ -58,6 +58,12 @@
     }
   },
   "lobby": {
+    "privateCode": "Private room code",
+    "joinPrivate": "Join with code",
+    "joining": "Joining…",
+    "invalidCode": "Check the six-character code shared by the host.",
+    "closedRoom": "The room is full or the match has already started.",
+    "joinFailed": "Could not join. Wait a moment and try again.",
     "eyebrow": "Multiplayer Lobby",
     "title": "Rooms",
     "createRoom": "Create room",

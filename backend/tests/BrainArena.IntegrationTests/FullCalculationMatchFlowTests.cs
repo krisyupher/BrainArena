@@ -23,8 +23,10 @@ public class FullCalculationMatchFlowTests(IntegrationTestFactory factory) : ICl
         Converters = { new JsonStringEnumConverter() }
     };
 
-    [Fact]
-    public async Task TwoPlayers_JoinACalculationRoomAndFinishAMatch()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task TwoPlayers_JoinACalculationRoomAndFinishAMatch(bool isPrivate)
     {
         var client = factory.CreateClient();
 
@@ -39,7 +41,7 @@ public class FullCalculationMatchFlowTests(IntegrationTestFactory factory) : ICl
             minPlayersToStart = 2,
             questionCount = 5,
             secondsPerQuestion = 10,
-            isPrivate = false,
+            isPrivate,
             gameMode = CalculationGameMode.Key
         });
         createResponse.EnsureSuccessStatusCode();
@@ -65,7 +67,21 @@ public class FullCalculationMatchFlowTests(IntegrationTestFactory factory) : ICl
         await secondConn.StartAsync();
 
         await hostConn.InvokeAsync("JoinRoomGroup", roomId);
-        await JoinRoomAsync(client, second.Token, roomId); // fills the room -> auto-starts
+        if (isPrivate)
+        {
+            var direct = await PostAsync(client, second.Token, $"/api/rooms/{roomId}/join");
+            Assert.Equal(System.Net.HttpStatusCode.NotFound, direct.StatusCode);
+            var badCode = await PostAsync(client, second.Token, "/api/rooms/join-by-code", new { code = "000000" });
+            Assert.Equal(System.Net.HttpStatusCode.NotFound, badCode.StatusCode);
+            var joined = await PostAsync(client, second.Token, "/api/rooms/join-by-code",
+                new { code = room.GetProperty("shareCode").GetString() });
+            joined.EnsureSuccessStatusCode();
+            Assert.Equal("InProgress", (await joined.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("status").GetString());
+        }
+        else
+        {
+            await JoinRoomAsync(client, second.Token, roomId);
+        }
         await secondConn.InvokeAsync("JoinRoomGroup", roomId);
 
         var answeredIndexes = new HashSet<int>();
@@ -94,7 +110,7 @@ public class FullCalculationMatchFlowTests(IntegrationTestFactory factory) : ICl
                     Assert.Equal(0, sync.YourScore);
                     Assert.All(sync.Scoreboard, row => Assert.Equal(0, row.Score));
 
-                    await using var spectator = BuildHubConnection(string.Empty);
+                    await using var spectator = BuildHubConnection(isPrivate ? second.Token : string.Empty);
                     var snapshot = new TaskCompletionSource<MatchSpectatorSyncPayload>(TaskCreationOptions.RunContinuationsAsynchronously);
                     spectator.On<MatchSpectatorSyncPayload>("MatchSpectatorSync", m => snapshot.TrySetResult(m));
                     await spectator.StartAsync();
@@ -130,6 +146,14 @@ public class FullCalculationMatchFlowTests(IntegrationTestFactory factory) : ICl
         var resultsResponse = await GetAsync(client, host.Token, $"/api/rooms/{roomId}/results");
         resultsResponse.EnsureSuccessStatusCode();
         var results = (await resultsResponse.Content.ReadFromJsonAsync<MatchResultsDto>(JsonOptions))!;
+        if (isPrivate)
+        {
+            var outsider = await RegisterAsync(factory.CreateClient(), "nonmember");
+            var hidden = await GetAsync(client, outsider.Token, $"/api/rooms/{roomId}/results");
+            Assert.Equal(System.Net.HttpStatusCode.NotFound, hidden.StatusCode);
+            var member = await GetAsync(client, second.Token, $"/api/rooms/{roomId}/results");
+            member.EnsureSuccessStatusCode();
+        }
         Assert.Equal(5, results.Review.Count);
         Assert.All(results.Review, r => Assert.Equal(CalculationGameMode.Key, r.Kind));
     }

@@ -72,6 +72,8 @@ export class Lobby implements OnInit, OnDestroy {
   /** Create form state: which kind/mode it opens with. `formKey` remounts it so new presets apply. */
   readonly showCreateForm = signal(false);
   readonly searchingOpponent = signal(false);
+  readonly joiningPrivate = signal(false);
+  readonly invitationError = signal<string | null>(null);
   readonly quickMatchError = signal<string | null>(null);
   readonly createKind = signal<GameKind>('multiplayer');
   readonly createMode = signal<GameMode | null>(null);
@@ -154,6 +156,25 @@ export class Lobby implements OnInit, OnDestroy {
 
   scrollRow(track: HTMLElement, direction: 1 | -1): void {
     track.scrollBy({ left: direction * track.clientWidth * 0.85, behavior: 'smooth' });
+  }
+
+  joinPrivate(raw: string): void {
+    if (!this.auth.isRegistered() || this.joiningPrivate()) return;
+    const code = raw.trim().toUpperCase();
+    if (!/^[A-HJ-NP-Z2-9]{6}$/.test(code)) {
+      this.invitationError.set('lobby.invalidCode');
+      return;
+    }
+    this.invitationError.set(null);
+    this.joiningPrivate.set(true);
+    this.subscriptions.add(this.roomService.joinByCode(code).subscribe({
+      next: (room) => this.router.navigate(['/rooms', room.id]),
+      error: (err) => {
+        this.joiningPrivate.set(false);
+        this.invitationError.set(err.status === 404 ? 'lobby.invalidCode' :
+          err.status === 409 ? 'lobby.closedRoom' : 'lobby.joinFailed');
+      }
+    }));
   }
 
   join(room: RoomSummary): void {

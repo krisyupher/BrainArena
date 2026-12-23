@@ -1,6 +1,7 @@
 using BrainArena.Application.Abstractions;
 using BrainArena.Application.Common;
 using BrainArena.Domain.Entities;
+using BrainArena.Application.Rooms;
 
 namespace BrainArena.Application.Chat;
 
@@ -21,10 +22,7 @@ public class ChatService(
         // during an active match, and whether they're playing or just spectating (product
         // decision: fairness during questions only restricts *players*' answers, not chat).
         // Private rooms stay membership-gated, same rule and "not found" wording as viewing one.
-        if (room.IsPrivate && room.Players.All(p => p.UserId != userId))
-        {
-            throw new AppException("Room not found.", 404);
-        }
+        RoomVisibility.EnsureVisible(room, userId);
 
         if (!rateLimiter.TryConsume(userId))
         {
@@ -58,11 +56,14 @@ public class ChatService(
             .ToList();
     }
 
-    public async Task ReportMessageAsync(Guid messageId, CancellationToken ct = default)
+    public async Task ReportMessageAsync(Guid messageId, Guid userId, CancellationToken ct = default)
     {
         var message = await chat.GetByIdAsync(messageId, ct)
             ?? throw new AppException("Message not found.", 404);
 
+        var room = await rooms.GetByIdAsync(message.RoomId, ct)
+            ?? throw new AppException("Room not found.", 404);
+        RoomVisibility.EnsureVisible(room, userId);
         message.IsReported = true;
         await chat.SaveChangesAsync(ct);
     }

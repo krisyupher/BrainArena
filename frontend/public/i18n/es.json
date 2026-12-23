@@ -58,6 +58,12 @@
     }
   },
   "lobby": {
+    "privateCode": "Código de sala privada",
+    "joinPrivate": "Unirse con código",
+    "joining": "Entrando…",
+    "invalidCode": "Revisa el código de seis caracteres que te compartió el anfitrión.",
+    "closedRoom": "La sala está llena o la partida ya comenzó.",
+    "joinFailed": "No pudimos entrar. Espera un momento e inténtalo de nuevo.",
     "eyebrow": "Lobby multijugador",
     "title": "Salas",
     "createRoom": "Crear sala",

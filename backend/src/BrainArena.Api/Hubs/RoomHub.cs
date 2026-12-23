@@ -86,7 +86,7 @@ public class RoomHub(
         RoomDetailDto room;
         try
         {
-            room = await roomService.GetRoomDetailAsync(roomId);
+            room = await roomService.GetVisibleRoomDetailAsync(roomId, userId);
             if (room.Players.All(p => p.UserId != userId))
             {
                 throw new HubException("You are not a member of this room.");
@@ -218,7 +218,7 @@ public class RoomHub(
     {
         try
         {
-            await chatService.ReportMessageAsync(messageId);
+            await chatService.ReportMessageAsync(messageId, Context.User!.GetUserId());
         }
         catch (AppException ex)
         {
@@ -231,14 +231,14 @@ public class RoomHub(
     /// <summary>
     /// A small fixed-emoji reaction, targeted at a competitor tile — ephemeral (never persisted),
     /// broadcast to the whole room group so everyone sees the same animated burst. Same "any
-    /// registered user, player or spectator" gating as chat; no room-membership check since it's
-    /// low-stakes and cosmetic only.
+    /// registered user, player or spectator" gating as chat, subject to room visibility.
     /// </summary>
     [Authorize(Policy = AuthPolicies.RegisteredUser)]
     public async Task SendReaction(Guid roomId, Guid targetUserId, string emoji)
     {
         try
         {
+            await roomService.GetVisibleRoomDetailAsync(roomId, Context.User!.GetUserId());
             ReactionValidation.Validate(emoji);
         }
         catch (AppException ex)

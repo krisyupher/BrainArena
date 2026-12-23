@@ -11,6 +11,7 @@ public interface IRoomService
     /// </summary>
     Task<CreateRoomResult> CreateRoomAsync(Guid? hostUserId, CreateRoomRequest request, CancellationToken ct = default);
     Task<RoomDetailDto> JoinRoomAsync(Guid userId, Guid roomId, CancellationToken ct = default);
+    Task<RoomDetailDto> JoinByCodeAsync(Guid userId, string code, CancellationToken ct = default);
     Task LeaveRoomAsync(Guid userId, Guid roomId, CancellationToken ct = default);
     Task<RoomDetailDto> GetRoomByShareCodeAsync(string shareCode, CancellationToken ct = default);
     Task<RoomDetailDto> GetRoomDetailAsync(Guid roomId, CancellationToken ct = default);

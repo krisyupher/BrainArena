@@ -32,7 +32,14 @@ public class RoomsController(
         return Ok(await roomService.GetVisibleRoomDetailAsync(id, User.GetUserIdOrNull(), ct));
     }
 
+    [HttpPost("join-by-code")]
+    [Authorize(Policy = AuthPolicies.RegisteredUser)]
+    [EnableRateLimiting(RateLimitPolicies.RoomCreation)]
+    public async Task<ActionResult<RoomDetailDto>> JoinByCode(JoinByCodeRequest request, CancellationToken ct) =>
+        Ok(await roomService.JoinByCodeAsync(User.GetUserId(), request.Code, ct));
+
     [HttpGet("by-code/{code}")]
+    [EnableRateLimiting(RateLimitPolicies.RoomCreation)]
     [Authorize(Policy = AuthPolicies.RegisteredUser)]
     public async Task<ActionResult<RoomDetailDto>> GetByCode(string code, CancellationToken ct)
     {
@@ -58,6 +65,7 @@ public class RoomsController(
     [HttpGet("{id:guid}/results")]
     public async Task<ActionResult<MatchResultsDto>> GetResults(Guid id, CancellationToken ct)
     {
+        await roomService.GetVisibleRoomDetailAsync(id, User.GetUserId(), ct);
         return Ok(await matchResultsService.GetResultsByRoomAsync(id, ct));
     }
 
