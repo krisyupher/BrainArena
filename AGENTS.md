@@ -598,8 +598,10 @@ join a buyer's server; guests can't buy at all (`AuthPolicies.RegisteredUser` on
 placeholders to confirm before opening real payments.
 
 **Payments go through `IPaymentGateway`**, chosen by `Store:PaymentProvider`:
-- `Simulated` (default in `appsettings.json`): purchases complete instantly, nothing is charged. The
-  catalog reports `paymentMode: "Simulated"` and the store page shows a test-mode banner.
+- `Disabled` is the production default. The catalog, free minutes and existing ownership remain
+  available. New purchases return 503 without creating an order. See `docs/produccion.md`.
+- `Simulated` is the default in `appsettings.Development.json`. Purchases complete instantly without
+  a charge. The catalog reports `paymentMode: "Simulated"` and the store page shows a test-mode banner.
 - `MercadoPago` (Checkout Pro, Colombia — PSE and cards): the purchase stays `Pending` and the frontend
   redirects to `init_point`. Configure `MercadoPago:AccessToken`, `WebhookSecret`, `PublicApiBaseUrl`
   (where Mercado Pago can reach the webhook) and `FrontendBaseUrl` (where buyers return). `back_urls`
