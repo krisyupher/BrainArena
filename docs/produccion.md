@@ -41,7 +41,8 @@ de EF Core que se ejecutan en cada arranque normal.
   Render con la variable `RENDER`, que el propio servicio define. No actives `ForwardedHeaders` allí.
 - La base real de Render se usa con su nombre privado (`dpg-…-a`, sin dominio), que solo existe dentro de
   su red y tiene un certificado autofirmado. Solo en ese caso la API acepta `SSL Mode=Require`. Con el
-  nombre público sigue exigiendo `VerifyFull`. Desactiva el acceso externo a esa base.
+  nombre público sigue exigiendo `VerifyFull`. En `ConnectionStrings__Default` se puede pegar tal cual la
+  "Internal Database URL" de Render (`postgresql://…`). Desactiva el acceso externo a esa base.
 - La API abre como máximo 20 conexiones a PostgreSQL. Para otro valor, añade `Maximum Pool Size`.
 - `/health/live` comprueba el proceso y sirve como ruta de salud del proveedor. `/health/ready`
   comprueba también la base. No la consultes de forma continua: mantendría Neon encendida.

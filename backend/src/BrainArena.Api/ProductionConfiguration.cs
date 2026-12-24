@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Mail;
 using System.Text;
 using BrainArena.Application.Abstractions;
+using BrainArena.Infrastructure.Data;
 using Npgsql;
 
 namespace BrainArena.Api;
@@ -87,7 +88,7 @@ internal static class ProductionConfiguration
             return false;
         try
         {
-            var db = new NpgsqlConnectionStringBuilder(value);
+            var db = new NpgsqlConnectionStringBuilder(PostgresConnection.Normalize(value));
             return !string.IsNullOrWhiteSpace(db.Host) && !string.IsNullOrWhiteSpace(db.Database) &&
                    !string.IsNullOrWhiteSpace(db.Username) && !string.IsNullOrWhiteSpace(db.Password) &&
                    db.Password != "brainarena_dev_password" &&

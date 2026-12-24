@@ -20,7 +20,7 @@ public static class DependencyInjection
     public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration config)
     {
         services.AddDbContext<BrainArenaDbContext>(options =>
-            options.UseNpgsql(PooledConnectionString(config.GetConnectionString("Default"))));
+            options.UseNpgsql(PooledConnectionString(PostgresConnection.Normalize(config.GetConnectionString("Default")))));
 
         services.Configure<JwtOptions>(config.GetSection(JwtOptions.SectionName));
 
