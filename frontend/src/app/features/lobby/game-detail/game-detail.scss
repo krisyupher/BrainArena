@@ -6,6 +6,9 @@
   padding: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
+  // The native scrollbar is white on Windows, whatever the theme.
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-muted) var(--color-surface);
   color: var(--color-text);
   background: var(--color-surface);
   border: 1px solid var(--color-border-strong);
