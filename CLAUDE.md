@@ -768,6 +768,14 @@ are anonymous; `GET /api/ratings/me` needs a registered user. **Frontend:** `/ra
 shows your overall + every mode (unplayed ones at a provisional 1200) with a "Buscar rival" per mode,
 and a leaderboard with one tab per scope; the lobby banner has "Buscar rival" for the featured game.
 
+### Deployment: staging first, always
+
+Two separate environments: **test** (`staging`: Vercel web, Render free API, Neon) and **production** (`main`:
+https://brainarena.net, https://api.brainarena.net and PostgreSQL, all on Render). Every change goes through a PR
+to `staging` and is checked in the test environment before a `staging` → `main` PR. Merging to `main` does not
+publish: production deploys are manual, outside live matches (a restart drops them). Steps, settings, DNS,
+rollback and pending work are in `docs/despliegue.md`; update it when any of that changes.
+
 ### Operational notes
 
 - 2026-12-20: Windows Application Control blocked *every* freshly built backend DLL (tests and

@@ -84,7 +84,8 @@ account needed), and a full visual/theming redesign on top:
 
 ## Production configuration
 
-See [the production guide](docs/produccion.md) and [API environment template](.env.production.example).
+Live at https://brainarena.net. To release a change, follow [the deployment guide](docs/despliegue.md).
+See also [the production guide](docs/produccion.md) and [API environment template](.env.production.example).
 Production requires an explicit host list, HTTPS browser origin, PostgreSQL connection with verified
 TLS and a private JWT key. The first admin is optional and requires both email and password.
 The API image accepts `--check-config` to validate settings offline before migrations or seeding.
@@ -268,7 +269,7 @@ afterward is remembered (`localStorage`) and takes over from then on.
 
 ## Historical deployment notes (2026-12-19)
 
-These observations predate the production checks above. Follow [the current guide](docs/produccion.md)
+These observations predate the production checks above. Follow [the deployment guide](docs/despliegue.md)
 before releasing this branch.
 
 ### Setup at that date
