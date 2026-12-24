@@ -9,6 +9,10 @@ Eres un tester de experiencia de usuario. Vas a probar **BrainArena**, una app w
 - Para jugar contra alguien necesitas **dos sesiones a la vez**: una ventana normal y una de incógnito (o dos navegadores), cada una con una cuenta distinta.
 - El inicio de sesión con Google, Facebook o celular probablemente no esté configurado en local. Si los botones no aparecen, anótalo como observación, no como error.
 
+> **Desde el 24 de diciembre de 2026 todo es gratis** (`FreePlay:EverythingFree`): sin límite de tiempo, sin compras
+> y con todos los estilos disponibles, también sin cuenta. No apliques lo que se dice abajo sobre los 20 minutos y
+> las compras, ni los escenarios 8 y 10: solo comprueba que la tienda no muestre precios ni botones de compra.
+
 ## Qué es la app (lo que un usuario debería entender sin ayuda)
 
 - Se juega en **salas**: multijugador (varias personas), **práctica en solitario** (un jugador, empieza de inmediato) y **torneos** por eliminación.

@@ -66,6 +66,27 @@ describe('StorePage', () => {
     http.verify();
   });
 
+  it('shows no prices, limits or purchases while everything is free', async () => {
+    const { fixture, http } = await createStore();
+    http.expectOne('/api/store/products').flush({
+      ...catalog,
+      paymentMode: 'Free',
+      products: catalog.products.map((p) => ({ ...p, owned: true, priceCop: 0, freeSecondsLeft: null }))
+    });
+    fixture.detectChanges();
+
+    const page = fixture.nativeElement as HTMLElement;
+    expect(page.querySelector('.store-intro')?.textContent).toContain('store.everythingFree');
+    expect(page.querySelector('.owned-tag')?.textContent).toContain('store.free');
+    expect(page.querySelector('.product-price, .free-left, .store-note, .store-test-banner')).toBeNull();
+    // Every style can be applied right away; games have nothing to press.
+    expect(page.querySelectorAll('.product-card:not(.style-card) button').length).toBe(0);
+    fixture.componentInstance.applyStyle('neon');
+    expect(document.documentElement.getAttribute('data-theme')).toBe('neon');
+    fixture.componentInstance.buy('equations');
+    http.verify();
+  });
+
   it('shows owned products without a buy button and offers buy for the rest', async () => {
     const { fixture, http } = await createStore();
     http.expectOne('/api/store/products').flush(catalog);

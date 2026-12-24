@@ -36,8 +36,6 @@ public class TournamentFlowTests(IntegrationTestFactory factory) : IClassFixture
             players.Add(await RegisterAsync(client, $"tourney{i}"));
         }
 
-        // Every game is a store product, and tournaments need it bought (purchases are simulated in tests).
-        (await PostAsync(client, players[0].Token, $"/api/store/products/{CalculationGameMode.Key}/purchase")).EnsureSuccessStatusCode();
 
         var createResponse = await PostAsync(client, players[0].Token, "/api/tournaments", new
         {

@@ -14,7 +14,7 @@
         <span>{{ 'lobby.hero.open' | transloco: { count: waitingCount(featuredMode) } }}</span>
         @switch (access(featuredMode).state) {
           @case ('owned') {
-            <span class="hero-access">{{ 'lobby.access.unlimited' | transloco }}</span>
+            <span class="hero-access">{{ (everythingFree() ? 'lobby.access.free' : 'lobby.access.unlimited') | transloco }}</span>
           }
           @case ('free') {
             <span class="hero-access">{{ 'lobby.access.freeLeft' | transloco: { minutes: access(featuredMode).minutesLeft } }}</span>
@@ -66,8 +66,8 @@
     <section class="visitor-panel">
       <div>
         <h2>{{ 'lobby.visitor.title' | transloco }}</h2>
-        <p>{{ 'lobby.visitor.canDo' | transloco: { minutes: freeMinutesPerDay() } }}</p>
-        <p>{{ 'lobby.visitor.needAccount' | transloco }}</p>
+        <p>{{ (everythingFree() ? 'lobby.visitor.canDoFree' : 'lobby.visitor.canDo') | transloco: { minutes: freeMinutesPerDay() } }}</p>
+        <p>{{ (everythingFree() ? 'lobby.visitor.needAccountFree' : 'lobby.visitor.needAccount') | transloco }}</p>
       </div>
       <div class="visitor-actions">
         <a class="btn-join" routerLink="/register">{{ 'lobby.visitor.register' | transloco }}</a>
@@ -98,7 +98,7 @@
     <div class="row-head">
       <div>
         <h2>{{ 'lobby.rows.myGames' | transloco }}</h2>
-        <p class="row-hint">{{ 'lobby.rows.myGamesHint' | transloco: { minutes: freeMinutesPerDay() } }}</p>
+        <p class="row-hint">{{ (everythingFree() ? 'lobby.rows.myGamesHintFree' : 'lobby.rows.myGamesHint') | transloco: { minutes: freeMinutesPerDay() } }}</p>
       </div>
       <div class="row-arrows">
         <button type="button" class="arrow" [attr.aria-label]="'lobby.scrollPrev' | transloco" (click)="scrollRow(gamesTrack, -1)">‹</button>
@@ -117,7 +117,7 @@
           >
             @switch (game.state) {
               @case ('owned') {
-                <span class="access-badge owned">{{ 'lobby.access.owned' | transloco }}</span>
+                <span class="access-badge owned">{{ (everythingFree() ? 'store.free' : 'lobby.access.owned') | transloco }}</span>
               }
               @case ('free') {
                 <span class="access-badge">{{ 'lobby.access.freeLeft' | transloco: { minutes: game.minutesLeft } }}</span>
@@ -262,7 +262,9 @@
         <li class="row-empty">
           {{ 'lobby.noTournaments' | transloco }}
           @if (auth.isRegistered()) {
-            <span class="empty-hint">{{ 'lobby.tournamentsNeedGame' | transloco }}</span>
+            @if (!everythingFree()) {
+              <span class="empty-hint">{{ 'lobby.tournamentsNeedGame' | transloco }}</span>
+            }
             <button type="button" class="secondary empty-action" (click)="openCreate(null, 'tournament')">
               {{ 'lobby.createTournament' | transloco }}
             </button>
