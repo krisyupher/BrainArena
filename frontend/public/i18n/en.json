@@ -143,7 +143,46 @@
       "login": "Log in"
     },
     "tournamentsNeedGame": "To create a tournament you need to have bought that game.",
-    "loginForTournaments": "Log in to create or join tournaments"
+    "loginForTournaments": "Log in to create or join tournaments",
+    "detail": {
+      "close": "Close",
+      "back": "Back to details",
+      "howTo": "How to play",
+      "rooms": "Matches of this game",
+      "noRooms": "Nobody is playing this right now. Be the first!"
+    },
+    "howTo": {
+      "multiple-choice": {
+        "1": "Read the question and look at the four options.",
+        "2": "Pick one before time runs out.",
+        "3": "Each correct answer is worth 100 points, plus up to 50 for speed."
+      },
+      "calculation": {
+        "1": "An arithmetic problem appears on screen.",
+        "2": "Solve it in your head and type the result.",
+        "3": "Each correct answer is worth 100 points, plus up to 50 for speed."
+      },
+      "flash-arithmetic": {
+        "1": "Watch the numbers: they appear one at a time and vanish.",
+        "2": "Add them up in your head as they go by.",
+        "3": "Type the total at the end. Being fast earns more points."
+      },
+      "simon-memory": {
+        "1": "Watch which colours light up and in what order.",
+        "2": "When the sequence ends, tap the colours in the same order.",
+        "3": "Only a fully correct sequence counts. Being fast earns more points."
+      },
+      "equations": {
+        "1": "An equation with letters appears, such as a·x + b = c.",
+        "2": "Solve for x and type the solution, for example (c - b)/a.",
+        "3": "Any equivalent form counts. Being fast earns more points."
+      },
+      "transcription": {
+        "1": "Listen to the audio carefully.",
+        "2": "Type exactly what you hear, with accents and punctuation.",
+        "3": "You earn points for how close your text is to the original."
+      }
+    }
   },
   "createRoom": {
     "title": "Create room",

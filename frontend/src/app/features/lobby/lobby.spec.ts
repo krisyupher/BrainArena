@@ -98,7 +98,7 @@ describe('Lobby', () => {
     expect(component.liveCount('multiple-choice')).toBe(1);
   });
 
-  it('lists every game in "My games": owned first, out of free time last and sent to the store', () => {
+  it('lists every game in "My games": owned first, out of free time last', async () => {
     httpMock.expectOne('/api/rooms').flush([]);
     httpMock.expectOne('/api/tournaments').flush([]);
     const game = (key: string, owned: boolean, freeSecondsLeft: number | null) =>
@@ -116,17 +116,54 @@ describe('Lobby', () => {
     expect(games[games.length - 1].mode).toBe('multiple-choice');
     expect(component.access('calculation')).toEqual({ mode: 'calculation', state: 'free', minutesLeft: 10 });
 
-    const router = TestBed.inject(Router);
-    const navigate = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+    // Out of time: its details open (they say so) instead of the setup form.
     component.playGame(component.access('multiple-choice'));
-    expect(navigate).toHaveBeenCalledWith(['/tienda']);
-    expect(component.showCreateForm()).toBe(false);
+    await fixture.whenStable();
+    expect(component.selectedMode()).toBe('multiple-choice');
+    expect(component.detailStage()).toBe('info');
 
     component.playGame(component.access('calculation'));
-    expect(component.showCreateForm()).toBe(true);
-    expect(component.createMode()).toBe('calculation');
+    await fixture.whenStable();
+    expect(component.selectedMode()).toBe('calculation');
+    expect(component.detailStage()).toBe('setup');
     // Not signed in in this test, so only solo practice is offered.
     expect(component.createKind()).toBe('solitary');
     httpMock.match(() => true).forEach((req) => req.flush({ products: [], paymentMode: 'Simulated', freeMinutesPerDay: 20 }));
+  });
+
+  it('opens a game window from its card, keeps it in the URL and closes it from there', async () => {
+    const room = (id: string, gameMode: string, status: string) => ({
+      id, name: id, topic: 'Math', gameMode, questionCount: 10, secondsPerQuestion: 20,
+      playerCount: 2, maxPlayers: 4, status, isPrivate: false, kind: 'Multiplayer', difficulty: 'Medium'
+    });
+    httpMock.expectOne('/api/rooms').flush([
+      room('live', 'equations', 'InProgress'), room('open', 'equations', 'Waiting'), room('other', 'calculation', 'Waiting')
+    ]);
+    httpMock.expectOne('/api/tournaments').flush([]);
+    flushCatalog();
+    fixture.detectChanges();
+    const element: HTMLElement = fixture.nativeElement;
+    expect(element.querySelector('app-game-detail')).toBeNull();
+
+    element.querySelector<HTMLButtonElement>('button.game-card.art-equations')!.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(TestBed.inject(Router).url).toContain('juego=equations');
+    expect(element.querySelectorAll('app-game-detail .steps li').length).toBe(3);
+    // Only this game's rooms, the joinable one first.
+    expect([...element.querySelectorAll('app-game-detail .room-name')].map((e) => e.textContent)).toEqual(['open', 'live']);
+
+    // The setup form appears inside the window, without asking for the game again.
+    element.querySelector<HTMLButtonElement>('app-game-detail .play')!.click();
+    fixture.detectChanges();
+    flushCatalog();
+    expect(element.querySelector('app-game-detail app-create-game-form')).not.toBeNull();
+    expect(element.querySelector('app-game-detail select[formControlName="gameMode"]')).toBeNull();
+
+    element.querySelector<HTMLButtonElement>('app-game-detail .close')!.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(TestBed.inject(Router).url).not.toContain('juego');
+    expect(element.querySelector('app-game-detail')).toBeNull();
   });
 });

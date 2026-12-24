@@ -143,7 +143,46 @@
       "login": "Iniciar sesión"
     },
     "tournamentsNeedGame": "Para crear un torneo necesitas haber comprado ese juego.",
-    "loginForTournaments": "Inicia sesión para crear o unirte a torneos"
+    "loginForTournaments": "Inicia sesión para crear o unirte a torneos",
+    "detail": {
+      "close": "Cerrar",
+      "back": "Volver a los detalles",
+      "howTo": "Cómo se juega",
+      "rooms": "Partidas de este juego",
+      "noRooms": "Nadie está jugando esto ahora mismo. ¡Empieza tú!"
+    },
+    "howTo": {
+      "multiple-choice": {
+        "1": "Lee la pregunta y mira las cuatro opciones.",
+        "2": "Elige una antes de que se acabe el tiempo.",
+        "3": "Cada acierto vale 100 puntos, y hasta 50 más si respondes rápido."
+      },
+      "calculation": {
+        "1": "Aparece una operación en la pantalla.",
+        "2": "Resuélvela mentalmente y escribe el resultado.",
+        "3": "Cada acierto vale 100 puntos, y hasta 50 más si respondes rápido."
+      },
+      "flash-arithmetic": {
+        "1": "Mira los números: aparecen de uno en uno y desaparecen.",
+        "2": "Súmalos en tu mente mientras pasan.",
+        "3": "Al final escribe el total. Si eres rápido ganas más puntos."
+      },
+      "simon-memory": {
+        "1": "Mira qué colores se encienden y en qué orden.",
+        "2": "Cuando termine la secuencia, toca los colores en el mismo orden.",
+        "3": "Solo cuenta si la secuencia completa es correcta. Si eres rápido ganas más puntos."
+      },
+      "equations": {
+        "1": "Aparece una ecuación con letras, como a·x + b = c.",
+        "2": "Despeja x y escribe la solución, por ejemplo (c - b)/a.",
+        "3": "Vale cualquier forma equivalente. Si eres rápido ganas más puntos."
+      },
+      "transcription": {
+        "1": "Escucha el audio con atención.",
+        "2": "Escribe exactamente lo que oyes, con tildes y puntuación.",
+        "3": "Ganas puntos según lo parecido que sea tu texto al original."
+      }
+    }
   },
   "createRoom": {
     "title": "Crear sala",

@@ -21,14 +21,16 @@
         }
       </div>
 
-      <label>
-        {{ 'createRoom.gameMode' | transloco }}
-        <select formControlName="gameMode">
-          @for (mode of gameModes; track mode) {
-            <option [value]="mode">{{ 'createRoom.gameModeOption.' + mode | transloco }}</option>
-          }
-        </select>
-      </label>
+      @if (!gameModeFixed()) {
+        <label>
+          {{ 'createRoom.gameMode' | transloco }}
+          <select formControlName="gameMode">
+            @for (mode of gameModes; track mode) {
+              <option [value]="mode">{{ 'createRoom.gameModeOption.' + mode | transloco }}</option>
+            }
+          </select>
+        </label>
+      }
 
       @if (lockReason; as reason) {
         <p class="store-lock">

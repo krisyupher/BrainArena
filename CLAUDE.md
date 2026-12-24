@@ -343,6 +343,11 @@ old separate `/tournaments` list page (still just `/tournaments/:id` for viewing
 `CreateGameForm` preset via its `initialGameMode` input), live matches to watch as a spectator
 (`InProgress` multiplayer rooms → `/rooms/:id`), open rooms, tournaments. `?tab=` now only presets the
 form's kind. The tab description that follows is historical.
+**Game window (2026-12-24):** choosing a game opens `GameDetail` (`features/lobby/game-detail/`), a native modal
+`<dialog>` over the lobby with the game's art, how to play (`lobby.howTo.<mode>.1..3`), its rooms, and the create
+form as a second stage (`gameModeFixed` hides the game select). The open game lives in the URL (`?juego=<mode>`),
+so the browser's back button closes it. Card art is global (`src/game-art.scss`). Only "Crear torneo", which has no
+game chosen yet, still opens the form inline on the lobby.
 `Lobby` had three tabs (`activeTab` signal: `'multiplayer' | 'tournament' | 'solitary'`, seedable
 from a `?tab=` query param — `tournament-detail`'s back-link uses this to land back on the right
 tab) fetching `RoomService.getOpenRooms()` (filtered client-side to `kind === 'Multiplayer'`) and

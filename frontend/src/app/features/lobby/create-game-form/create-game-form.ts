@@ -35,6 +35,9 @@ export class CreateGameForm implements OnInit {
   /** Pre-selects the game mode when the form is opened from one of the lobby's game cards. */
   readonly initialGameMode = input<GameMode | null>(null);
 
+  /** The game is already chosen (its detail window is open), so the form doesn't ask for it again. */
+  readonly gameModeFixed = input(false);
+
   readonly roomCreated = output<string>();
   readonly solitaryStarted = output<string>();
   readonly tournamentCreated = output<string>();
