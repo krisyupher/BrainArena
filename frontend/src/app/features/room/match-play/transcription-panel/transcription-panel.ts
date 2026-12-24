@@ -2,6 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Component, computed, effect, inject, input, output, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { backendUrl } from '../../../../core/backend';
 import { QuestionRevealedEvent, QuestionStartedEvent } from '../../../../core/models/match.model';
 import { ErrorBanner } from '../../../../shared/error-banner/error-banner';
 
@@ -28,7 +29,7 @@ export class TranscriptionPanel {
   readonly audioFailed = signal(false);
 
   /** The server streams the recording only while this question is open, so a replay after closing gets nothing. */
-  readonly audioUrl = computed(() => `/api/matches/questions/${this.question().matchQuestionId}/audio`);
+  readonly audioUrl = computed(() => backendUrl(`/api/matches/questions/${this.question().matchQuestionId}/audio`));
 
   readonly answerControl = new FormControl('', { nonNullable: true, validators: [Validators.required] });
   // (ngSubmit) only exists under a FormGroupDirective — without one, the native submit reloads the page.

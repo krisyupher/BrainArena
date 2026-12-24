@@ -1,3 +1,4 @@
+using System.Net;
 using System.Threading.RateLimiting;
 using BrainArena.Api.Extensions;
 using Microsoft.AspNetCore.Mvc;
@@ -49,8 +50,18 @@ public static class RateLimitPolicies
     private static RateLimitingOptions Settings(HttpContext http) =>
         http.RequestServices.GetRequiredService<IOptions<RateLimitingOptions>>().Value;
 
-    private static string ClientIp(HttpContext http) =>
-        http.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+    /// <summary>
+    /// Behind Render every request arrives from its internal proxies, so all players would share one bucket. Its
+    /// edge overwrites CF-Connecting-IP, unlike X-Forwarded-For, which keeps whatever the client sent. Render sets
+    /// RENDER itself; anywhere else the header could be forged and is ignored.
+    /// </summary>
+    private static string ClientIp(HttpContext http)
+    {
+        var onRender = http.RequestServices.GetRequiredService<IConfiguration>()["RENDER"] == "true";
+        return onRender && IPAddress.TryParse(http.Request.Headers["CF-Connecting-IP"], out var client)
+            ? client.ToString()
+            : http.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+    }
 
     private static RateLimitPartition<string> Bucket(string key, TokenBucket settings) =>
         RateLimitPartition.GetTokenBucketLimiter(key, _ => new TokenBucketRateLimiterOptions

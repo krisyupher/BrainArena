@@ -28,6 +28,21 @@ confianza de solo lectura e indica `Root Certificate=/ruta/ca.crt`. La validaci�
 cuando se desactiva la negociación GSS. El usuario de la API necesita permisos para las migraciones
 de EF Core que se ejecutan en cada arranque normal.
 
+## Ambientes en Render
+
+| Ambiente | Rama | Web | API |
+| --- | --- | --- | --- |
+| Pruebas | `staging` | `https://brain-arena-sepia.vercel.app` | `https://brainarena-api-eu56.onrender.com` |
+| Real (pendiente) | `main` | `https://brainarena.net` | `https://api.brainarena.net` |
+
+- La web llama directamente a la API de su ambiente. La lista está en `frontend/src/app/core/backend.ts`.
+  Cada API acepta un solo origen en `Cors__AllowedOrigin`.
+- En Render, los límites por persona usan `CF-Connecting-IP`, que su red sobrescribe. La API detecta
+  Render con la variable `RENDER`, que el propio servicio define. No actives `ForwardedHeaders` allí.
+- La API abre como máximo 20 conexiones a PostgreSQL. Para otro valor, añade `Maximum Pool Size`.
+- `/health/live` comprueba el proceso y sirve como ruta de salud del proveedor. `/health/ready`
+  comprueba también la base. No la consultes de forma continua: mantendría Neon encendida.
+
 ## Acceso y servicios opcionales
 
 - **Administrador inicial.** Para una base nueva, define juntos `Admin__Email` y `Admin__Password`.
