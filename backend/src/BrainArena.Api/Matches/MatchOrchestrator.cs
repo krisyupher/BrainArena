@@ -104,8 +104,10 @@ public class MatchOrchestrator(
 
         lock (state.Gate)
         {
+            var wasConnected = player.IsConnected;
             player.IsConnected = true;
             player.DisconnectedAt = null;
+            if (!wasConnected) BroadcastConnection(roomId, player);
 
             var scoreboard = state.BuildScoreboard();
 
@@ -131,6 +133,16 @@ public class MatchOrchestrator(
             };
         }
     }
+
+    /// <summary>
+    /// Tells everyone in the room right away; otherwise a player who arrives after the others got their
+    /// scoreboard (whoever filled the room always does) looks disconnected until the first reveal.
+    /// Called under the state's gate, so changes go out in order. Not awaited: a failed send only
+    /// delays the update until that reveal.
+    /// </summary>
+    private void BroadcastConnection(Guid roomId, PlayerRuntime player) =>
+        _ = hub.Clients.Group(RoomHub.RoomGroupName(roomId)).SendAsync(
+            "PlayerConnectionChanged", new PlayerConnectionPayload(roomId, player.UserId, player.IsConnected));
 
     public MatchSpectatorSyncPayload? Snapshot(Guid roomId)
     {
@@ -191,8 +203,10 @@ public class MatchOrchestrator(
             {
                 // A replacement connection may have joined since the old one was removed.
                 if (connectionTracker.IsInRoom(roomId, userId)) return;
+                var wasConnected = player.IsConnected;
                 player.IsConnected = false;
                 player.DisconnectedAt = clock.GetUtcNow();
+                if (wasConnected) BroadcastConnection(roomId, player);
                 state.CloseQuestionIfEveryoneAnswered();
             }
         }

@@ -76,6 +76,12 @@ export interface QuestionReviewEntry {
   explanation: string;
 }
 
+/** A player arrived at or dropped out of the running match. */
+export interface PlayerConnectionEvent {
+  userId: string;
+  isConnected: boolean;
+}
+
 export interface MatchEndedEvent {
   matchId: string;
   ranking: RankingEntry[];

@@ -149,6 +149,10 @@ Hub methods are REST-adjacent commands (`StartNow`, `SubmitAnswer`, `JoinRoomGro
 `LeaveRoomGroup`); room CRUD (`create`, `join`) stays on the REST `RoomsController` — that split
 (REST for setup, hub for live gameplay) is intentional.
 
+`PlayerConnectionChanged` (`MatchOrchestrator.Join`/`MarkDisconnected`, only on an actual change) keeps the
+scoreboard's connected flag live. The player who fills a room always arrives after the match has started, so
+without it the others saw them as disconnected until the first reveal.
+
 ### Spectator mode: anonymous viewing without a class-level `[Authorize]`
 
 Anyone can browse the public room list and watch a live match without an account — only actually
