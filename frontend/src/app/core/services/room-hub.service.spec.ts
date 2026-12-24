@@ -1,7 +1,14 @@
 import { TestBed } from '@angular/core/testing';
 import { HubConnection, HubConnectionBuilder, HubConnectionState } from '@microsoft/signalr';
 import { AuthService } from './auth.service';
-import { RoomHubService } from './room-hub.service';
+import { RoomHubService, roomHubUrl } from './room-hub.service';
+
+it('uses direct SignalR only on the exact staging origin', () => {
+  expect(roomHubUrl('https://brain-arena-sepia.vercel.app')).toBe('https://brainarena-api-eu56.onrender.com/hubs/room');
+  for (const origin of ['http://localhost:4200', 'https://brainarena.net', 'https://brain-arena-sepia.vercel.app.example.org']) {
+    expect(roomHubUrl(origin)).toBe('/hubs/room');
+  }
+});
 
 describe('RoomHubService room isolation', () => {
   afterEach(() => vi.restoreAllMocks());
