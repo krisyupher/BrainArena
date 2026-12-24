@@ -194,6 +194,12 @@ export class MatchPlay implements OnInit, OnDestroy {
     );
 
     this.subscriptions.add(
+      this.roomHub.playerConnectionChanged.subscribe(({ userId, isConnected }) =>
+        this.scoreboard.update((entries) => entries.map((e) => (e.userId === userId ? { ...e, isConnected } : e)))
+      )
+    );
+
+    this.subscriptions.add(
       this.roomHub.matchEnded.subscribe(() => {
         this.router.navigate(['/rooms', this.roomId, 'results']);
       })

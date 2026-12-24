@@ -42,6 +42,9 @@ public record AnswerWindowOpenedPayload(Guid MatchQuestionId, DateTimeOffset End
 
 public record ScoreboardEntry(Guid UserId, string DisplayName, int Score, bool IsConnected);
 
+/// <summary>A player arrived at or dropped out of a running match, so standings already on screen can show it.</summary>
+public record PlayerConnectionPayload(Guid RoomId, Guid UserId, bool IsConnected);
+
 public record QuestionRevealPayload(
     Guid MatchId,
     Guid MatchQuestionId,
