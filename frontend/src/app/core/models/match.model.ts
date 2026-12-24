@@ -24,6 +24,8 @@ export interface FlashNumberEvent {
   count: number;
   value: number;
   visibleMs: number;
+  /** What to do with the number: +, −, × or ÷. Null for the one a round starts from. */
+  operation?: string | null;
 }
 
 /** Answering (and the speed-bonus clock) opens only after the last flashed number. */

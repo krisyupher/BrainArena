@@ -46,10 +46,10 @@ account needed), and a full visual/theming redesign on top:
   of typed. The header collapsed into a single settings dropdown (language, light/dark theme,
   admin link, logout), and the app now supports a light theme alongside the dark default.
 - **Phase 12 — flash mental arithmetic**: a third game mode — numbers flash on screen one at a
-  time and you type their sum. Works in multiplayer rooms, tournaments, and solo practice, with an
-  Easy/Medium/Hard difficulty picked at creation. In multiplayer and tournaments the difficulty is
-  fixed and every player sees the same numbers; in solo practice the level adapts live (up after a
-  correct answer, down after a miss), with a level/streak/best-streak/accuracy HUD. Solo practice
+  time, with sums, subtractions, multiplications and divisions as the level rises, and you type the
+  result. Works in multiplayer rooms, tournaments, and solo practice, with
+  a starting level taken from the players' rating. The level adapts live (up when somebody is right,
+  down when nobody is) and every player sees the same numbers, with a level/streak/best-streak/accuracy HUD. Solo practice
   no longer needs an account — starting one anonymously creates a throwaway guest session behind
   the scenes.
 - **Phase 13 — fair play and abuse hardening**: flash-arithmetic numbers are streamed by the server

@@ -49,7 +49,7 @@ public class MatchFormatsTests
     {
         IGameMode mode = new IGameMode[]
         {
-            new CalculationGameMode(), new FlashArithmeticGameMode(), new SimonMemoryGameMode(new SimonMemoryOptions { RisingLength = false }), new EquationGameMode()
+            new CalculationGameMode(), new FlashArithmeticGameMode(new FlashArithmeticOptions { RisingOperations = false }), new SimonMemoryGameMode(new SimonMemoryOptions { RisingLength = false }), new EquationGameMode()
         }.Single(m => m.ModeKey == key);
         Room Room(MatchFormat format) => new()
         {

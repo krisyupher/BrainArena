@@ -101,7 +101,7 @@
     "games": {
       "multiple-choice": "Preguntas de cultura y materias con cuatro opciones. Responde rápido: la velocidad suma puntos.",
       "calculation": "Operaciones aritméticas generadas al momento. Escribe el resultado antes que nadie.",
-      "flash-arithmetic": "Los números aparecen de uno en uno, muy rápido. Súmalos de memoria.",
+      "flash-arithmetic": "Los números aparecen de uno en uno, muy rápido. Suma, resta, multiplica y divide de memoria.",
       "simon-memory": "Memoriza la secuencia de colores y repítela en el mismo orden.",
       "equations": "Despeja x y escribe la solución como expresión.",
       "transcription": "Escucha el audio y escríbelo tal cual."
@@ -169,8 +169,8 @@
       },
       "flash-arithmetic": {
         "1": "Mira los números: aparecen de uno en uno y desaparecen.",
-        "2": "Súmalos en tu mente mientras pasan.",
-        "3": "Al final escribe el total. En multijugador cada pregunta vale un punto, y si aciertan los dos se lo lleva el más rápido."
+        "2": "Haz cada operación en el orden en que aparece: empiezas con sumas de una cifra y, al acertar, llegan números más grandes, restas, multiplicaciones y divisiones.",
+        "3": "Al final escribe el resultado. En multijugador cada pregunta vale un punto, y si aciertan los dos se lo lleva el más rápido."
       },
       "simon-memory": {
         "1": "Mira qué colores se encienden y en qué orden. Cada acierto alarga la siguiente secuencia, hasta 100 colores.",
@@ -298,7 +298,7 @@
       "streak": "Racha",
       "bestStreak": "Mejor racha",
       "accuracy": "Precisión",
-      "sumPlaceholder": "Suma de los números"
+      "sumPlaceholder": "Resultado"
     },
     "simon": {
       "label": "Juego de memoria Simón",
@@ -436,8 +436,8 @@
         "description": "Memoriza la secuencia de colores y repítela. Cada ronda es más larga."
       },
       "flash-arithmetic": {
-        "name": "Suma rápida",
-        "description": "Los números aparecen en pantalla uno a uno. Escribe su suma lo más rápido que puedas."
+        "name": "Aritmética relámpago",
+        "description": "Los números aparecen en pantalla uno a uno. Suma, resta, multiplica y divide, y escribe el resultado lo más rápido que puedas."
       },
       "equations": {
         "name": "Resolver ecuaciones",

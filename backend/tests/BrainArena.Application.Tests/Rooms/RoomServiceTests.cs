@@ -27,7 +27,7 @@ public class RoomServiceTests
         var rooms = new FakeRoomRepository();
         var notifier = new FakeRoomNotifier();
         var matchOrchestrator = new FakeMatchOrchestrator();
-        var gameModeRegistry = new GameModeRegistry([new MultipleChoiceGameMode(new MultipleChoiceOptions()), new CalculationGameMode(), new FlashArithmeticGameMode(), new EquationGameMode()]);
+        var gameModeRegistry = new GameModeRegistry([new MultipleChoiceGameMode(new MultipleChoiceOptions()), new CalculationGameMode(), new FlashArithmeticGameMode(new FlashArithmeticOptions()), new EquationGameMode()]);
         var service = new RoomService(
             rooms, users, notifier, matchOrchestrator, gameModeRegistry,
             new FakePasswordHasher(), new FakeJwtTokenService(), new BrainArena.Application.Store.StoreService(store, new FakePaymentGateway(), TimeProvider.System, new BrainArena.Application.Store.FreePlayOptions()),

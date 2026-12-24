@@ -518,6 +518,13 @@ on a miss), while Multiplayer/Tournament use a **fixed** difficulty for the whol
 once at match start from the players' Elo (see "Difficulty follows Elo" below), identical for every
 player — a hard fairness requirement.
 
+**Since 2026-12-24 the rounds rise through the operations** (`FlashOperations`, 20 levels: one-digit sums, round
+tens, two digits, subtractions, multiplications, divisions, hundreds). Every kind of room is incremental: the
+level goes up when at least one player got the round right and down when nobody did, the same round for everyone.
+It starts at 1/2/5 by Elo. Each `FlashNumber` carries an `Operation`; operations apply in order to the running
+total, never by precedence. `FlashArithmetic:RisingOperations = false` in `appsettings.json` goes back to the
+sums-only game described in the rest of this section.
+
 **The JIT question-generation engine.** `MatchOrchestrator.StartMatchAsync` used to always call
 `IGameMode.PrepareQuestionsAsync` once, building every round upfront — impossible for live-adaptive
 difficulty, since round N+1's content depends on whether round N was answered correctly. `IGameMode`

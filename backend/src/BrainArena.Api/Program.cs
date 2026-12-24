@@ -66,6 +66,8 @@ builder.Services.AddSingleton(sp =>
     sp.GetRequiredService<IConfiguration>().GetSection(MultipleChoiceOptions.SectionName).Get<MultipleChoiceOptions>() ?? new MultipleChoiceOptions());
 builder.Services.AddSingleton(sp =>
     sp.GetRequiredService<IConfiguration>().GetSection(SimonMemoryOptions.SectionName).Get<SimonMemoryOptions>() ?? new SimonMemoryOptions());
+builder.Services.AddSingleton(sp =>
+    sp.GetRequiredService<IConfiguration>().GetSection(FlashArithmeticOptions.SectionName).Get<FlashArithmeticOptions>() ?? new FlashArithmeticOptions());
 builder.Services.Configure<GuestCleanupOptions>(builder.Configuration.GetSection(GuestCleanupOptions.SectionName));
 builder.Services.AddHostedService<GuestCleanupService>();
 builder.Services.AddBrainArenaRateLimiting(builder.Configuration);

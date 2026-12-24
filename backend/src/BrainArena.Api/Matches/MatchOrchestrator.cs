@@ -239,7 +239,7 @@ public class MatchOrchestrator(
 
             if (gameMode.RequiresIncrementalGeneration(room))
             {
-                // Live-adaptive difficulty (Solitary flash-arithmetic, Simon): only round 0's content can
+                // Live-adaptive difficulty (flash arithmetic, Simon): only round 0's content can
                 // be decided upfront — every later round depends on whether the previous one was
                 // answered correctly, which isn't known yet. RunMatchLoopAsync generates the rest
                 // just in time.
@@ -453,7 +453,8 @@ public class MatchOrchestrator(
                 // Kept as FlashNumber for compatibility with the existing flash-arithmetic UI.
                 // The payload's Value is mode-defined, so Simon uses it as a colour index.
                 "FlashNumber",
-                new FlashNumberPayload(matchQuestionId, position, flash.Numbers.Count, flash.Numbers[position], visibleMs));
+                new FlashNumberPayload(
+                    matchQuestionId, position, flash.Numbers.Count, flash.Numbers[position], visibleMs, flash.Operations?[position]));
 
             var isLast = position == flash.Numbers.Count - 1;
             await Task.Delay(isLast ? flash.VisibleFor : flash.VisibleFor + flash.GapAfter);

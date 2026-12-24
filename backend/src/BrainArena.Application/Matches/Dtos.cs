@@ -30,15 +30,16 @@ public record QuestionClientPayload(
 /// <summary>
 /// A question whose content the server reveals one item at a time on its own clock, instead of
 /// sending it whole. The value is mode-defined (a number for flash arithmetic, a colour index for
-/// Simon memory); answering opens only after the final item.
+/// Simon memory); answering opens only after the final item. Operations, when present, says what to do
+/// with each number (null for the one a round starts from).
 /// </summary>
-public record FlashSequence(IReadOnlyList<int> Numbers, TimeSpan VisibleFor, TimeSpan GapAfter)
+public record FlashSequence(IReadOnlyList<int> Numbers, TimeSpan VisibleFor, TimeSpan GapAfter, IReadOnlyList<string?>? Operations = null)
 {
     public TimeSpan TotalDuration => VisibleFor * Numbers.Count + GapAfter * Math.Max(0, Numbers.Count - 1);
 }
 
 /// <summary>One server-paced presentation item. The historic event name is retained for wire compatibility.</summary>
-public record FlashNumberPayload(Guid MatchQuestionId, int Position, int Count, int Value, int VisibleMs);
+public record FlashNumberPayload(Guid MatchQuestionId, int Position, int Count, int Value, int VisibleMs, string? Operation = null);
 
 public record AnswerWindowOpenedPayload(Guid MatchQuestionId, DateTimeOffset EndsAtUtc);
 

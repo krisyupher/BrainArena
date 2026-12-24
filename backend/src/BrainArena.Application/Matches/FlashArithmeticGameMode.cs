@@ -6,33 +6,43 @@ using BrainArena.Domain.Enums;
 
 namespace BrainArena.Application.Matches;
 
+/// <summary>Bound from the "FlashArithmetic" configuration section.</summary>
+public class FlashArithmeticOptions
+{
+    public const string SectionName = "FlashArithmetic";
+
+    /// <summary>
+    /// Rounds go from one-digit sums to subtractions, multiplications and divisions (<see cref="FlashOperations"/>):
+    /// up a level when somebody gets one right, down when nobody does, in every kind of room. Set to false to go back
+    /// to sums of 1-2 digit numbers only, which adapt to the answers just in Solitary.
+    /// </summary>
+    public bool RisingOperations { get; set; } = true;
+}
+
 /// <summary>
-/// Numbers flash on screen one at a time; the player types the sum once they're all shown. Like
-/// CalculationGameMode, every problem is a fresh, not-yet-persisted Question (Text = a
-/// comma-delimited number sequence, e.g. "23,7,45,12"; CorrectNumericAnswer = the sum). Text is
-/// never sent to clients while a question is live — MatchOrchestrator streams it one number at a
-/// time via GetFlashSequence, so the sum can't be read off the wire before the flash finishes.
+/// Numbers flash on screen one at a time; the player types the result once they're all shown. Like
+/// CalculationGameMode, every problem is a fresh, not-yet-persisted Question (Text = the comma-delimited
+/// steps, e.g. "23,+7,−5,×2"; CorrectNumericAnswer = the result). Text is never sent to clients while a
+/// question is live — MatchOrchestrator streams it one step at a time via GetFlashSequence, so the result
+/// can't be read off the wire before the flash finishes.
 ///
-/// Multiplayer/Tournament rooms use the ordinary upfront PrepareQuestionsAsync path — every round
-/// generated at the SAME fixed Level (derived from Room.Difficulty), identical for every player,
-/// a hard fairness requirement ("everyone sees the same numbers at the same time"). Solitary rooms
-/// use the incremental PrepareNextQuestionAsync path instead — Level adapts live, rising on a
-/// correct answer and dropping on a miss, since Solitary is always exactly 1 player and there's no
-/// fairness concern to protect.
+/// Rounds are generated one at a time and are identical for every player in the match, so moving the Level
+/// with the answers stays fair. With RisingOperations off, Multiplayer/Tournament rooms use the upfront
+/// PrepareQuestionsAsync path instead.
 ///
 /// Question.Difficulty (an existing int field, otherwise unused by this mode's siblings) is
 /// repurposed here as the per-round numeric Level carrier so ToClientPayload can tell the client
 /// what Level a round was — NOT the same concept as Domain.Enums.Difficulty (the Easy/Medium/Hard
-/// room-creation tier), which only ever picks the *starting/fixed* Level.
+/// tier taken from the players' rating), which only ever picks the *starting* Level.
 /// </summary>
-public class FlashArithmeticGameMode : IGameMode
+public class FlashArithmeticGameMode(FlashArithmeticOptions options) : IGameMode
 {
     public const string Key = "flash-arithmetic";
 
     private const int MinLevel = 1;
     private const int MaxLevel = 20;
 
-    // Number-count growth is capped — beyond this, further Level increases only speed up the
+    // The constants below only apply when RisingOperations is off. Number-count growth is capped — beyond this, further Level increases only speed up the
     // flash (see GetFlashSequence) rather than adding more numbers.
     private const int MinNumberCount = 3;
     private const int MaxNumberCount = 8;
@@ -57,7 +67,7 @@ public class FlashArithmeticGameMode : IGameMode
         return Task.FromResult<IReadOnlyList<Question>>(questions);
     }
 
-    public bool RequiresIncrementalGeneration(Room room) => room.Kind == RoomKind.Solitary;
+    public bool RequiresIncrementalGeneration(Room room) => options.RisingOperations || room.Kind == RoomKind.Solitary;
 
     public Task<(Question Question, int NextAdaptiveState)> PrepareNextQuestionAsync(
         Room room, int currentAdaptiveState, bool? previousAnswerWasCorrect, IQuestionRepository questionRepo, CancellationToken ct)
@@ -90,10 +100,16 @@ public class FlashArithmeticGameMode : IGameMode
     public FlashSequence GetFlashSequence(MatchQuestion matchQuestion)
     {
         var question = RequireQuestion(matchQuestion);
-        var numbers = question.Text.Split(',').Select(n => int.Parse(n, CultureInfo.InvariantCulture)).ToList();
-        var visibleMs = Math.Max(MinVisibleMs, BaseVisibleMs - question.Difficulty * VisibleMsPerLevel);
+        var steps = question.Text.Split(',').Select(ParseStep).ToList();
+        var visibleMs = options.RisingOperations
+            ? (int)FlashOperations.VisibleFor(question.Difficulty).TotalMilliseconds
+            : Math.Max(MinVisibleMs, BaseVisibleMs - question.Difficulty * VisibleMsPerLevel);
         var gapMs = Math.Max(MinGapMs, (int)Math.Round(visibleMs * GapRatio));
-        return new FlashSequence(numbers, TimeSpan.FromMilliseconds(visibleMs), TimeSpan.FromMilliseconds(gapMs));
+        return new FlashSequence(
+            steps.Select(s => s.Value).ToList(),
+            TimeSpan.FromMilliseconds(visibleMs),
+            TimeSpan.FromMilliseconds(gapMs),
+            steps.Select(s => s.Operation?.ToString()).ToList());
     }
 
     public QuestionRevealPayload ToRevealPayload(
@@ -121,7 +137,7 @@ public class FlashArithmeticGameMode : IGameMode
         return new QuestionReviewEntry(
             index,
             Key,
-            question.Text,
+            question.Text.Replace(",", ", "),
             null,
             null,
             RequireNumericAnswer(question),
@@ -141,15 +157,36 @@ public class FlashArithmeticGameMode : IGameMode
         return new ScoreResult(points, isCorrect);
     }
 
-    private static int StartingLevelForDifficulty(Difficulty difficulty) => difficulty switch
+    private int StartingLevelForDifficulty(Difficulty difficulty) => difficulty switch
     {
+        // New players are Medium: they start on the one-digit sums too. Hard starts on two-digit sums.
+        Difficulty.Medium when options.RisingOperations => 2,
         Difficulty.Easy => 1,
         Difficulty.Medium => 3,
         Difficulty.Hard => 5,
         _ => 3
     };
 
-    private static Question GenerateProblem(RoomTopic topic, int level)
+    private Question GenerateProblem(RoomTopic topic, int level) =>
+        options.RisingOperations ? GenerateOperations(topic, level) : GenerateSum(topic, level);
+
+    private static Question GenerateOperations(RoomTopic topic, int level)
+    {
+        var steps = FlashOperations.Generate(level, Random.Shared);
+        var total = steps[0].Value;
+        var workings = new List<string>();
+        foreach (var step in steps.Skip(1))
+        {
+            var result = step.ApplyTo(total);
+            workings.Add($"{total} {step.Operation} {step.Value} = {result}");
+            total = result;
+        }
+
+        // Step by step: written as one expression, × and ÷ would seem to go first.
+        return BuildQuestion(topic, level, string.Join(",", steps), total, string.Join(" → ", workings));
+    }
+
+    private static Question GenerateSum(RoomTopic topic, int level)
     {
         var random = Random.Shared;
         var numberCount = Math.Clamp(2 + level, MinNumberCount, MaxNumberCount);
@@ -161,22 +198,27 @@ public class FlashArithmeticGameMode : IGameMode
         }
 
         var sum = numbers.Sum();
-        var text = string.Join(",", numbers);
-        var expression = string.Join(" + ", numbers);
+        return BuildQuestion(topic, level, string.Join(",", numbers), sum, $"{string.Join(" + ", numbers)} = {sum}");
+    }
 
-        return new Question
-        {
-            Id = Guid.NewGuid(),
-            Topic = topic,
-            Difficulty = level,
-            Type = QuestionType.FlashArithmetic,
-            Text = text,
-            Options = null,
-            CorrectOptionIndex = null,
-            CorrectNumericAnswer = sum,
-            Explanation = $"{expression} = {sum}",
-            Language = "es"
-        };
+    private static Question BuildQuestion(RoomTopic topic, int level, string text, int result, string explanation) => new()
+    {
+        Id = Guid.NewGuid(),
+        Topic = topic,
+        Difficulty = level,
+        Type = QuestionType.FlashArithmetic,
+        Text = text,
+        Options = null,
+        CorrectOptionIndex = null,
+        CorrectNumericAnswer = result,
+        Explanation = explanation,
+        Language = "es"
+    };
+
+    private static FlashStep ParseStep(string text)
+    {
+        char? operation = char.IsAsciiDigit(text[0]) ? null : text[0];
+        return new FlashStep(operation, int.Parse(operation is null ? text : text[1..], CultureInfo.InvariantCulture));
     }
 
     private static Question RequireQuestion(MatchQuestion matchQuestion) =>

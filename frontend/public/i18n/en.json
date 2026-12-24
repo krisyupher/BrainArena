@@ -101,7 +101,7 @@
     "games": {
       "multiple-choice": "Trivia and school-subject questions with four options. Answer fast: speed earns points.",
       "calculation": "Arithmetic problems generated on the fly. Type the result before anyone else.",
-      "flash-arithmetic": "Numbers flash one at a time, very fast. Add them up in your head.",
+      "flash-arithmetic": "Numbers flash one at a time, very fast. Add, subtract, multiply and divide in your head.",
       "simon-memory": "Memorize the colour sequence and repeat it in the same order.",
       "equations": "Solve for x and type the solution as an expression.",
       "transcription": "Listen to the audio and type it exactly."
@@ -169,8 +169,8 @@
       },
       "flash-arithmetic": {
         "1": "Watch the numbers: they appear one at a time and vanish.",
-        "2": "Add them up in your head as they go by.",
-        "3": "Type the total at the end. In multiplayer each question is worth one point, and if both are right the fastest takes it."
+        "2": "Do each operation in the order it appears: you start with one-digit sums and, as you get them right, bigger numbers, subtractions, multiplications and divisions arrive.",
+        "3": "Type the result at the end. In multiplayer each question is worth one point, and if both are right the fastest takes it."
       },
       "simon-memory": {
         "1": "Watch which colours light up and in what order. Every right answer makes the next sequence longer, up to 100 colours.",
@@ -298,7 +298,7 @@
       "streak": "Streak",
       "bestStreak": "Best streak",
       "accuracy": "Accuracy",
-      "sumPlaceholder": "Sum of the numbers"
+      "sumPlaceholder": "Result"
     },
     "simon": {
       "label": "Simon memory game",
@@ -436,8 +436,8 @@
         "description": "Memorise the colour sequence and repeat it. Every round is longer."
       },
       "flash-arithmetic": {
-        "name": "Quick addition",
-        "description": "Numbers flash on screen one at a time. Type their sum as fast as you can."
+        "name": "Flash mental arithmetic",
+        "description": "Numbers flash on screen one at a time. Add, subtract, multiply and divide, and type the result as fast as you can."
       },
       "equations": {
         "name": "Solving equations",
