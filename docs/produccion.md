@@ -1,5 +1,7 @@
 # Preparar la beta para producción
 
+Para publicar un cambio o consultar los ambientes, sigue la [guía de despliegue](despliegue.md).
+
 La [plantilla de la API](../.env.production.example) enumera las variables sin incluir credenciales.
 Configúralas en el gestor de secretos del servicio que ejecuta la API. Mantén cualquier copia local
 fuera del repositorio y de las carpetas sincronizadas. Angular solo necesita las rutas relativas
@@ -33,7 +35,7 @@ de EF Core que se ejecutan en cada arranque normal.
 | Ambiente | Rama | Web | API |
 | --- | --- | --- | --- |
 | Pruebas | `staging` | `https://brain-arena-sepia.vercel.app` | `https://brainarena-api-eu56.onrender.com` |
-| Real (pendiente) | `main` | `https://brainarena.net` | `https://api.brainarena.net` |
+| Real | `main` | `https://brainarena.net` | `https://api.brainarena.net` |
 
 - La web llama directamente a la API de su ambiente. La lista está en `frontend/src/app/core/backend.ts`.
   Cada API acepta un solo origen en `Cors__AllowedOrigin`.

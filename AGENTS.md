@@ -652,6 +652,14 @@ so the **admin question list returned 500** (generated rows have no options to m
 rooms could draw generated questions** and stall. `QuestionRepository` now filters every bank query by type.
 Anything new that reads `Questions` must do the same.
 
+### Deployment: staging first, always
+
+Two separate environments: **test** (`staging`: Vercel web, Render free API, Neon) and **production** (`main`:
+https://brainarena.net, https://api.brainarena.net and PostgreSQL, all on Render). Every change goes through a PR
+to `staging` and is checked in the test environment before a `staging` → `main` PR. Merging to `main` does not
+publish: production deploys are manual, outside live matches (a restart drops them). Steps, settings, DNS,
+rollback and pending work are in `docs/despliegue.md`; update it when any of that changes.
+
 ### Operational notes
 
 - The EF tool was blocked by Windows Application Control for one session
