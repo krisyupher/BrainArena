@@ -27,7 +27,8 @@ public class MatchOrchestrator(
     IGameModeRegistry gameModeRegistry,
     IOptions<MatchTimingOptions> timingOptions,
     ILogger<MatchOrchestrator> logger,
-    RoomConnectionTracker connectionTracker) : IMatchOrchestrator
+    RoomConnectionTracker connectionTracker,
+    TimeProvider clock) : IMatchOrchestrator
 {
     private readonly TimeSpan _countdownDuration = TimeSpan.FromSeconds(timingOptions.Value.CountdownSeconds);
     private readonly TimeSpan _revealDuration = TimeSpan.FromSeconds(timingOptions.Value.RevealSeconds);
@@ -78,50 +79,7 @@ public class MatchOrchestrator(
             throw new AppException("No active match for this room.", 404);
         }
 
-        if (state.Phase == MatchPhase.Flash)
-        {
-            throw new AppException("Wait until the presentation has finished.", 409);
-        }
-
-        if (state.Phase != MatchPhase.Question)
-        {
-            throw new AppException("This question is closed.", 409);
-        }
-
-        var current = state.CurrentQuestion;
-        if (current.MatchQuestion.Id != matchQuestionId)
-        {
-            throw new AppException("That's not the current question.", 409);
-        }
-
-        if (!state.Players.TryGetValue(userId, out var player))
-        {
-            throw new AppException("You're not part of this match.", 403);
-        }
-
-        var timeRemaining = state.PhaseEndsAtUtc - DateTimeOffset.UtcNow;
-        if (timeRemaining < TimeSpan.Zero)
-        {
-            timeRemaining = TimeSpan.Zero;
-        }
-
-        var timeLimit = TimeSpan.FromSeconds(state.SecondsPerQuestion);
-        // EvaluateAnswer validates the shape (e.g. an option index in range) itself — that check
-        // belongs to whichever mode defines the shape, not to the orchestrator.
-        var result = state.GameMode.EvaluateAnswer(current.MatchQuestion, answer, timeRemaining, timeLimit);
-        var timeTaken = timeLimit - timeRemaining;
-        if (timeTaken < TimeSpan.Zero)
-        {
-            timeTaken = TimeSpan.Zero;
-        }
-
-        if (!current.Answers.TryAdd(userId, new PlayerAnswerRuntime(answer, result.Points, result.IsCorrect, timeTaken)))
-        {
-            throw new AppException("You already answered this question.", 409);
-        }
-
-        player.Score += result.Points;
-        state.CloseQuestionIfEveryoneAnswered();
+        var (result, acceptedAt) = state.AcceptAnswer(userId, matchQuestionId, answer, clock);
 
         using var scope = scopeFactory.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<BrainArenaDbContext>();
@@ -132,7 +90,7 @@ public class MatchOrchestrator(
             SelectedOptionIndex = answer.OptionIndex,
             NumericAnswer = answer.NumericValue,
             PointsAwarded = result.Points,
-            AnsweredAt = DateTimeOffset.UtcNow
+            AnsweredAt = acceptedAt
         });
         await db.SaveChangesAsync();
     }
@@ -144,30 +102,34 @@ public class MatchOrchestrator(
             return null;
         }
 
-        player.IsConnected = true;
-        player.DisconnectedAt = null;
-
-        var scoreboard = state.BuildScoreboard();
-
-        return state.Phase switch
+        lock (state.Gate)
         {
-            MatchPhase.Question or MatchPhase.Flash => new MatchResyncPayload(
-                state.MatchId,
-                state.Phase.ToString(),
-                state.GameMode.ToClientPayload(state.CurrentQuestion.MatchQuestion, state.CurrentIndex, state.TargetQuestionCount, state.PhaseEndsAtUtc),
-                null,
-                player.Score,
-                scoreboard),
-            MatchPhase.Reveal => new MatchResyncPayload(
-                state.MatchId,
-                "Reveal",
-                null,
-                state.GameMode.ToRevealPayload(state.CurrentQuestion.MatchQuestion, state.CurrentIndex, state.PhaseEndsAtUtc, scoreboard),
-                player.Score,
-                scoreboard),
-            MatchPhase.Countdown => new MatchResyncPayload(state.MatchId, "Countdown", null, null, player.Score, scoreboard),
-            _ => null
-        };
+            player.IsConnected = true;
+            player.DisconnectedAt = null;
+
+            var scoreboard = state.BuildScoreboard();
+
+            return state.Phase switch
+            {
+                MatchPhase.Question or MatchPhase.Flash => new MatchResyncPayload(
+                    state.MatchId,
+                    state.Phase.ToString(),
+                    state.GameMode.ToClientPayload(state.CurrentQuestion.MatchQuestion, state.CurrentIndex, state.TargetQuestionCount, state.PhaseEndsAtUtc) with { RoomId = roomId },
+                    null,
+                    player.Score,
+                    scoreboard,
+                    state.CurrentQuestion.Answers.ContainsKey(userId)),
+                MatchPhase.Reveal => new MatchResyncPayload(
+                    state.MatchId,
+                    "Reveal",
+                    null,
+                    state.GameMode.ToRevealPayload(state.CurrentQuestion.MatchQuestion, state.CurrentIndex, state.PhaseEndsAtUtc, scoreboard) with { RoomId = roomId },
+                    player.Score,
+                    scoreboard),
+                MatchPhase.Countdown => new MatchResyncPayload(state.MatchId, "Countdown", null, null, player.Score, scoreboard),
+                _ => null
+            };
+        }
     }
 
     public MatchSpectatorSyncPayload? Snapshot(Guid roomId)
@@ -177,35 +139,44 @@ public class MatchOrchestrator(
             return null;
         }
 
-        var scoreboard = state.BuildScoreboard();
-
-        return state.Phase switch
+        lock (state.Gate)
         {
-            MatchPhase.Question or MatchPhase.Flash => new MatchSpectatorSyncPayload(
-                state.MatchId,
-                state.Phase.ToString(),
-                state.GameMode.ToClientPayload(state.CurrentQuestion.MatchQuestion, state.CurrentIndex, state.TargetQuestionCount, state.PhaseEndsAtUtc),
-                null,
-                scoreboard),
-            MatchPhase.Reveal => new MatchSpectatorSyncPayload(
-                state.MatchId,
-                "Reveal",
-                null,
-                state.GameMode.ToRevealPayload(state.CurrentQuestion.MatchQuestion, state.CurrentIndex, state.PhaseEndsAtUtc, scoreboard),
-                scoreboard),
-            MatchPhase.Countdown => new MatchSpectatorSyncPayload(state.MatchId, "Countdown", null, null, scoreboard),
-            _ => null
-        };
+            var scoreboard = state.BuildScoreboard();
+
+            return state.Phase switch
+            {
+                MatchPhase.Question or MatchPhase.Flash => new MatchSpectatorSyncPayload(
+                    state.MatchId,
+                    state.Phase.ToString(),
+                    state.GameMode.ToClientPayload(state.CurrentQuestion.MatchQuestion, state.CurrentIndex, state.TargetQuestionCount, state.PhaseEndsAtUtc) with { RoomId = roomId },
+                    null,
+                    scoreboard),
+                MatchPhase.Reveal => new MatchSpectatorSyncPayload(
+                    state.MatchId,
+                    "Reveal",
+                    null,
+                    state.GameMode.ToRevealPayload(state.CurrentQuestion.MatchQuestion, state.CurrentIndex, state.PhaseEndsAtUtc, scoreboard) with { RoomId = roomId },
+                    scoreboard),
+                MatchPhase.Countdown => new MatchSpectatorSyncPayload(state.MatchId, "Countdown", null, null, scoreboard),
+                _ => null
+            };
+        }
     }
 
-    public Guid? OpenQuestionId(Guid matchQuestionId)
+    public Guid? OpenQuestionId(Guid matchQuestionId, Guid? userId)
     {
         foreach (var state in _matches.Values)
         {
-            if (state.Phase == MatchPhase.Question && state.CurrentIndex >= 0
-                && state.CurrentQuestion.MatchQuestion.Id == matchQuestionId)
+            lock (state.Gate)
             {
-                return state.CurrentQuestion.MatchQuestion.QuestionId;
+                if (state.Phase == MatchPhase.Question && state.CurrentIndex >= 0
+                    && state.CurrentQuestion.MatchQuestion.Id == matchQuestionId
+                    && clock.GetUtcNow() < state.PhaseEndsAtUtc
+                    && !state.CurrentQuestion.EveryoneAnswered.Task.IsCompleted
+                    && (!state.IsPrivate || (userId.HasValue && state.Players.ContainsKey(userId.Value))))
+                {
+                    return state.CurrentQuestion.MatchQuestion.QuestionId;
+                }
             }
         }
 
@@ -216,9 +187,14 @@ public class MatchOrchestrator(
     {
         if (_matches.TryGetValue(roomId, out var state) && state.Players.TryGetValue(userId, out var player))
         {
-            player.IsConnected = false;
-            player.DisconnectedAt = DateTimeOffset.UtcNow;
-            state.CloseQuestionIfEveryoneAnswered();
+            lock (state.Gate)
+            {
+                // A replacement connection may have joined since the old one was removed.
+                if (connectionTracker.IsInRoom(roomId, userId)) return;
+                player.IsConnected = false;
+                player.DisconnectedAt = clock.GetUtcNow();
+                state.CloseQuestionIfEveryoneAnswered();
+            }
         }
     }
 
@@ -274,8 +250,8 @@ public class MatchOrchestrator(
                 Id = matchId,
                 RoomId = room.Id,
                 Status = MatchStatus.Countdown,
-                CreatedAt = DateTimeOffset.UtcNow,
-                StartedAt = DateTimeOffset.UtcNow
+                CreatedAt = clock.GetUtcNow(),
+                StartedAt = clock.GetUtcNow()
             };
 
             var matchQuestions = questions
@@ -307,10 +283,7 @@ public class MatchOrchestrator(
                 {
                     UserId = p.UserId,
                     DisplayName = p.User?.DisplayName ?? string.Empty,
-                    JoinOrder = joinOrder,
-                    // Someone who isn't on the room's pages yet counts as away until they join the
-                    // group (Join flips this), so they don't hold every question open for the rest.
-                    IsConnected = connectionTracker.IsInRoom(room.Id, p.UserId)
+                    JoinOrder = joinOrder
                 })
                 .ToDictionary(p => p.UserId);
 
@@ -318,6 +291,7 @@ public class MatchOrchestrator(
             {
                 MatchId = matchId,
                 RoomId = room.Id,
+                IsPrivate = room.IsPrivate,
                 GameMode = gameMode,
                 SecondsPerQuestion = room.SecondsPerQuestion,
                 Topic = room.Topic,
@@ -327,7 +301,14 @@ public class MatchOrchestrator(
                 Questions = matchQuestions.Select(mq => new MatchQuestionRuntime { MatchQuestion = mq }).ToList(),
                 Players = runtimePlayers
             };
-            _matches[room.Id] = state;
+            // Publish under the same gate used by Join/MarkDisconnected. Connections changing
+            // during startup either appear in this snapshot or update the published state.
+            lock (state.Gate)
+            {
+                _matches[room.Id] = state;
+                foreach (var player in state.Players.Values)
+                    player.IsConnected = connectionTracker.IsInRoom(room.Id, player.UserId);
+            }
 
             await hub.Clients.Group("lobby").SendAsync("RoomListChanged", cancellationToken: ct);
             await hub.Clients.Group(RoomHub.RoomGroupName(room.Id)).SendAsync(
@@ -357,7 +338,6 @@ public class MatchOrchestrator(
                     await GenerateNextRoundAsync(state, i);
                 }
 
-                state.CurrentIndex = i;
                 var current = state.Questions[i];
                 var answerWindow = TimeSpan.FromSeconds(state.SecondsPerQuestion);
                 var flash = state.GameMode.GetFlashSequence(current.MatchQuestion);
@@ -366,24 +346,22 @@ public class MatchOrchestrator(
                 {
                     // Answering — and with it the speed-bonus clock — only opens after the final
                     // server-paced presentation item (a number or Simon colour).
-                    var projectedEndsAt = DateTimeOffset.UtcNow + flash.TotalDuration + answerWindow;
-                    state.PhaseEndsAtUtc = projectedEndsAt;
-                    state.Phase = MatchPhase.Flash;
+                    var projectedEndsAt = clock.GetUtcNow() + flash.TotalDuration + answerWindow;
+                    state.OpenPhase(i, MatchPhase.Flash, projectedEndsAt);
                     await hub.Clients.Group(groupName).SendAsync(
                         "QuestionStarted",
-                        state.GameMode.ToClientPayload(current.MatchQuestion, i, state.TargetQuestionCount, projectedEndsAt));
+                        state.GameMode.ToClientPayload(current.MatchQuestion, i, state.TargetQuestionCount, projectedEndsAt) with { RoomId = roomId });
                     await RunFlashSequenceAsync(groupName, current.MatchQuestion.Id, flash);
                 }
 
-                var endsAt = DateTimeOffset.UtcNow + answerWindow;
-                state.PhaseEndsAtUtc = endsAt;
-                state.Phase = MatchPhase.Question;
+                var endsAt = clock.GetUtcNow() + answerWindow;
+                state.OpenPhase(i, MatchPhase.Question, endsAt);
 
                 if (flash is null)
                 {
                     await hub.Clients.Group(groupName).SendAsync(
                         "QuestionStarted",
-                        state.GameMode.ToClientPayload(current.MatchQuestion, i, state.TargetQuestionCount, endsAt));
+                        state.GameMode.ToClientPayload(current.MatchQuestion, i, state.TargetQuestionCount, endsAt) with { RoomId = roomId });
                 }
                 else
                 {
@@ -392,26 +370,23 @@ public class MatchOrchestrator(
                 }
 
                 // An answer may have landed in the instant between opening and this check.
-                state.CloseQuestionIfEveryoneAnswered();
-                var remaining = endsAt - DateTimeOffset.UtcNow;
+                lock (state.Gate) state.CloseQuestionIfEveryoneAnswered();
+                var remaining = endsAt - clock.GetUtcNow();
                 if (remaining > TimeSpan.Zero)
                 {
                     // Ends at the deadline, or as soon as every connected player has answered.
                     await Task.WhenAny(Task.Delay(remaining), current.EveryoneAnswered.Task);
                 }
 
-                state.Phase = MatchPhase.Reveal;
-                var revealEndsAt = DateTimeOffset.UtcNow.Add(_revealDuration);
-                state.PhaseEndsAtUtc = revealEndsAt;
-
-                var scoreboard = state.BuildScoreboard();
+                var revealEndsAt = clock.GetUtcNow().Add(_revealDuration);
+                var scoreboard = state.Reveal(revealEndsAt);
                 var revealPayload = state.GameMode.ToRevealPayload(current.MatchQuestion, i, revealEndsAt, scoreboard);
-                await hub.Clients.Group(groupName).SendAsync("QuestionRevealed", revealPayload);
+                await hub.Clients.Group(groupName).SendAsync("QuestionRevealed", revealPayload with { RoomId = roomId });
 
                 await Task.Delay(_revealDuration);
             }
 
-            state.Phase = MatchPhase.Finished;
+            lock (state.Gate) state.Phase = MatchPhase.Finished;
             await FinalizeMatchAsync(state);
         }
         catch (Exception ex)
@@ -492,7 +467,7 @@ public class MatchOrchestrator(
         db.MatchQuestions.Add(matchQuestion);
         await db.SaveChangesAsync();
 
-        state.Questions.Add(new MatchQuestionRuntime { MatchQuestion = matchQuestion });
+        lock (state.Gate) state.Questions.Add(new MatchQuestionRuntime { MatchQuestion = matchQuestion });
     }
 
     private async Task FinalizeMatchAsync(MatchRuntimeState state)
@@ -511,7 +486,7 @@ public class MatchOrchestrator(
 
             var match = await db.Matches.Include(m => m.Players).FirstAsync(m => m.Id == state.MatchId);
             match.Status = MatchStatus.Finished;
-            match.EndedAt = DateTimeOffset.UtcNow;
+            match.EndedAt = clock.GetUtcNow();
 
             foreach (var rankEntry in ranked)
             {
@@ -550,7 +525,7 @@ public class MatchOrchestrator(
             await tournamentService.HandleRoomMatchFinishedAsync(state.RoomId);
         }
 
-        var payload = new MatchEndedPayload(state.MatchId, ranked, review);
+        var payload = new MatchEndedPayload(state.MatchId, ranked, review) { RoomId = state.RoomId };
         await hub.Clients.Group(RoomHub.RoomGroupName(state.RoomId)).SendAsync("MatchEnded", payload);
         await hub.Clients.Group("lobby").SendAsync("RoomListChanged");
 

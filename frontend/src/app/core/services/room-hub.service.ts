@@ -1,6 +1,7 @@
 import { Injectable, inject, signal } from '@angular/core';
 import * as signalR from '@microsoft/signalr';
 import { Subject } from 'rxjs';
+import { backendUrl } from '../backend';
 import { AuthService } from './auth.service';
 import {
   AnswerWindowOpenedEvent,
@@ -78,7 +79,7 @@ export class RoomHubService {
     }
 
     const connection = new signalR.HubConnectionBuilder()
-      .withUrl('/hubs/room', { accessTokenFactory: () => this.auth.token() ?? '' })
+      .withUrl(backendUrl('/hubs/room'), { accessTokenFactory: () => this.auth.token() ?? '' })
       .withAutomaticReconnect({
         nextRetryDelayInMilliseconds: (ctx) =>
           ctx.elapsedMilliseconds < RECONNECT_WINDOW_MS ? Math.min(1000 * 2 ** ctx.previousRetryCount, 10_000) : null
@@ -94,20 +95,27 @@ export class RoomHubService {
       this.connectionState.set(this.stopping ? 'idle' : 'lost');
     });
 
+    // Group removal cannot recall a frame already in flight when the route changes.
+    const onRoomEvent = <T>(name: string, stream: Subject<T>) => {
+      connection.on(name, (payload: T & { roomId: string }) => {
+        if (this.connection === connection && this.currentRoom?.id === payload.roomId) stream.next(payload);
+      });
+    };
+
     connection.on('RoomListChanged', () => this.roomListChanged.next());
     connection.on('RoomUpdated', () => this.roomUpdated.next());
     connection.on('MatchStarting', (matchId: string, countdownSeconds: number) =>
       this.matchStarting.next({ matchId, countdownSeconds })
     );
     connection.on('MatchStartFailed', (message: string) => this.matchStartFailed.next(message));
-    connection.on('QuestionStarted', (payload: QuestionStartedEvent) => this.questionStarted.next(payload));
+    onRoomEvent('QuestionStarted', this.questionStarted);
     connection.on('FlashNumber', (payload: FlashNumberEvent) => this.flashNumber.next(payload));
     connection.on('AnswerWindowOpened', (payload: AnswerWindowOpenedEvent) => this.answerWindowOpened.next(payload));
     connection.on('AnswerAccepted', (matchQuestionId: string) => this.answerAccepted.next(matchQuestionId));
-    connection.on('QuestionRevealed', (payload: QuestionRevealedEvent) => this.questionRevealed.next(payload));
-    connection.on('MatchEnded', (payload: MatchEndedEvent) => this.matchEnded.next(payload));
-    connection.on('MatchResync', (payload: MatchResyncEvent) => this.matchResync.next(payload));
-    connection.on('MatchSpectatorSync', (payload: MatchSpectatorSyncEvent) => this.matchSpectatorSync.next(payload));
+    onRoomEvent('QuestionRevealed', this.questionRevealed);
+    onRoomEvent('MatchEnded', this.matchEnded);
+    onRoomEvent('MatchResync', this.matchResync);
+    onRoomEvent('MatchSpectatorSync', this.matchSpectatorSync);
     connection.on('MatchUnavailable', () => this.matchUnavailable.next());
     connection.on('ChatMessageReceived', (payload: ChatMessageDto) => this.chatMessageReceived.next(payload));
     connection.on('ChatMessageReported', (messageId: string) => this.chatMessageReported.next(messageId));
@@ -153,31 +161,29 @@ export class RoomHubService {
   }
 
   async joinRoomGroup(roomId: string): Promise<void> {
+    const room = { id: roomId, role: 'player' as const };
+    this.currentRoom = room;
     await this.connect();
-    this.currentRoom = { id: roomId, role: 'player' };
-    await this.connection!.invoke('JoinRoomGroup', roomId);
+    if (this.currentRoom === room) await this.connection!.invoke('JoinRoomGroup', roomId);
   }
 
   async leaveRoomGroup(roomId: string): Promise<void> {
     this.forgetRoom(roomId);
-    if (!this.connection) {
-      return;
-    }
+    if (this.connection?.state !== signalR.HubConnectionState.Connected) return;
     await this.connection.invoke('LeaveRoomGroup', roomId);
   }
 
   /** Anonymous-safe alternative to joinRoomGroup for a visitor watching without playing. */
   async joinAsSpectator(roomId: string): Promise<void> {
+    const room = { id: roomId, role: 'spectator' as const };
+    this.currentRoom = room;
     await this.connect();
-    this.currentRoom = { id: roomId, role: 'spectator' };
-    await this.connection!.invoke('JoinAsSpectator', roomId);
+    if (this.currentRoom === room) await this.connection!.invoke('JoinAsSpectator', roomId);
   }
 
   async leaveAsSpectator(roomId: string): Promise<void> {
     this.forgetRoom(roomId);
-    if (!this.connection) {
-      return;
-    }
+    if (this.connection?.state !== signalR.HubConnectionState.Connected) return;
     await this.connection.invoke('LeaveSpectatorGroup', roomId);
   }
 

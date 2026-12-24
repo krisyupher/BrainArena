@@ -33,6 +33,10 @@ export class StorePage implements OnInit, OnDestroy {
   protected readonly theme = inject(ThemeService);
 
   readonly catalog = signal<StoreCatalog | null>(null);
+  readonly checkoutEnabled = computed(() => {
+    const mode = this.catalog()?.paymentMode;
+    return mode === 'Simulated' || mode === 'MercadoPago';
+  });
   readonly loading = signal(true);
   readonly busyKey = signal<string | null>(null);
   readonly errorMessage = signal<string | null>(null);
@@ -74,7 +78,7 @@ export class StorePage implements OnInit, OnDestroy {
   }
 
   buy(productKey: string): void {
-    if (!this.auth.isRegistered() || this.busyKey()) {
+    if (!this.checkoutEnabled() || !this.auth.isRegistered() || this.busyKey()) {
       return;
     }
 

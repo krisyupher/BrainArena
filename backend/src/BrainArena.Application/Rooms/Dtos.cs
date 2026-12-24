@@ -4,6 +4,8 @@ using BrainArena.Domain.Enums;
 
 namespace BrainArena.Application.Rooms;
 
+public record JoinByCodeRequest(string Code);
+
 public record CreateRoomRequest(
     string Name,
     RoomTopic Topic,

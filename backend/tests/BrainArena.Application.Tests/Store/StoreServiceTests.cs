@@ -17,6 +17,24 @@ public class StoreServiceTests
     }
 
     [Fact]
+    public async Task DisabledCheckout_PreservesOwnershipAndFreePlayWithoutCreatingPurchases()
+    {
+        var (service, repository, payments) = Build();
+        var buyer = Guid.NewGuid();
+        await service.PurchaseAsync(buyer, "flash-arithmetic");
+        payments.Mode = "Disabled";
+
+        var catalog = await service.GetCatalogAsync(buyer);
+        Assert.Equal("Disabled", catalog.PaymentMode);
+        Assert.True(catalog.Products.Single(p => p.Key == "flash-arithmetic").Owned);
+        Assert.True(catalog.Products.Single(p => p.Key == "equations").FreeSecondsLeft > 0);
+        var error = await Assert.ThrowsAsync<AppException>(() => service.PurchaseAsync(buyer, "equations"));
+        Assert.Equal(503, error.StatusCode);
+        Assert.Equal(1, repository.PurchaseCount);
+        Assert.Equal(0, payments.CheckoutCount);
+    }
+
+    [Fact]
     public async Task Catalog_ListsProductsAndReportsOwnershipPerUser()
     {
         var (service, _, _) = Build();

@@ -61,8 +61,9 @@ account needed), and a full visual/theming redesign on top:
   game lets its owner open shared servers for it; anyone can practise alone for free and join servers.
   Two new games: **solving equations**, answered as an algebraic expression (any equivalent form is
   accepted), and **audio transcription**, where players type a recording exactly, scored on words,
-  punctuation and spelling. Payments run through Mercado Pago (Colombia) when configured, and otherwise
-  through a simulated checkout for testing. Admins upload transcription recordings from the admin page.
+  punctuation and spelling. Payments use Mercado Pago (Colombia) when configured. Development supports
+  simulated purchases. Production starts with checkout disabled. Admins upload transcription recordings
+  from the admin page.
 - **Phase 15 — Simon memory**: a four-colour memory game for rooms, tournaments and solo practice.
 - **Daily free time**: every game can be played free for 20 minutes a day in rooms you create; buying it
   removes the limit. Joining another player's room is always free. The lobby's "My games" row shows owned
@@ -74,13 +75,21 @@ account needed), and a full visual/theming redesign on top:
 
 ## Prerequisites
 
-- [.NET SDK 10](https://dotnet.microsoft.com/download) or later
+- [.NET SDK 10](https://dotnet.microsoft.com/download) (10.0.405 for the verified build). Release requires
+  .NET and ASP.NET Core 10.0.16 or a later 10.0 patch.
 - [Node.js 20+](https://nodejs.org/) and npm
 - [Docker Desktop](https://www.docker.com/products/docker-desktop/) (for Postgres via
   `docker compose up -d postgres` — the integration tests also need it running, since they create a
   disposable database on that same Postgres instance)
 
-## Running everything with Docker
+## Production configuration
+
+See [the production guide](docs/produccion.md) and [API environment template](.env.production.example).
+Production requires an explicit host list, HTTPS browser origin, PostgreSQL connection with verified
+TLS and a private JWT key. The first admin is optional and requires both email and password.
+The API image accepts `--check-config` to validate settings offline before migrations or seeding.
+
+## Running everything locally with Docker
 
 One command builds and starts the database, the API and the frontend together:
 
@@ -94,7 +103,8 @@ and `/hubs` (including SignalR WebSockets) to the API container, which migrates 
 database on startup. The API itself isn't exposed on the host. Follow logs with
 `docker compose logs -f api`, and stop everything with `docker compose down` (add `-v` to also
 wipe the database volume). This uses the same Postgres container and data volume as the local-dev
-setup below.
+setup below. Compose binds the web app and PostgreSQL to loopback and mounts development settings
+read-only. The API image itself excludes the development file.
 
 ## Running locally (for development)
 
@@ -119,10 +129,10 @@ dotnet run --project src/BrainArena.Api
 
 Runs on `http://localhost:5260` by default. On startup it automatically applies EF Core
 migrations, seeds an admin account from config, and seeds the question bank if empty (see
-`backend/src/BrainArena.Api/appsettings.json` — `Admin:Email` / `Admin:Password`, defaults to
+`backend/src/BrainArena.Api/appsettings.Development.json` — `Admin:Email` / `Admin:Password`, defaults to
 `admin@brainarena.local` / `ChangeMe123!` for local dev). Log in with that account to reach the
 admin question-bank page at `/admin` (also linked from the header once logged in as an admin).
-**Change the `Jwt:SigningKey` and `Admin:Password` values before deploying anywhere real.**
+These defaults are local to Development.
 
 **3. Frontend**
 
@@ -139,6 +149,29 @@ the backend's port directly.
 Open `http://localhost:4200`, register an account, and you should land on the lobby. Open a
 second browser (or a private window) with a second account to try a full match with `docker
 compose up -d` + the backend + the frontend all running.
+
+### Private invitations and multiplayer checks
+
+In a registered session, create a private room and share its six-character code with the
+other player. The second player enters it under the lobby banner. The client submits
+`POST /api/rooms/join-by-code` with `{"code":"ABC234"}`. A first-time private join requires
+the invitation. Public rooms and existing members can still join by room ID. When the last
+seat triggers auto-start, the response reflects the persisted room status.
+
+Run these checks with two separate browser profiles connected to a disposable local database.
+
+1. Start a calculation duel. Answer on one side and refresh that tab before the other player
+   answers. The form stays locked and both scores show only completed rounds.
+2. Duplicate the other player's tab, then close the copy. The remaining tab still counts for
+   early closing. After both answers, both players see the same scores and ranking.
+3. Leave a multiplayer match through the header and start solo practice. The previous match
+   must never change the practice question, scoreboard or results.
+4. Finish a private match. Both members can review it. A registered non-member sees the same
+   unavailable result as for an unknown room.
+
+The Angular and API changes belong in the same release. Match events include the room ID
+for routing, and player sync includes `hasAnsweredCurrentQuestion`. Refresh existing browser
+sessions after upgrading. Live matches still require one API instance.
 
 ## Project structure
 
@@ -232,9 +265,13 @@ afterward is remembered (`localStorage`) and takes over from then on.
 - Reported chat messages are just flagged (`IsReported = true`) in the database — there's no
   admin moderation view to act on reports yet, since the brief only asked for the Report button
   itself, not a review workflow.
-## Deployment notes (2026-12-19)
 
-### Current setup
+## Historical deployment notes (2026-12-19)
+
+These observations predate the production checks above. Follow [the current guide](docs/produccion.md)
+before releasing this branch.
+
+### Setup at that date
 
 - Frontend: Angular on Vercel at https://brain-arena-sepia.vercel.app. The output directory is `dist/frontend/browser`; production deployment and direct reload of `/lobby` were verified.
 - API: ASP.NET Core and SignalR run as the `brainarena-api` Docker web service on Render Free (Ohio), built from `backend/` on `main`: https://brainarena-api-eu56.onrender.com.

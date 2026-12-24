@@ -1,13 +1,17 @@
 <section class="store-page">
   <span class="store-eyebrow">{{ 'store.eyebrow' | transloco }}</span>
   <h1>{{ 'store.title' | transloco }}</h1>
-  <p class="store-intro">{{ 'store.intro' | transloco: { minutes: catalog()?.freeMinutesPerDay ?? 20 } }}</p>
+  @if (checkoutEnabled()) {
+    <p class="store-intro">{{ 'store.intro' | transloco: { minutes: catalog()?.freeMinutesPerDay } }}</p>
+  } @else if (catalog()) {
+    <p class="store-intro">{{ 'store.checkoutDisabled' | transloco: { minutes: catalog()?.freeMinutesPerDay } }}</p>
+  }
 
   @if (catalog()?.paymentMode === 'Simulated') {
     <p class="store-test-banner">{{ 'store.testMode' | transloco }}</p>
   }
 
-  @if (!auth.isRegistered()) {
+  @if (checkoutEnabled() && !auth.isRegistered()) {
     <p class="store-login-hint">
       <a routerLink="/register">{{ 'store.createAccountToBuy' | transloco }}</a>
     </p>
@@ -29,7 +33,9 @@
         <li class="product-card" [class.owned]="product.owned">
           <h3>{{ 'store.products.' + product.key + '.name' | transloco }}</h3>
           <p class="product-description">{{ 'store.products.' + product.key + '.description' | transloco }}</p>
-          <p class="product-price">{{ formatPrice(product.priceCop) }}</p>
+          @if (checkoutEnabled()) {
+            <p class="product-price">{{ formatPrice(product.priceCop) }}</p>
+          }
           @if (!product.owned && product.freeSecondsLeft != null) {
             <p class="free-left" [class.out]="product.freeSecondsLeft === 0">
               @if (product.freeSecondsLeft > 0) {
@@ -42,7 +48,7 @@
 
           @if (product.owned) {
             <span class="owned-tag">{{ 'store.owned' | transloco }}</span>
-          } @else {
+          } @else if (checkoutEnabled()) {
             <button
               type="button"
               [disabled]="!auth.isRegistered() || busyKey() !== null"
@@ -57,7 +63,9 @@
     <p class="store-note">{{ 'store.soloNote' | transloco }}</p>
 
     <h2 id="estilos" class="store-section-title">{{ 'store.sections.styles' | transloco }}</h2>
-    <p class="store-intro">{{ 'store.stylesIntro' | transloco }}</p>
+    @if (checkoutEnabled()) {
+      <p class="store-intro">{{ 'store.stylesIntro' | transloco }}</p>
+    }
     <ul class="product-grid">
       @for (style of styles(); track style.theme) {
         <li class="product-card style-card" [class.owned]="style.owned" [class.in-use]="theme.theme() === style.theme">
@@ -71,9 +79,11 @@
           </div>
           <h3>{{ 'themes.' + style.theme + '.name' | transloco }}</h3>
           <p class="product-description">{{ 'themes.' + style.theme + '.description' | transloco }}</p>
-          <p class="product-price">
-            {{ style.product ? formatPrice(style.product.priceCop) : ('store.free' | transloco) }}
-          </p>
+          @if (checkoutEnabled() || !style.product) {
+            <p class="product-price">
+              {{ style.product ? formatPrice(style.product.priceCop) : ('store.free' | transloco) }}
+            </p>
+          }
 
           @if (theme.theme() === style.theme) {
             <span class="owned-tag">{{ 'store.inUse' | transloco }}</span>
@@ -81,7 +91,7 @@
             <button type="button" class="secondary" (click)="applyStyle(style.theme)">
               {{ 'store.apply' | transloco }}
             </button>
-          } @else {
+          } @else if (checkoutEnabled()) {
             <button
               type="button"
               [disabled]="!auth.isRegistered() || busyKey() !== null"

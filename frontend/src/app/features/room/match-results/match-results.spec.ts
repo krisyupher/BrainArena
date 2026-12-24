@@ -33,7 +33,7 @@ describe('MatchResults', () => {
         },
         {
           provide: RoomHubService,
-          useValue: { joinRoomGroup: () => Promise.resolve() }
+          useValue: { joinAsSpectator: () => Promise.resolve(), leaveAsSpectator: vi.fn().mockResolvedValue(undefined) }
         }
       ]
     })
@@ -58,6 +58,14 @@ describe('MatchResults', () => {
       review: []
     });
     expect(component.loading()).toBe(false);
+  });
+
+  it('shows a generic error and way back when results are unavailable', () => {
+    httpMock.expectOne('/api/rooms/room-1/results').flush({}, { status: 404, statusText: 'Not found' });
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[role="alert"]')).toBeTruthy();
+    expect(fixture.nativeElement.querySelector('.back-link')).toBeTruthy();
+    expect(fixture.nativeElement.querySelector('.ranking')).toBeNull();
   });
 
   it('shows the Elo change for rated players only', () => {

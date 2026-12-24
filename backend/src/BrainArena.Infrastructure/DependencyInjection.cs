@@ -5,13 +5,13 @@ using BrainArena.Infrastructure.Data;
 using BrainArena.Infrastructure.ExternalAuth;
 using BrainArena.Infrastructure.Payments;
 using System.Net.Http.Headers;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using BrainArena.Infrastructure.Matches;
 using BrainArena.Infrastructure.Repositories;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Npgsql;
 
 namespace BrainArena.Infrastructure;
 
@@ -20,7 +20,7 @@ public static class DependencyInjection
     public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration config)
     {
         services.AddDbContext<BrainArenaDbContext>(options =>
-            options.UseNpgsql(config.GetConnectionString("Default")));
+            options.UseNpgsql(PooledConnectionString(PostgresConnection.Normalize(config.GetConnectionString("Default")))));
 
         services.Configure<JwtOptions>(config.GetSection(JwtOptions.SectionName));
 
@@ -33,9 +33,13 @@ public static class DependencyInjection
             client.BaseAddress = new Uri(options.ApiBaseUrl);
             client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", options.AccessToken);
         });
-        services.AddScoped<IPaymentGateway>(sp => config["Store:PaymentProvider"] == "MercadoPago"
-            ? sp.GetRequiredService<MercadoPagoGateway>()
-            : new SimulatedPaymentGateway());
+        var paymentProvider = config["Store:PaymentProvider"];
+        services.AddScoped<IPaymentGateway>(sp => paymentProvider switch
+        {
+            "MercadoPago" => sp.GetRequiredService<MercadoPagoGateway>(),
+            "Simulated" => new SimulatedPaymentGateway(),
+            _ => new DisabledPaymentGateway()
+        });
         services.AddScoped<IGuestCleanup, GuestCleanup>();
         services.AddScoped<IRoomRepository, RoomRepository>();
         services.AddScoped<IRatingRepository, RatingRepository>();
@@ -67,5 +71,19 @@ public static class DependencyInjection
         });
 
         return services;
+    }
+
+    /// <summary>
+    /// Npgsql's default of 100 connections can use up every slot of a small managed PostgreSQL. A 300-player load
+    /// test failed with it and passed with 20. An explicit, different "Maximum Pool Size" is respected.
+    /// </summary>
+    private static string? PooledConnectionString(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+            return value;
+        var builder = new NpgsqlConnectionStringBuilder(value);
+        if (builder.MaxPoolSize == 100)
+            builder.MaxPoolSize = 20;
+        return builder.ConnectionString;
     }
 }

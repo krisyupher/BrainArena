@@ -27,6 +27,10 @@ export class RoomService {
     return this.http.get<RoomDetail>(`/api/rooms/${id}`);
   }
 
+  joinByCode(code: string): Observable<RoomDetail> {
+    return this.http.post<RoomDetail>('/api/rooms/join-by-code', { code });
+  }
+
   getByShareCode(code: string): Observable<RoomDetail> {
     return this.http.get<RoomDetail>(`/api/rooms/by-code/${code}`);
   }

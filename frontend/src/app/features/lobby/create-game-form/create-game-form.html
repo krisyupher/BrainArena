@@ -32,8 +32,12 @@
 
       @if (lockReason; as reason) {
         <p class="store-lock">
-          {{ 'createRoom.' + reason | transloco }}
-          <a routerLink="/tienda">{{ 'createRoom.goToStore' | transloco }}</a>
+          @if (checkoutDisabled()) {
+            {{ (reason === 'lockedTournament' ? 'lobby.tournamentsNeedGame' : 'store.noTimeLeft') | transloco }}
+          } @else {
+            {{ 'createRoom.' + reason | transloco }}
+            <a routerLink="/tienda">{{ 'createRoom.goToStore' | transloco }}</a>
+          }
         </p>
       }
 

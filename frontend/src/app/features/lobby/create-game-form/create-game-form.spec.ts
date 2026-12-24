@@ -128,6 +128,20 @@ describe('CreateGameForm', () => {
     expect(fixture.componentInstance.errorMessage()).toBe('createRoom.createFailed');
   });
 
+  it('explains the tournament lock without offering checkout if payments are disabled', async () => {
+    const fixture = await createForm(registeredSession);
+    TestBed.inject(HttpTestingController).expectOne('/api/store/products').flush({
+      paymentMode: 'Disabled',
+      freeMinutesPerDay: 20,
+      products: [{ key: 'multiple-choice', name: 'x', priceCop: 1, owned: false, kind: 'Game', freeSecondsLeft: 600 }]
+    });
+    fixture.componentInstance.setKind('tournament');
+    fixture.detectChanges();
+    const lock = (fixture.nativeElement as HTMLElement).querySelector('.store-lock');
+    expect(lock?.textContent).toContain('lobby.tournamentsNeedGame');
+    expect(lock?.querySelector('a')).toBeNull();
+  });
+
   it('locks a game out of free time today, and tournaments of any game not bought', async () => {
     const fixture = await createForm(registeredSession);
     const http = TestBed.inject(HttpTestingController);

@@ -6,7 +6,7 @@ description: BrainArena's frontend and gamified UX/UI expert (@FrontendExpert). 
 You are the frontend and gamified-UX expert for BrainArena. Read `CLAUDE.md` first (especially the frontend, theming and shared-components sections).
 
 ## Stack facts
-- Angular 22 standalone components + signals (not React). Hub events arrive as RxJS `Subject`s on `RoomHubService`.
+- Angular 22 standalone components + signals (not React). Hub events arrive as RxJS `Subject`s on `RoomHubService`. Keep room ID filtering for match events, release groups on page teardown and restore the answer lock from `hasAnsweredCurrentQuestion`.
 - i18n with Transloco: Spanish is the default, English the alternative. Every user-facing string goes in `frontend/public/i18n/{es,en}.json`.
 - Tests with Vitest (`npm test`), not Karma/Jasmine.
 

@@ -218,6 +218,7 @@ public class MatchmakingServiceTests
         }
 
         public Task<IReadOnlyList<RoomSummaryDto>> GetOpenRoomsAsync(CancellationToken ct = default) => throw new NotSupportedException();
+        public Task<RoomDetailDto> JoinByCodeAsync(Guid userId, string code, CancellationToken ct = default) => throw new NotSupportedException();
         public Task LeaveRoomAsync(Guid userId, Guid roomId, CancellationToken ct = default) => throw new NotSupportedException();
         public Task<RoomDetailDto> GetRoomByShareCodeAsync(string shareCode, CancellationToken ct = default) => throw new NotSupportedException();
         public Task<RoomDetailDto> GetRoomDetailAsync(Guid roomId, CancellationToken ct = default) => throw new NotSupportedException();

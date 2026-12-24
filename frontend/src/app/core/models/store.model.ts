@@ -12,7 +12,7 @@ export interface StoreProduct {
 export interface StoreCatalog {
   products: StoreProduct[];
   /** 'Simulated' = purchases complete without a charge (testing). */
-  paymentMode: 'Simulated' | 'MercadoPago';
+  paymentMode: 'Disabled' | 'Simulated' | 'MercadoPago';
   /** Free minutes per game per day before it has to be bought. */
   freeMinutesPerDay: number;
 }

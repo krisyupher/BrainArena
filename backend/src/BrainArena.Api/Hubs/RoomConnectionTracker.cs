@@ -1,5 +1,3 @@
-using System.Collections.Concurrent;
-
 namespace BrainArena.Api.Hubs;
 
 /// <summary>
@@ -9,15 +7,29 @@ namespace BrainArena.Api.Hubs;
 /// </summary>
 public class RoomConnectionTracker
 {
-    private readonly ConcurrentDictionary<string, (Guid RoomId, Guid UserId)> _connections = new();
+    private readonly Dictionary<string, (Guid RoomId, Guid UserId)> connections = new();
 
-    public void Track(string connectionId, Guid roomId, Guid userId) =>
-        _connections[connectionId] = (roomId, userId);
+    public void Track(string connectionId, Guid roomId, Guid userId)
+    {
+        lock (connections) connections[connectionId] = (roomId, userId);
+    }
 
-    public bool TryUntrack(string connectionId, out (Guid RoomId, Guid UserId) info) =>
-        _connections.TryRemove(connectionId, out info);
+    /// <summary>Remove one tab. Only the last tab may change the player's room presence.</summary>
+    public bool RemoveLast(string connectionId, Guid? expectedRoom, out (Guid RoomId, Guid UserId) info)
+    {
+        lock (connections)
+        {
+            if (!connections.TryGetValue(connectionId, out info) ||
+                (expectedRoom.HasValue && info.RoomId != expectedRoom.Value))
+                return false;
 
-    /// <summary>Whether the user has at least one live connection on this room's pages.</summary>
-    public bool IsInRoom(Guid roomId, Guid userId) =>
-        _connections.Values.Any(c => c.RoomId == roomId && c.UserId == userId);
+            connections.Remove(connectionId);
+            return !connections.ContainsValue(info);
+        }
+    }
+
+    public bool IsInRoom(Guid roomId, Guid userId)
+    {
+        lock (connections) return connections.ContainsValue((roomId, userId));
+    }
 }

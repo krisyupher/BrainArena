@@ -1,5 +1,9 @@
 @if (phase() === 'question') {
-  <audio class="recording" controls autoplay preload="auto" [src]="audioUrl()"></audio>
+  @if (privateRoom() ? privateAudio() : audioUrl(); as source) {
+    <audio class="recording" controls autoplay preload="auto" [src]="source"></audio>
+  } @else if (audioFailed()) {
+    <app-error-banner [message]="'match.transcription.audioFailed' | transloco" />
+  }
 
   @if (canAnswer()) {
     <form class="transcription-form" [formGroup]="answerForm" (ngSubmit)="submit()">

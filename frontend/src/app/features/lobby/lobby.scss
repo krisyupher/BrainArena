@@ -4,6 +4,27 @@
   padding: var(--spacing) var(--spacing) calc(var(--spacing) * 3);
 }
 
+.invitation {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: var(--spacing);
+
+  input {
+    width: 9rem;
+    text-transform: uppercase;
+    letter-spacing: 0.18em;
+  }
+
+  app-error-banner { flex-basis: 100%; }
+
+  @media (max-width: 540px) {
+    label { flex-basis: 100%; }
+    input, button { flex: 1 1 8rem; min-width: 0; }
+  }
+}
+
 // Per-game card art. Dark gradients on purpose, in both themes, so white text stays readable.
 .art-multiple-choice { --art: linear-gradient(135deg, #3b2a8f, #7c6bff 55%, #2b8cff); }
 .art-calculation { --art: linear-gradient(135deg, #0b4f5c, #13a3a3 60%, #2ee6a6); }

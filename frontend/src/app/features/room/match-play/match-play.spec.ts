@@ -83,6 +83,8 @@ describe('MatchPlay', () => {
             reactionSent: new Subject(),
             joinRoomGroup: () => Promise.resolve(),
             joinAsSpectator: () => Promise.resolve(),
+            leaveRoomGroup: vi.fn().mockResolvedValue(undefined),
+            leaveAsSpectator: vi.fn().mockResolvedValue(undefined),
             submitNumericAnswer: () => Promise.resolve()
           }
         }
@@ -94,6 +96,23 @@ describe('MatchPlay', () => {
     hub = TestBed.inject(RoomHubService) as unknown as typeof hub;
     await fixture.whenStable();
     component.isParticipant.set(true);
+  });
+
+  it('restores the submission lock only for the question confirmed by the server', () => {
+    const service = TestBed.inject(RoomHubService);
+    const sync = { matchId: 'm', phase: 'Question' as const, currentReveal: null, scoreboard: [], yourScore: 0 };
+    service.matchResync.next({ ...sync, currentQuestion: flashQuestion(0, 3), hasAnsweredCurrentQuestion: true });
+    expect(component.answerLocked()).toBe(true);
+    service.matchResync.next({ ...sync, currentQuestion: flashQuestion(1, 3), hasAnsweredCurrentQuestion: false });
+    service.answerAccepted.next('q-0');
+    expect(component.answerLocked()).toBe(false);
+  });
+
+  it.each([true, false])('leaves the correct group on teardown (participant %s)', (participant) => {
+    const service = TestBed.inject(RoomHubService);
+    component.isParticipant.set(participant);
+    fixture.destroy();
+    expect(participant ? service.leaveRoomGroup : service.leaveAsSpectator).toHaveBeenCalledWith('room-1');
   });
 
   it('should create', () => {

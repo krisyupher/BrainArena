@@ -1,0 +1,23 @@
+name: BrainArena promotion
+on:
+  pull_request:
+    branches: [main, staging]
+    types: [opened, synchronize, reopened, edited, ready_for_review]
+
+permissions: {}
+
+jobs:
+  source:
+    name: Verify promotion source
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Require the repository staging branch for main
+        shell: bash
+        env:
+          SOURCE_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+        run: |
+          if [[ "$GITHUB_BASE_REF" == main && ( "$GITHUB_HEAD_REF" != staging || "$SOURCE_REPO" != "$GITHUB_REPOSITORY" ) ]]; then
+            echo "::error::Only staging from this repository can be merged into main."
+            exit 1
+          fi

@@ -58,6 +58,12 @@
     }
   },
   "lobby": {
+    "privateCode": "Private room code",
+    "joinPrivate": "Join with code",
+    "joining": "Joining…",
+    "invalidCode": "Check the six-character code shared by the host.",
+    "closedRoom": "The room is full or the match has already started.",
+    "joinFailed": "Could not join. Wait a moment and try again.",
     "eyebrow": "Multiplayer Lobby",
     "title": "Rooms",
     "createRoom": "Create room",
@@ -198,6 +204,7 @@
     "signUpToPlay": "Sign up or log in to play"
   },
   "match": {
+    "resultsUnavailable": "The results for this room could not be loaded.",
     "eyebrow": "Match Complete",
     "getReady": "Get ready! The match starts in...",
     "questionProgress": "Question {{index}} of {{total}}",
@@ -236,6 +243,7 @@
       "hint": "Solve for x in terms of a, b and c. Use * or · to multiply and / to divide."
     },
     "transcription": {
+      "audioFailed": "Could not load the recording.",
       "placeholder": "Type exactly what you hear, with punctuation and accents.",
       "hint": "Points for every word, punctuation mark and spelling. The recording plays only while the question is open.",
       "correctWas": "The exact transcript was"
@@ -314,6 +322,7 @@
     "title": "Store",
     "intro": "Every game can be played free for {{minutes}} minutes a day. Buy it to play without limits and create as many rooms as you like. Styles change the look of the whole app.",
     "testMode": "Test mode: purchases are free and no payment is charged.",
+    "checkoutDisabled": "Purchases are unavailable. You keep your games and styles and get {{minutes}} free minutes a day for each game you don't own.",
     "createAccountToBuy": "Create an account to buy games and styles",
     "purchased": "Purchase complete. You can now play this game and create rooms without limits.",
     "loadFailed": "The store could not be loaded. Try again in a moment.",

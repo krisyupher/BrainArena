@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using BrainArena.Application.Common;
 using BrainArena.Application.Matches;
 using BrainArena.Domain.Entities;
 using BrainArena.Domain.Enums;
@@ -20,6 +21,7 @@ internal class MatchRuntimeState
 {
     public required Guid MatchId { get; init; }
     public required Guid RoomId { get; init; }
+    public required bool IsPrivate { get; init; }
     public required IGameMode GameMode { get; init; }
     public required int SecondsPerQuestion { get; init; }
     public required List<MatchQuestionRuntime> Questions { get; init; }
@@ -43,6 +45,96 @@ internal class MatchRuntimeState
 
     /// <summary>Opaque to the orchestrator — only the mode itself assigns meaning (Level, for FlashArithmeticGameMode).</summary>
     public int AdaptiveState { get; set; }
+
+    // Per match, never held across database I/O, SignalR sends or delays.
+    public object Gate { get; } = new();
+
+    public void OpenPhase(int index, MatchPhase phase, DateTimeOffset deadline)
+    {
+        lock (Gate)
+        {
+            CurrentIndex = index;
+            PhaseEndsAtUtc = deadline;
+            Phase = phase;
+        }
+    }
+
+    public IReadOnlyList<ScoreboardEntry> Reveal(DateTimeOffset deadline)
+    {
+        lock (Gate)
+        {
+            if (Phase != MatchPhase.Question)
+                throw new InvalidOperationException("Only an open question can be revealed.");
+
+            // Publish points and tie-breaks together. Neither rank nor score may hint at a live answer.
+            foreach (var (id, answer) in CurrentQuestion.Answers)
+            {
+                var player = Players[id];
+                player.Score += answer.PointsAwarded;
+                if (answer.IsCorrect)
+                {
+                    player.CorrectAnswers++;
+                    player.CorrectAnswerTime += answer.TimeTaken;
+                }
+            }
+            Phase = MatchPhase.Reveal;
+            PhaseEndsAtUtc = deadline;
+            return BuildScoreboard();
+        }
+    }
+
+    public (ScoreResult Result, DateTimeOffset AcceptedAt) AcceptAnswer(
+        Guid userId, Guid matchQuestionId, SubmittedAnswer answer, TimeProvider clock)
+    {
+        lock (Gate)
+        {
+            if (Phase == MatchPhase.Flash)
+            {
+                throw new AppException("Wait until the presentation has finished.", 409);
+            }
+
+            if (Phase != MatchPhase.Question)
+            {
+                throw new AppException("This question is closed.", 409);
+            }
+
+            var current = CurrentQuestion;
+            if (current.MatchQuestion.Id != matchQuestionId)
+            {
+                throw new AppException("That's not the current question.", 409);
+            }
+
+            if (!Players.ContainsKey(userId))
+            {
+                throw new AppException("You're not part of this match.", 403);
+            }
+
+            var now = clock.GetUtcNow();
+            var timeRemaining = PhaseEndsAtUtc - now;
+            if (timeRemaining <= TimeSpan.Zero || current.EveryoneAnswered.Task.IsCompleted)
+            {
+                throw new AppException("This question is closed.", 409);
+            }
+
+            var timeLimit = TimeSpan.FromSeconds(SecondsPerQuestion);
+            // EvaluateAnswer validates the shape (e.g. an option index in range) itself — that check
+            // belongs to whichever mode defines the shape, not to the orchestrator.
+            var result = GameMode.EvaluateAnswer(current.MatchQuestion, answer, timeRemaining, timeLimit);
+            var timeTaken = timeLimit - timeRemaining;
+            if (timeTaken < TimeSpan.Zero)
+            {
+                timeTaken = TimeSpan.Zero;
+            }
+
+            if (!current.Answers.TryAdd(userId, new PlayerAnswerRuntime(answer, result.Points, result.IsCorrect, timeTaken)))
+            {
+                throw new AppException("You already answered this question.", 409);
+            }
+
+            CloseQuestionIfEveryoneAnswered();
+            return (result, now);
+        }
+    }
 
     public MatchPhase Phase { get; set; } = MatchPhase.Countdown;
     public int CurrentIndex { get; set; } = -1;
@@ -82,20 +174,7 @@ internal class MatchRuntimeState
     public IReadOnlyList<PlayerRuntime> RankedPlayers()
     {
         var candidates = Players.Values.Select(p =>
-        {
-            var correct = Questions
-                .Select(q => q.Answers.TryGetValue(p.UserId, out var answer) ? answer : null)
-                .Where(answer => answer is { IsCorrect: true })
-                .ToList();
-
-            return new RankingCandidate(
-                p.UserId,
-                p.Score,
-                correct.Count,
-                correct.Aggregate(TimeSpan.Zero, (total, answer) => total + answer!.TimeTaken),
-                p.JoinOrder);
-        });
-
+            new RankingCandidate(p.UserId, p.Score, p.CorrectAnswers, p.CorrectAnswerTime, p.JoinOrder));
         return MatchRanking.Order(candidates).Select(c => Players[c.UserId]).ToList();
     }
 }
@@ -120,6 +199,8 @@ internal class PlayerRuntime
     /// <summary>Position in the room's join order — the final tie-breaker (see MatchRanking).</summary>
     public required int JoinOrder { get; init; }
     public int Score { get; set; }
+    public int CorrectAnswers { get; set; }
+    public TimeSpan CorrectAnswerTime { get; set; }
     public bool IsConnected { get; set; } = true;
     public DateTimeOffset? DisconnectedAt { get; set; }
 }

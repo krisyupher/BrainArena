@@ -1,6 +1,8 @@
-import { Component, computed, effect, input, output } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { Component, computed, effect, inject, input, output, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { backendUrl } from '../../../../core/backend';
 import { QuestionRevealedEvent, QuestionStartedEvent } from '../../../../core/models/match.model';
 import { ErrorBanner } from '../../../../shared/error-banner/error-banner';
 
@@ -21,15 +23,39 @@ export class TranscriptionPanel {
   readonly errorMessage = input<string | null>(null);
 
   readonly answerSubmitted = output<string>();
+  readonly privateRoom = input(false);
+  private readonly http = inject(HttpClient);
+  readonly privateAudio = signal<string | null>(null);
+  readonly audioFailed = signal(false);
 
   /** The server streams the recording only while this question is open, so a replay after closing gets nothing. */
-  readonly audioUrl = computed(() => `/api/matches/questions/${this.question().matchQuestionId}/audio`);
+  readonly audioUrl = computed(() => backendUrl(`/api/matches/questions/${this.question().matchQuestionId}/audio`));
 
   readonly answerControl = new FormControl('', { nonNullable: true, validators: [Validators.required] });
   // (ngSubmit) only exists under a FormGroupDirective — without one, the native submit reloads the page.
   readonly answerForm = new FormGroup({ answer: this.answerControl });
 
   constructor() {
+    // A native audio element cannot attach the bearer token. Keep public streaming
+    // and use the existing HTTP interceptor for member-only recordings.
+    effect((onCleanup) => {
+      if (!this.privateRoom() || this.phase() !== 'question') return;
+      this.privateAudio.set(null);
+      this.audioFailed.set(false);
+      let url: string | undefined;
+      const request = this.http.get(this.audioUrl(), { responseType: 'blob' }).subscribe({
+        next: (blob) => {
+          url = URL.createObjectURL(blob);
+          this.privateAudio.set(url);
+        },
+        error: () => this.audioFailed.set(true)
+      });
+      onCleanup(() => {
+        request.unsubscribe();
+        if (url) URL.revokeObjectURL(url);
+      });
+    });
+
     effect(() => {
       this.question();
       this.answerControl.reset('');

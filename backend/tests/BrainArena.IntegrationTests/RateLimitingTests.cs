@@ -72,6 +72,45 @@ public class AuthRateLimitingTests(RateLimitedIntegrationTestFactory factory) : 
     }
 }
 
+public class RenderClientIpTests
+{
+    private sealed class Factory(string? render) : IntegrationTestFactory
+    {
+        protected override IReadOnlyDictionary<string, string?> ConfigOverrides => new Dictionary<string, string?>
+        {
+            ["RateLimiting:Auth:TokenLimit"] = "1",
+            ["RateLimiting:Auth:TokensPerMinute"] = "1",
+            ["RENDER"] = render
+        };
+    }
+
+    [Theory]
+    [InlineData("true", HttpStatusCode.OK)]
+    [InlineData(null, HttpStatusCode.TooManyRequests)]
+    public async Task EdgeClientAddress_SeparatesPlayersOnlyOnRender(string? render, HttpStatusCode secondPlayer)
+    {
+        var factory = new Factory(render);
+        await ((IAsyncLifetime)factory).InitializeAsync();
+        try
+        {
+            async Task<HttpStatusCode> RegisterFrom(string address)
+            {
+                var client = factory.CreateClient();
+                client.DefaultRequestHeaders.Add("CF-Connecting-IP", address);
+                return (await RateLimitTestHelpers.Register(client, "edge")).StatusCode;
+            }
+
+            Assert.Equal(HttpStatusCode.OK, await RegisterFrom("203.0.113.1"));
+            Assert.Equal(secondPlayer, await RegisterFrom("203.0.113.2"));
+            Assert.Equal(HttpStatusCode.TooManyRequests, await RegisterFrom("203.0.113.1"));
+        }
+        finally
+        {
+            await ((IAsyncLifetime)factory).DisposeAsync();
+        }
+    }
+}
+
 public class RoomCreationRateLimitingTests(RateLimitedIntegrationTestFactory factory) : IClassFixture<RateLimitedIntegrationTestFactory>
 {
     [Fact]
