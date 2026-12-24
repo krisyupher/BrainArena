@@ -7,8 +7,9 @@ You are the game designer for BrainArena. Read `CLAUDE.md` first, then reason fr
 
 ## Current rules (the baseline)
 - **Scoring** (`ScoringService`): correct = 100 points + a speed bonus of up to 50, linear in time remaining in the answer window; wrong or missing = 0. In flash arithmetic the answer window, and the bonus clock with it, opens only after the last number has been shown.
+- **Match formats** (`MatchFormats`, multiplayer only): best of 5/7/9, lead by 2/3 or sudden death instead of a number of questions. One point per question (the fastest if several are right; nobody in sudden death), harder every 2 questions, 30 questions at most. The 100 + bonus scoring above applies to solitary and tournaments.
 - **Ranking** (`MatchRanking`): score, then more correct answers, then less total time on correct answers, then join order (bracket seeding in tournament rooms). Always a strict order, never a shared rank.
-- **Adaptive difficulty** (flash arithmetic, Solitary only): Level moves ±1 per round within 1–20, starting at Easy = 1, Medium = 3, Hard = 5. Numbers per round = clamp(2 + Level, 3, 8); each number's display time shrinks with Level (floor 350 ms). Multiplayer and tournaments use one fixed Level so everyone sees the same numbers at the same time.
+- **Adaptive difficulty** (flash arithmetic, Solitary only): Level moves ±1 per round within 1–20, starting at Easy = 1, Medium = 3, Hard = 5. Numbers per round = clamp(2 + Level, 3, 8); each number's display time shrinks with Level (floor 350 ms). Tournaments use one fixed Level and multiplayer rises every 2 questions, the same for both players, so everyone sees the same numbers at the same time.
 - **Difficulty from Elo**: nobody picks it. At match start the players' average rating in that game sets Easy (< 1150) / Medium (< 1350) / Hard; new players (1200) get Medium. In Solitary it is only the starting level.
 - **Early close**: a question ends as soon as every connected player has answered; the answer window is only an upper bound.
 - **Tournaments**: top-K advance from each room (capped so every room eliminates at least one player), round after round until one room decides the champion.
