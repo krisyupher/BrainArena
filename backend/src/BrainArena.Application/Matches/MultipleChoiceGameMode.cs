@@ -4,14 +4,36 @@ using BrainArena.Domain.Entities;
 
 namespace BrainArena.Application.Matches;
 
-public class MultipleChoiceGameMode : IGameMode
+/// <summary>Bound from the "MultipleChoice" configuration section.</summary>
+public class MultipleChoiceOptions
+{
+    public const string SectionName = "MultipleChoice";
+
+    /// <summary>
+    /// Matches start at the players' level and get harder. Set to false to go back to random questions of the
+    /// topic, whatever their difficulty.
+    /// </summary>
+    public bool RisingDifficulty { get; set; } = true;
+}
+
+public class MultipleChoiceGameMode(MultipleChoiceOptions options) : IGameMode
 {
     public const string Key = "multiple-choice";
 
     public string ModeKey => Key;
 
-    public async Task<IReadOnlyList<Question>> PrepareQuestionsAsync(Room room, IQuestionRepository questionRepo, CancellationToken ct) =>
-        MatchFormats.InPlayOrder(room, await questionRepo.GetRandomByTopicAsync(room.Topic, room.QuestionCount, ct));
+    public async Task<IReadOnlyList<Question>> PrepareQuestionsAsync(Room room, IQuestionRepository questionRepo, CancellationToken ct)
+    {
+        if (!options.RisingDifficulty)
+        {
+            return MatchFormats.InPlayOrder(room, await questionRepo.GetRandomByTopicAsync(room.Topic, room.QuestionCount, ct));
+        }
+
+        var chosen = QuestionPicker.PickRising(
+            await questionRepo.GetLevelsByTopicAsync(room.Topic, ct), room.Difficulty, room.QuestionCount);
+        var questions = (await questionRepo.GetByIdsAsync(chosen, ct)).ToDictionary(q => q.Id);
+        return chosen.Where(questions.ContainsKey).Select(id => questions[id]).ToList();
+    }
 
     public QuestionClientPayload ToClientPayload(MatchQuestion matchQuestion, int index, int totalQuestions, DateTimeOffset endsAtUtc)
     {

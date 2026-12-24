@@ -3,7 +3,7 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { QuestionService } from '../../../core/services/question.service';
 import { QuestionDto, QuestionUpsertRequest } from '../../../core/models/question.model';
-import { ROOM_TOPICS, RoomTopic } from '../../../core/models/room.model';
+import { QUESTION_TOPICS, RoomTopic } from '../../../core/models/room.model';
 
 const EMPTY_FORM_VALUE = {
   topic: 'Math' as RoomTopic,
@@ -32,13 +32,13 @@ export class QuestionForm {
   readonly saved = output<QuestionDto>();
   readonly cancelled = output<void>();
 
-  readonly topics = ROOM_TOPICS;
+  readonly topics = QUESTION_TOPICS;
   readonly submitting = signal(false);
   readonly errorMessage = signal<string | null>(null);
 
   readonly form = this.fb.nonNullable.group({
     topic: [EMPTY_FORM_VALUE.topic, [Validators.required]],
-    difficulty: [EMPTY_FORM_VALUE.difficulty, [Validators.required, Validators.min(1), Validators.max(3)]],
+    difficulty: [EMPTY_FORM_VALUE.difficulty, [Validators.required, Validators.min(1), Validators.max(10)]],
     language: [EMPTY_FORM_VALUE.language, [Validators.required]],
     text: [EMPTY_FORM_VALUE.text, [Validators.required, Validators.minLength(5), Validators.maxLength(500)]],
     option0: [EMPTY_FORM_VALUE.option0, [Validators.required, Validators.maxLength(200)]],

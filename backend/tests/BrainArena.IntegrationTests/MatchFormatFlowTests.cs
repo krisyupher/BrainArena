@@ -44,7 +44,7 @@ public class MatchFormatFlowTests(MatchFormatTestFactory factory) : IClassFixtur
         var bankBefore = await CountBankAsync();
 
         var create = await PostAsync(client, host.Token, "/api/rooms",
-            new CreateRoomRequest("Format Room", RoomTopic.Math, 2, 2, 10, 20, false, gameMode, Format: format));
+            new CreateRoomRequest("Format Room", RoomTopic.All, 2, 2, 10, 20, false, gameMode, Format: format));
         create.EnsureSuccessStatusCode();
         var room = (await create.Content.ReadFromJsonAsync<CreateRoomResult>(JsonOptions))!.Room;
         Assert.Equal(format ?? MatchFormat.LeadBy3, room.Format);

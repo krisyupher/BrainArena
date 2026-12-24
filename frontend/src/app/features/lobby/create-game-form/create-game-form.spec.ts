@@ -58,6 +58,32 @@ describe('CreateGameForm', () => {
     expect('difficulty' in fixture.componentInstance.form.controls).toBe(false);
   });
 
+  it('offers every topic at once for multiple choice, which gets harder unlike transcription', async () => {
+    const fixture = await createForm(registeredSession);
+    const el = fixture.nativeElement as HTMLElement;
+    fixture.componentInstance.form.controls.gameMode.setValue('multiple-choice');
+    fixture.detectChanges();
+
+    const topics = [...el.querySelectorAll<HTMLOptionElement>('select[formControlName="topic"] option')].map((o) => o.value);
+    expect(topics).toEqual(['Math', 'Geography', 'Chemistry', 'IcfesGeneral', 'All']);
+    expect(el.querySelector('.difficulty-hint')).not.toBeNull();
+    expect(fixture.componentInstance.getsHarder).toBe(true);
+
+    fixture.componentInstance.form.controls.gameMode.setValue('transcription');
+    expect(fixture.componentInstance.getsHarder).toBe(false);
+  });
+
+  it('names a practice after its topic alone when the full name is over the server limit', async () => {
+    const component = (await createForm(registeredSession, 'solitary')).componentInstance;
+    component.form.patchValue({ gameMode: 'multiple-choice', topic: 'All' });
+    component.submit();
+
+    // Untranslated keys are long, like "Práctica: Opción múltiple · Todos los temas" (43 characters; the limit is 40).
+    const request = TestBed.inject(HttpTestingController).expectOne('/api/rooms').request;
+    expect(request.body.name).toBe('createRoom.practicePrefix: lobby.topic.All');
+    expect(request.body.topic).toBe('All');
+  });
+
   it('switching to solitary hides the multiplayer-only fields but keeps the form valid', async () => {
     const fixture = await createForm(registeredSession);
     fixture.componentInstance.setKind('solitary');

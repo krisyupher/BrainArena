@@ -2,7 +2,7 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { QuestionService } from '../../core/services/question.service';
 import { QuestionDto, QuestionImportResult, QuestionUpsertRequest } from '../../core/models/question.model';
-import { ROOM_TOPICS, RoomTopic } from '../../core/models/room.model';
+import { QUESTION_TOPICS, RoomTopic } from '../../core/models/room.model';
 import { QuestionForm } from './question-form/question-form';
 import { TranscriptionForm } from './transcription-form/transcription-form';
 import { LoadingSkeleton } from '../../shared/loading-skeleton/loading-skeleton';
@@ -18,7 +18,7 @@ import { ErrorBanner } from '../../shared/error-banner/error-banner';
 export class Admin implements OnInit {
   private readonly questionService = inject(QuestionService);
 
-  readonly topics = ROOM_TOPICS;
+  readonly topics = QUESTION_TOPICS;
   readonly topicFilter = signal<RoomTopic | null>(null);
   readonly questions = signal<QuestionDto[]>([]);
   readonly loading = signal(true);

@@ -62,6 +62,8 @@ builder.Services.AddSingleton(sp =>
     sp.GetRequiredService<IConfiguration>().GetSection(FreePlayOptions.SectionName).Get<FreePlayOptions>() ?? new FreePlayOptions());
 builder.Services.AddSingleton(sp =>
     sp.GetRequiredService<IConfiguration>().GetSection(MultiplayerRoomOptions.SectionName).Get<MultiplayerRoomOptions>() ?? new MultiplayerRoomOptions());
+builder.Services.AddSingleton(sp =>
+    sp.GetRequiredService<IConfiguration>().GetSection(MultipleChoiceOptions.SectionName).Get<MultipleChoiceOptions>() ?? new MultipleChoiceOptions());
 builder.Services.Configure<GuestCleanupOptions>(builder.Configuration.GetSection(GuestCleanupOptions.SectionName));
 builder.Services.AddHostedService<GuestCleanupService>();
 builder.Services.AddBrainArenaRateLimiting(builder.Configuration);

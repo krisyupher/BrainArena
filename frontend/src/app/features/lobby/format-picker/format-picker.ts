@@ -12,7 +12,7 @@ import { MATCH_FORMATS, MatchFormat } from '../../../core/models/room.model';
 export class FormatPicker {
   readonly value = model.required<MatchFormat>();
 
-  /** False for games whose questions come from the bank: those all have the same difficulty for now. */
+  /** False for audio transcription: its recordings all have the same difficulty for now. */
   readonly getsHarder = input(true);
 
   readonly formats = MATCH_FORMATS;

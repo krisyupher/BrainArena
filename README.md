@@ -13,7 +13,9 @@ account needed), and a full visual/theming redesign on top:
   time with server-owned timing and scoring (100 pts + up to 50 speed bonus), a 5-second reveal
   with a live scoreboard after each question, disconnect/reconnect support mid-match, and a final
   results screen with a per-question review.
-- **Phase 3 — question bank**: 20 original questions per topic (80 total). An admin-only page
+- **Phase 3 — question bank**: 353 original questions (at least 77 per topic) in Spanish, each with a
+  difficulty score from 1 to 10. Matches start at the players' level and get harder every 2 questions;
+  "Todos los temas" mixes every topic. An admin-only page
   (`/admin`, gated by role) to add and edit questions and bulk-import them from a JSON file.
 - **Phase 4 — chat**: live text chat, available on every room-lifecycle page (waiting room, match
   play, and results) to any signed-in user — playing or just spectating. Server-enforced:
@@ -243,7 +245,7 @@ afterward is remembered (`localStorage`) and takes over from then on.
   `appsettings.json`) — the integration tests shorten them to keep the suite fast, while the
   per-question answer window (10-60s, a real product rule) is left untouched.
 - If a room's question count exceeds what's available for its topic (multiple-choice mode only —
-  now unlikely at 20/topic, but possible after heavy play or a narrow admin edit; calculation mode
+  now unlikely at 77 or more per topic, but possible after heavy play or a narrow admin edit; calculation mode
   generates its own problems and never hits this), the match fails to start with a clear error
   rather than starting broken. For a solitary practice room specifically, since nobody else can
   ever join a single-player room to trigger a retry, this surfaces as a creation failure in the

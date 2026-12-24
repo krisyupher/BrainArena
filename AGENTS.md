@@ -350,10 +350,10 @@ pure functions in `Application/Matches/MatchFormats.cs`:
 - **One point per question**: to whoever is right, or the fastest (server clock) if several are. `Score` is those
   points, so ranking and Elo follow them. `QuestionRevealPayload.PointWinnerId` says who took it.
 - **Sudden death** ignores speed: both right or both wrong, it goes on until exactly one is right.
-- **Harder every 2 questions** (`DifficultyStep`), from the players' Elo level up. Bank modes can only sort by
-  `Question.Difficulty`, and every seeded question is 1, so they don't get harder until the bank has levels.
-- **Safety limit** of 30 questions (`MaxQuestions`, stored as `QuestionCount`), or the bank's size if smaller (the seeded
-  bank has 20 per topic): then the ordinary ranking decides, and equal points are an Elo draw.
+- **Harder every 2 questions** (`DifficultyStep`), from the players' Elo level up. Multiple choice picks
+  bank questions by score (see "Multiple-choice difficulty" below); transcription can only sort by `Question.Difficulty`,
+  and every recording is 1, so it doesn't get harder.
+- **Safety limit** of 30 questions (`MaxQuestions`, stored as `QuestionCount`), or the bank's size if smaller: then the ordinary ranking decides, and equal points are an Elo draw.
 
 Questions are prepared at the start but stay in `MatchRuntimeState.Upcoming`; each becomes a `MatchQuestion` when asked
 (`AddNextRoundAsync`), so results only list what was played. Bank questions must be `Attach`ed there or EF inserts them again.
@@ -362,6 +362,23 @@ It is a **switch, not a removal**: set `DefaultFormat` to `FixedQuestions` and t
 again (it learns it from `GET /api/rooms/settings`). Otherwise it is the preselected mode, also used by quick match.
 Solitary and tournament rooms always use `FixedQuestions`. `IntegrationTestFactory` turns the formats off;
 `MatchFormatFlowTests` turns them on.
+
+### Multiple-choice difficulty: a score from 1 to 10 per question (`QuestionPicker`)
+
+User decision (2026-12-24): multiple-choice questions follow the players' level and get harder during the match. In
+**every** kind of room (solitary and tournaments too), `QuestionPicker.PickRising` starts at score 1/3/5 for
+Easy/Medium/Hard (from the players' Elo) and goes up one point every 2 questions. A score that runs out is filled with
+the closest one left, and the result is sorted, so it never gets easier. Switch: `MultipleChoice:RisingDifficulty`
+= `false` goes back to a random draw.
+
+The bank is `QuestionSeeder` (80 first questions, scores 1-5) plus `LeveledQuestionBank` (scores 3-10). The second is
+added once, also to databases that already had the first 80, and never again once any of its questions exists, so an
+admin's edits and deletions stay. All of it is original: ICFES and Ceneval forbid reusing their questions, so **don't
+paste questions from real exams**. `QuestionBankTests` requires at least 5 questions per topic and score.
+
+`RoomTopic.All` ("Todos los temas") is only for rooms and tournaments and draws from every topic; a question must have
+its own topic (`QuestionValidation.RequireOwnTopic`; frontend `QUESTION_TOPICS` vs `ROOM_TOPICS`). `IcfesGeneral` is
+shown as "Cultura general"; the stored name was kept on purpose.
 
 ### Unified create flow: one form, one button, three kinds
 
