@@ -115,6 +115,44 @@ public class TranscriptionFlowTests(IntegrationTestFactory factory) : IClassFixt
     }
 
     [Fact]
+    public async Task PrivateRecordingRequiresMembershipEvenDuringAnOpenQuestion()
+    {
+        var host = ClientFor((await CreateAdminAsync()).Token);
+        for (var i = 0; i < QuestionCount; i++)
+            (await UploadAsync(host, $"Grabación privada número {i}")).EnsureSuccessStatusCode();
+
+        var created = await host.PostAsJsonAsync("/api/rooms", new
+        {
+            name = "Private audio", topic = "Geography", maxPlayers = 2, minPlayersToStart = 2,
+            questionCount = QuestionCount, secondsPerQuestion = 10, isPrivate = true,
+            gameMode = TranscriptionGameMode.Key
+        });
+        created.EnsureSuccessStatusCode();
+        var room = (await created.Content.ReadFromJsonAsync<CreateRoomResult>(JsonOptions))!.Room;
+        var player = await RegisterAsync("listener");
+        using var member = ClientFor(player.Token);
+        using var outsider = ClientFor((await RegisterAsync("other")).Token);
+        await using var connection = BuildHubConnection(player.Token);
+        var questions = System.Threading.Channels.Channel.CreateUnbounded<QuestionClientPayload>();
+        connection.On<QuestionClientPayload>("QuestionStarted", q => { questions.Writer.TryWrite(q); });
+        var ended = new TaskCompletionSource<MatchEndedPayload>(TaskCreationOptions.RunContinuationsAsynchronously);
+        connection.On<MatchEndedPayload>("MatchEnded", payload => ended.TrySetResult(payload));
+        await connection.StartAsync();
+        (await member.PostAsJsonAsync("/api/rooms/join-by-code", new { code = room.ShareCode })).EnsureSuccessStatusCode();
+        await connection.InvokeAsync("JoinRoomGroup", room.Id);
+        for (var i = 0; i < QuestionCount; i++)
+        {
+            var q = await questions.Reader.ReadAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(8));
+            var path = $"/api/matches/questions/{q.MatchQuestionId}/audio";
+            Assert.Equal(HttpStatusCode.NotFound, (await factory.CreateClient().GetAsync(path)).StatusCode);
+            Assert.Equal(HttpStatusCode.NotFound, (await outsider.GetAsync(path)).StatusCode);
+            Assert.Equal(Recording, await member.GetByteArrayAsync(path));
+            await connection.InvokeAsync("SubmitAnswer", room.Id, q.MatchQuestionId, null, null, await TranscriptAsync(q.MatchQuestionId));
+        }
+        await ended.Task.WaitAsync(TimeSpan.FromSeconds(5));
+    }
+
+    [Fact]
     public async Task UnknownQuestion_HasNoAudio()
     {
         var response = await factory.CreateClient().GetAsync($"/api/matches/questions/{Guid.NewGuid()}/audio");

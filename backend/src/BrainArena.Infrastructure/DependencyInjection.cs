@@ -5,7 +5,6 @@ using BrainArena.Infrastructure.Data;
 using BrainArena.Infrastructure.ExternalAuth;
 using BrainArena.Infrastructure.Payments;
 using System.Net.Http.Headers;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using BrainArena.Infrastructure.Matches;
 using BrainArena.Infrastructure.Repositories;
@@ -33,9 +32,13 @@ public static class DependencyInjection
             client.BaseAddress = new Uri(options.ApiBaseUrl);
             client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", options.AccessToken);
         });
-        services.AddScoped<IPaymentGateway>(sp => config["Store:PaymentProvider"] == "MercadoPago"
-            ? sp.GetRequiredService<MercadoPagoGateway>()
-            : new SimulatedPaymentGateway());
+        var paymentProvider = config["Store:PaymentProvider"];
+        services.AddScoped<IPaymentGateway>(sp => paymentProvider switch
+        {
+            "MercadoPago" => sp.GetRequiredService<MercadoPagoGateway>(),
+            "Simulated" => new SimulatedPaymentGateway(),
+            _ => new DisabledPaymentGateway()
+        });
         services.AddScoped<IGuestCleanup, GuestCleanup>();
         services.AddScoped<IRoomRepository, RoomRepository>();
         services.AddScoped<IRatingRepository, RatingRepository>();

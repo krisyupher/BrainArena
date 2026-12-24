@@ -45,11 +45,12 @@ public class RoomJoinFlowTests(IntegrationTestFactory factory) : IClassFixture<I
         var room = (await createResponse.Content.ReadFromJsonAsync<CreateRoomResult>(JsonOptions))!.Room;
         Assert.Single(room.Players);
 
-        await JoinAsync(client, second.Token, room.Id);
+        var waiting = await JoinAsync(client, second.Token, room.Id);
+        Assert.Equal(RoomStatus.Waiting, waiting.Status);
         var finalRoom = await JoinAsync(client, third.Token, room.Id);
 
         Assert.Equal(3, finalRoom.Players.Count);
-        Assert.Equal(RoomStatus.Waiting, finalRoom.Status);
+        Assert.Equal(RoomStatus.InProgress, finalRoom.Status);
         Assert.Contains(finalRoom.Players, p => p.UserId == host.UserId);
         Assert.Contains(finalRoom.Players, p => p.UserId == second.UserId);
         Assert.Contains(finalRoom.Players, p => p.UserId == third.UserId);
@@ -58,6 +59,7 @@ public class RoomJoinFlowTests(IntegrationTestFactory factory) : IClassFixture<I
         var openRooms = (await lobbyResponse.Content.ReadFromJsonAsync<List<RoomSummaryDto>>(JsonOptions))!;
         var listedRoom = Assert.Single(openRooms, r => r.Id == room.Id);
         Assert.Equal(3, listedRoom.PlayerCount);
+        Assert.Equal(finalRoom.Status, listedRoom.Status);
     }
 
     [Fact]

@@ -46,6 +46,7 @@ export class MatchPlay implements OnInit, OnDestroy {
   readonly secondsLeft = signal(0);
   readonly errorMessage = signal<string | null>(null);
   /** Unknown until the room detail lookup resolves — the answer UI stays hidden until then. */
+  readonly privateRoom = signal(false);
   readonly isParticipant = signal<boolean | null>(null);
   /** The latest server-paced presentation item (a flash number or Simon colour). */
   readonly flashNumber = signal<FlashNumberEvent | null>(null);
@@ -96,13 +97,14 @@ export class MatchPlay implements OnInit, OnDestroy {
     // Whether we can submit answers depends on room membership, which we don't know until this
     // resolves — join as a player (gets MatchResync) or a spectator (gets MatchSpectatorSync)
     // accordingly, rather than assuming player like the pre-spectator-mode code did.
-    this.roomService.getById(this.roomId).subscribe({
+    this.subscriptions.add(this.roomService.getById(this.roomId).subscribe({
       next: (room) => {
         if (this.leaveIfNotPlaying(room.status)) {
           return;
         }
         const userId = this.myUserId;
         const participant = !!userId && room.players.some((p) => p.userId === userId);
+        this.privateRoom.set(room.isPrivate);
         this.isParticipant.set(participant);
         // Seeds the competitors panel before any live match event arrives (e.g. during the very
         // first question, before a reveal/resync has ever populated real ScoreboardEntry data).
@@ -119,7 +121,7 @@ export class MatchPlay implements OnInit, OnDestroy {
         // to join anything, the hub would reject it the same way.
         this.router.navigateByUrl('/lobby');
       }
-    });
+    }));
 
     this.subscriptions.add(
       this.roomHub.matchStarting.subscribe((event) => {
@@ -160,7 +162,9 @@ export class MatchPlay implements OnInit, OnDestroy {
       })
     );
 
-    this.subscriptions.add(this.roomHub.answerAccepted.subscribe(() => this.answerLocked.set(true)));
+    this.subscriptions.add(this.roomHub.answerAccepted.subscribe((id) => {
+      if (id === this.currentQuestion()?.matchQuestionId) this.answerLocked.set(true);
+    }));
 
     this.subscriptions.add(
       this.roomHub.questionRevealed.subscribe((event) => {
@@ -210,6 +214,8 @@ export class MatchPlay implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.subscriptions.unsubscribe();
+    if (this.isParticipant() === true) void this.roomHub.leaveRoomGroup(this.roomId);
+    if (this.isParticipant() === false) void this.roomHub.leaveAsSpectator(this.roomId);
     if (this.tickHandle) {
       clearInterval(this.tickHandle);
     }
@@ -270,14 +276,14 @@ export class MatchPlay implements OnInit, OnDestroy {
   }
 
   private recheckRoom(serverSaidUnavailable: boolean): void {
-    this.roomService.getById(this.roomId).subscribe({
+    this.subscriptions.add(this.roomService.getById(this.roomId).subscribe({
       next: (room) => {
         if (!this.leaveIfNotPlaying(room.status) && serverSaidUnavailable) {
           this.interrupted.set(true);
         }
       },
       error: () => this.interrupted.set(serverSaidUnavailable)
-    });
+    }));
   }
 
   private applySync(sync: MatchResyncEvent | MatchSpectatorSyncEvent): void {
@@ -285,6 +291,13 @@ export class MatchPlay implements OnInit, OnDestroy {
     this.flashNumber.set(null);
     if ((sync.phase === 'Question' || sync.phase === 'Flash') && sync.currentQuestion) {
       this.phase.set('question');
+      if (this.currentQuestion()?.matchQuestionId !== sync.currentQuestion.matchQuestionId) {
+        this.selectedOption.set(null);
+        this.mySubmittedAnswer.set(null);
+      }
+      this.answerLocked.set('hasAnsweredCurrentQuestion' in sync && sync.hasAnsweredCurrentQuestion);
+      this.errorMessage.set(null);
+      this.reveal.set(null);
       this.currentQuestion.set(sync.currentQuestion);
       // Mid-flash, the remaining numbers (and AnswerWindowOpened) still arrive live.
       this.answerWindowOpen.set(sync.phase === 'Question');

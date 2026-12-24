@@ -91,6 +91,7 @@ export interface MatchResyncEvent {
   currentQuestion: QuestionStartedEvent | null;
   currentReveal: QuestionRevealedEvent | null;
   yourScore: number;
+  hasAnsweredCurrentQuestion: boolean;
   scoreboard: ScoreboardEntry[];
 }
 

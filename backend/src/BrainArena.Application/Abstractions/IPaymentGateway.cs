@@ -2,7 +2,9 @@ namespace BrainArena.Application.Abstractions;
 
 public interface IPaymentGateway
 {
-    /// <summary>Shown to the frontend so the store can say whether purchases are real: "Simulated" or "MercadoPago".</summary>
+    const string DisabledMode = "Disabled";
+
+    /// <summary>Shown to the frontend: "Disabled", "Simulated" or "MercadoPago".</summary>
     string Mode { get; }
 
     /// <summary>True only for the test gateway, which completes purchases without the buyer leaving the app.</summary>

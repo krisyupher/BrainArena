@@ -52,6 +52,10 @@
 
     <app-chat [roomId]="roomId" [canSend]="auth.isRegistered()" />
 
+  } @else {
+    <app-error-banner [message]="'match.resultsUnavailable' | transloco" />
+  }
+  @if (!loading()) {
     <a routerLink="/lobby" class="back-link">{{ 'match.backToLobby' | transloco }}</a>
   }
 </div>

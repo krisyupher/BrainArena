@@ -16,7 +16,7 @@ namespace BrainArena.IntegrationTests;
 /// </summary>
 public class IntegrationTestFactory : WebApplicationFactory<Program>, Xunit.IAsyncLifetime
 {
-    // Must match docker-compose.yml / backend/src/BrainArena.Api/appsettings.json.
+    // Must match docker-compose.yml / backend/src/BrainArena.Api/appsettings.Development.json.
     private const string AdminConnectionString =
         "Host=localhost;Port=5432;Username=brainarena;Password=brainarena_dev_password;Database=postgres";
 

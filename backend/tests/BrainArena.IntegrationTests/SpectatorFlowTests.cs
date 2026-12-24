@@ -135,6 +135,31 @@ public class SpectatorFlowTests(IntegrationTestFactory factory) : IClassFixture<
         await Assert.ThrowsAsync<HubException>(() => spectatorConn.InvokeAsync("JoinAsSpectator", privateRoomId));
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ChangingRoomDropsPreviousBroadcasts(bool firstAsPlayer)
+    {
+        var client = factory.CreateClient();
+        var host = await RegisterAsync(client, "switchhost");
+        var peer = await RegisterAsync(client, "switchpeer");
+        var first = await CreateRoomAsync(client, host.Token, "First room", false);
+        var next = await CreateRoomAsync(client, peer.Token, "Next room", false);
+        await using var visitor = BuildHubConnection(host.Token);
+        await using var sender = BuildHubConnection(peer.Token);
+        var received = new TaskCompletionSource<BrainArena.Application.Chat.ChatMessageDto>(
+            TaskCreationOptions.RunContinuationsAsynchronously);
+        visitor.On<BrainArena.Application.Chat.ChatMessageDto>("ChatMessageReceived", m => received.TrySetResult(m));
+        await visitor.StartAsync();
+        await sender.StartAsync();
+        await visitor.InvokeAsync(firstAsPlayer ? "JoinRoomGroup" : "JoinAsSpectator", first);
+        await visitor.InvokeAsync("JoinAsSpectator", next);
+        await visitor.InvokeAsync("LeaveSpectatorGroup", first); // delayed cleanup of the old page
+        await sender.InvokeAsync("SendChatMessage", first, "previous");
+        await visitor.InvokeAsync("SendChatMessage", next, "current");
+        Assert.Equal("current", (await received.Task.WaitAsync(TimeSpan.FromSeconds(5))).Text);
+    }
+
     private async Task<Guid> CreateRoomAsync(HttpClient client, string token, string name, bool isPrivate)
     {
         var response = await PostAsync(client, token, "/api/rooms", new

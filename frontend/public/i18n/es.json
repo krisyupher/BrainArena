@@ -58,6 +58,12 @@
     }
   },
   "lobby": {
+    "privateCode": "Código de sala privada",
+    "joinPrivate": "Unirse con código",
+    "joining": "Entrando…",
+    "invalidCode": "Revisa el código de seis caracteres que te compartió el anfitrión.",
+    "closedRoom": "La sala está llena o la partida ya comenzó.",
+    "joinFailed": "No pudimos entrar. Espera un momento e inténtalo de nuevo.",
     "eyebrow": "Lobby multijugador",
     "title": "Salas",
     "createRoom": "Crear sala",
@@ -198,6 +204,7 @@
     "signUpToPlay": "Regístrate o inicia sesión para jugar"
   },
   "match": {
+    "resultsUnavailable": "No se pudieron cargar los resultados de esta sala.",
     "eyebrow": "Partida finalizada",
     "getReady": "¡Prepárate! La partida comienza en...",
     "questionProgress": "Pregunta {{index}} de {{total}}",
@@ -236,6 +243,7 @@
       "hint": "Despeja x en términos de a, b y c. Usa * o · para multiplicar y / para dividir."
     },
     "transcription": {
+      "audioFailed": "No se pudo cargar la grabación.",
       "placeholder": "Escribe exactamente lo que oyes, con puntuación y tildes.",
       "hint": "Puntos por cada palabra, signo de puntuación y ortografía. La grabación solo suena mientras la pregunta está abierta.",
       "correctWas": "La transcripción exacta era"
@@ -314,6 +322,7 @@
     "title": "Tienda",
     "intro": "Cada juego se puede jugar gratis {{minutes}} minutos al día. Cómpralo para jugarlo sin límite y crear todas las salas que quieras. Los estilos cambian el aspecto de toda la app.",
     "testMode": "Modo de prueba: las compras son gratuitas y no se cobra ningún pago.",
+    "checkoutDisabled": "Las compras están desactivadas. Conservas tus juegos y estilos, y tienes {{minutes}} minutos gratis al día para cada juego que aún no tienes.",
     "createAccountToBuy": "Crea una cuenta para comprar juegos y estilos",
     "purchased": "Compra completada. Ya puedes jugar este juego y crear salas sin límite.",
     "loadFailed": "No se pudo cargar la tienda. Inténtalo de nuevo en un momento.",

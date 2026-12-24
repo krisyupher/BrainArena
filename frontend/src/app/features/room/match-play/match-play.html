@@ -33,6 +33,7 @@
         } @else if (q.kind === 'transcription') {
           <app-transcription-panel
             phase="question"
+            [privateRoom]="privateRoom()"
             [question]="q"
             [answerLocked]="answerLocked()"
             [canAnswer]="!!isParticipant()"

@@ -59,6 +59,21 @@ public class RoomServiceTests
     }
 
     [Fact]
+    public async Task PrivateRoomRequiresAnInvitationAndRejoiningIsIdempotent()
+    {
+        var (service, users, _, _, _) = BuildService();
+        var host = users.Seed();
+        var guest = users.Seed();
+        var room = (await service.CreateRoomAsync(host.Id, Request(isPrivate: true))).Room;
+        var denied = await Assert.ThrowsAsync<AppException>(() => service.JoinRoomAsync(guest.Id, room.Id));
+        Assert.Equal(404, denied.StatusCode);
+        Assert.Single((await service.GetRoomDetailAsync(room.Id)).Players);
+        var joined = await service.JoinByCodeAsync(guest.Id, $" {room.ShareCode!.ToLowerInvariant()} ");
+        Assert.Equal(room.Id, joined.Id);
+        Assert.Equal(2, (await service.JoinRoomAsync(guest.Id, room.Id)).Players.Count);
+    }
+
+    [Fact]
     public async Task JoinRoomAsync_AddsANewPlayerToAWaitingRoom()
     {
         var (service, users, _, _, _) = BuildService();

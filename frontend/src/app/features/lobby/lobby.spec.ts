@@ -4,6 +4,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { provideTransloco } from '@jsverse/transloco';
 import { Subject } from 'rxjs';
+import { AuthService } from '../../core/services/auth.service';
 import { Lobby } from './lobby';
 import { RoomHubService } from '../../core/services/room-hub.service';
 
@@ -42,6 +43,36 @@ describe('Lobby', () => {
 
   const flushCatalog = (products: object[] = []) =>
     httpMock.expectOne('/api/store/products').flush({ products, paymentMode: 'Simulated', freeMinutesPerDay: 20 });
+
+  it('accepts an invitation once and only navigates after membership is confirmed', () => {
+    httpMock.expectOne('/api/rooms').flush([]);
+    httpMock.expectOne('/api/tournaments').flush([]);
+    flushCatalog();
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    component.joinPrivate('ABC234');
+    httpMock.expectNone('/api/rooms/join-by-code');
+    vi.spyOn(TestBed.inject(AuthService), 'isRegistered').mockReturnValue(true);
+    component.joinPrivate('xyz');
+    expect(component.invitationError()).toBe('lobby.invalidCode');
+    component.joinPrivate(' abc234 ');
+    component.joinPrivate('ABC234');
+    const first = httpMock.expectOne('/api/rooms/join-by-code');
+    expect(first.request.method).toBe('POST');
+    expect(first.request.body).toEqual({ code: 'ABC234' });
+    first.flush({}, { status: 404, statusText: 'Not found' });
+    expect(component.joiningPrivate()).toBe(false);
+    expect(navigate).not.toHaveBeenCalled();
+    component.joinPrivate('ABC234');
+    httpMock.expectOne('/api/rooms/join-by-code').flush({ id: 'invite-room' });
+    expect(navigate).toHaveBeenCalledWith(['/rooms', 'invite-room']);
+  });
+
+  it('does not advertise purchases for exhausted games when checkout is offline', () => {
+    httpMock.expectOne('/api/rooms').flush([]);
+    httpMock.expectOne('/api/tournaments').flush([]);
+    httpMock.expectOne('/api/store/products').flush({ products: [], paymentMode: 'Disabled', freeMinutesPerDay: 20 });
+    expect(component.noTimeLabel()).toBe('store.noTimeLeft');
+  });
 
   it('should create and load the open room list', () => {
     expect(component).toBeTruthy();

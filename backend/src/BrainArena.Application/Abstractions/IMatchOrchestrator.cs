@@ -30,5 +30,5 @@ public interface IMatchOrchestrator
     void MarkDisconnected(Guid roomId, Guid userId);
 
     /// <summary>The question id behind a match question only while it is open for answering; null otherwise. Gates audio playback.</summary>
-    Guid? OpenQuestionId(Guid matchQuestionId);
+    Guid? OpenQuestionId(Guid matchQuestionId, Guid? userId);
 }

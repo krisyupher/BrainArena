@@ -22,6 +22,7 @@ public class RoomHub(
     IChatService chatService,
     RoomConnectionTracker tracker) : Hub
 {
+    private static readonly object CurrentRoom = new();
     private const string LobbyGroup = "lobby";
     private const string TournamentLobbyGroup = "tournament-lobby";
 
@@ -40,19 +41,36 @@ public class RoomHub(
         await Groups.RemoveFromGroupAsync(Context.ConnectionId, LobbyGroup);
         await Groups.RemoveFromGroupAsync(Context.ConnectionId, TournamentLobbyGroup);
 
-        if (tracker.TryUntrack(Context.ConnectionId, out var info))
-        {
-            if (matchOrchestrator.HasActiveMatch(info.RoomId))
-            {
-                matchOrchestrator.MarkDisconnected(info.RoomId, info.UserId);
-            }
-            else
-            {
-                await roomService.LeaveRoomAsync(info.UserId, info.RoomId);
-            }
-        }
-
+        await ReleasePlayerAsync(null);
         await base.OnDisconnectedAsync(exception);
+    }
+
+    private async Task ReleasePlayerAsync(Guid? expectedRoom)
+    {
+        if (!tracker.RemoveLast(Context.ConnectionId, expectedRoom, out var info)) return;
+
+        if (matchOrchestrator.HasActiveMatch(info.RoomId))
+            matchOrchestrator.MarkDisconnected(info.RoomId, info.UserId);
+        else
+            await roomService.LeaveRoomAsync(info.UserId, info.RoomId);
+    }
+
+    // Context.Items survives hub invocations on this connection, including anonymous spectators.
+    private async Task SelectRoomAsync(Guid roomId)
+    {
+        if (Context.Items.TryGetValue(CurrentRoom, out var item) && item is Guid previous && previous != roomId)
+            await LeaveCurrentAsync(previous);
+
+        await Groups.AddToGroupAsync(Context.ConnectionId, RoomGroupName(roomId));
+        Context.Items[CurrentRoom] = roomId;
+    }
+
+    private async Task LeaveCurrentAsync(Guid roomId)
+    {
+        if (!Context.Items.TryGetValue(CurrentRoom, out var item) || item is not Guid current || current != roomId) return;
+        await Groups.RemoveFromGroupAsync(Context.ConnectionId, RoomGroupName(roomId));
+        Context.Items.Remove(CurrentRoom);
+        await ReleasePlayerAsync(roomId);
     }
 
     /// <summary>
@@ -68,7 +86,7 @@ public class RoomHub(
         RoomDetailDto room;
         try
         {
-            room = await roomService.GetRoomDetailAsync(roomId);
+            room = await roomService.GetVisibleRoomDetailAsync(roomId, userId);
             if (room.Players.All(p => p.UserId != userId))
             {
                 throw new HubException("You are not a member of this room.");
@@ -79,7 +97,7 @@ public class RoomHub(
             throw new HubException(ex.Message);
         }
 
-        await Groups.AddToGroupAsync(Context.ConnectionId, RoomGroupName(roomId));
+        await SelectRoomAsync(roomId);
         tracker.Track(Context.ConnectionId, roomId, userId);
 
         if (matchOrchestrator.HasActiveMatch(roomId))
@@ -87,7 +105,7 @@ public class RoomHub(
             var resync = matchOrchestrator.Join(roomId, userId);
             if (resync is not null)
             {
-                await Clients.Caller.SendAsync("MatchResync", resync);
+                await Clients.Caller.SendAsync("MatchResync", resync with { RoomId = roomId });
             }
         }
         else if (room.Status == RoomStatus.InProgress)
@@ -118,14 +136,14 @@ public class RoomHub(
             throw new HubException(ex.Message);
         }
 
-        await Groups.AddToGroupAsync(Context.ConnectionId, RoomGroupName(roomId));
+        await SelectRoomAsync(roomId);
 
         if (matchOrchestrator.HasActiveMatch(roomId))
         {
             var snapshot = matchOrchestrator.Snapshot(roomId);
             if (snapshot is not null)
             {
-                await Clients.Caller.SendAsync("MatchSpectatorSync", snapshot);
+                await Clients.Caller.SendAsync("MatchSpectatorSync", snapshot with { RoomId = roomId });
             }
         }
         else if (room.Status == RoomStatus.InProgress)
@@ -135,23 +153,11 @@ public class RoomHub(
         }
     }
 
-    /// <summary>Explicit leave, called when a player navigates away from the waiting room (a no-op once a match has started).</summary>
+    /// <summary>Leave this connection’s room, preserving membership during an active match.</summary>
     [Authorize]
-    public async Task LeaveRoomGroup(Guid roomId)
-    {
-        await Groups.RemoveFromGroupAsync(Context.ConnectionId, RoomGroupName(roomId));
-        tracker.TryUntrack(Context.ConnectionId, out _);
-        await roomService.LeaveRoomAsync(Context.User!.GetUserId(), roomId);
-    }
+    public Task LeaveRoomGroup(Guid roomId) => LeaveCurrentAsync(roomId);
 
-    /// <summary>
-    /// Symmetric counterpart to <see cref="JoinAsSpectator"/> — the app-wide hub connection stays
-    /// alive across navigation, so a spectator leaving a room's page must explicitly drop the
-    /// group or stay subscribed to its broadcasts for the rest of the session. No player-domain
-    /// side effect to run (spectators never had one), so this is just a group removal.
-    /// </summary>
-    public Task LeaveSpectatorGroup(Guid roomId) =>
-        Groups.RemoveFromGroupAsync(Context.ConnectionId, RoomGroupName(roomId));
+    public Task LeaveSpectatorGroup(Guid roomId) => LeaveCurrentAsync(roomId);
 
     [Authorize(Policy = AuthPolicies.RegisteredUser)]
     public async Task StartNow(Guid roomId)
@@ -212,7 +218,7 @@ public class RoomHub(
     {
         try
         {
-            await chatService.ReportMessageAsync(messageId);
+            await chatService.ReportMessageAsync(messageId, Context.User!.GetUserId());
         }
         catch (AppException ex)
         {
@@ -225,14 +231,14 @@ public class RoomHub(
     /// <summary>
     /// A small fixed-emoji reaction, targeted at a competitor tile — ephemeral (never persisted),
     /// broadcast to the whole room group so everyone sees the same animated burst. Same "any
-    /// registered user, player or spectator" gating as chat; no room-membership check since it's
-    /// low-stakes and cosmetic only.
+    /// registered user, player or spectator" gating as chat, subject to room visibility.
     /// </summary>
     [Authorize(Policy = AuthPolicies.RegisteredUser)]
     public async Task SendReaction(Guid roomId, Guid targetUserId, string emoji)
     {
         try
         {
+            await roomService.GetVisibleRoomDetailAsync(roomId, Context.User!.GetUserId());
             ReactionValidation.Validate(emoji);
         }
         catch (AppException ex)
