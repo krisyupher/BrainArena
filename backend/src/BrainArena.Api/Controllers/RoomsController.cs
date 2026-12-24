@@ -16,7 +16,8 @@ namespace BrainArena.Api.Controllers;
 public class RoomsController(
     IRoomService roomService,
     IMatchResultsService matchResultsService,
-    IChatService chatService) : ControllerBase
+    IChatService chatService,
+    MultiplayerRoomOptions multiplayerRooms) : ControllerBase
 {
     [HttpGet]
     [AllowAnonymous]
@@ -24,6 +25,11 @@ public class RoomsController(
     {
         return Ok(await roomService.GetOpenRoomsAsync(ct));
     }
+
+    [HttpGet("settings")]
+    [AllowAnonymous]
+    public ActionResult<RoomSettingsDto> GetSettings() =>
+        Ok(new RoomSettingsDto(multiplayerRooms.FixedPlayers > 0 ? multiplayerRooms.FixedPlayers : null));
 
     [HttpGet("{id:guid}")]
     [AllowAnonymous]

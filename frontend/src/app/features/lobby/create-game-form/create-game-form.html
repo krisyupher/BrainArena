@@ -58,7 +58,9 @@
         <p class="field-hint difficulty-hint">{{ 'createRoom.difficultyByElo' | transloco }}</p>
       }
 
-      @if (form.controls.kind.value === 'multiplayer') {
+      @if (form.controls.kind.value === 'multiplayer' && fixedPlayers(); as players) {
+        <p class="field-hint duel-hint">{{ 'createRoom.duelHint' | transloco: { players } }}</p>
+      } @else if (form.controls.kind.value === 'multiplayer') {
         <label>
           {{ 'createRoom.maxPlayers' | transloco }}
           <input type="number" formControlName="maxPlayers" min="2" max="10" />

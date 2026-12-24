@@ -15,7 +15,9 @@
         <app-error-banner [message]="msg" />
       }
 
-      @if (isHost) {
+      @if (showOpponentSearch) {
+        <app-opponent-search [myName]="auth.currentUser()!.displayName" [opponentName]="opponentName" [invited]="r.isPrivate" />
+      } @else if (isHost) {
         <button type="button" [disabled]="!canStartNow || startingMatch()" (click)="startNow()">
           {{ 'room.startNow' | transloco }}
         </button>

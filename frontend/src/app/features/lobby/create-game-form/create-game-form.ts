@@ -49,6 +49,8 @@ export class CreateGameForm implements OnInit {
   readonly gameModes = GAME_MODES;
   readonly submitting = signal(false);
   readonly errorMessage = signal<string | null>(null);
+  /** Players in every multiplayer room, set by the server; null lets the host choose the maximum and minimum. */
+  readonly fixedPlayers = signal<number | null>(2);
   readonly createdShareCode = signal<string | null>(null);
   private createdRoomId: string | null = null;
 
@@ -103,7 +105,7 @@ export class CreateGameForm implements OnInit {
       ['questionCount', 'createRoom.questionCount'],
       ['secondsPerQuestion', 'createRoom.secondsPerQuestion']
     ];
-    if (kind === 'multiplayer') {
+    if (kind === 'multiplayer' && this.fixedPlayers() === null) {
       fields.push(['maxPlayers', 'createRoom.maxPlayers'], ['minPlayersToStart', 'createRoom.minPlayersToStart']);
     }
     if (kind === 'tournament') {
@@ -129,6 +131,11 @@ export class CreateGameForm implements OnInit {
     if (mode) {
       this.form.controls.gameMode.setValue(mode);
     }
+
+    this.roomService.getSettings().subscribe({
+      next: (settings) => this.fixedPlayers.set(settings.fixedPlayers),
+      error: () => undefined
+    });
 
     this.storeService.getCatalog().subscribe({
       next: (catalog) => {

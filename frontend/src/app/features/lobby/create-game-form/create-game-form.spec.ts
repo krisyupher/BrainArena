@@ -76,11 +76,32 @@ describe('CreateGameForm', () => {
     expect(fixture.componentInstance.form.valid).toBe(true);
   });
 
-  it('becomes invalid when maxPlayers is out of range', async () => {
-    const component = (await createForm(registeredSession)).componentInstance;
-    component.form.controls.maxPlayers.setValue(1);
+  it('asks for the maximum and minimum again if the server stops fixing the size', async () => {
+    const fixture = await createForm(registeredSession);
+    TestBed.inject(HttpTestingController).expectOne('/api/rooms/settings').flush({ fixedPlayers: null });
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
 
-    expect(component.form.invalid).toBe(true);
+    expect(el.querySelector('.duel-hint')).toBeNull();
+    expect(el.querySelector('input[formControlName="maxPlayers"]')).not.toBeNull();
+    expect(el.querySelector('input[formControlName="minPlayersToStart"]')).not.toBeNull();
+    fixture.componentInstance.form.controls.maxPlayers.setValue(1);
+    expect(fixture.componentInstance.invalidFieldLabels()).toEqual(['createRoom.maxPlayers']);
+  });
+
+  it('never asks how many players a multiplayer room has: it is always one against one', async () => {
+    const fixture = await createForm(registeredSession);
+    const el = fixture.nativeElement as HTMLElement;
+
+    expect(el.querySelector('.duel-hint')).not.toBeNull();
+    expect(el.querySelector('input[formControlName="maxPlayers"]')).toBeNull();
+    expect(el.querySelector('input[formControlName="minPlayersToStart"]')).toBeNull();
+
+    el.querySelectorAll<HTMLButtonElement>('.kind-switch button')[2].click(); // tournament
+    fixture.detectChanges();
+    expect(el.querySelector('.duel-hint')).toBeNull();
+    expect(el.querySelector('input[formControlName="tournamentSize"]')).not.toBeNull();
+    expect(el.querySelector('input[formControlName="minPlayersToStart"]')).not.toBeNull();
   });
 
   it('offers only solitary practice to an anonymous visitor, whatever tab it was opened from', async () => {

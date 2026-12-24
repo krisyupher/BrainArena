@@ -23,6 +23,11 @@ export class RoomService {
     return this.http.get<RoomSummary[]>('/api/rooms');
   }
 
+  /** fixedPlayers: how many players every multiplayer room has, or null when the host chooses. */
+  getSettings(): Observable<{ fixedPlayers: number | null }> {
+    return this.http.get<{ fixedPlayers: number | null }>('/api/rooms/settings');
+  }
+
   getById(id: string): Observable<RoomDetail> {
     return this.http.get<RoomDetail>(`/api/rooms/${id}`);
   }

@@ -39,7 +39,10 @@ describe('Lobby', () => {
     fixture.detectChanges();
   });
 
-  afterEach(() => httpMock.verify());
+  afterEach(() => {
+    httpMock.match('/api/rooms/settings'); // asked whenever a test opens the create form
+    httpMock.verify();
+  });
 
   const flushCatalog = (products: object[] = []) =>
     httpMock.expectOne('/api/store/products').flush({ products, paymentMode: 'Simulated', freeMinutesPerDay: 20 });

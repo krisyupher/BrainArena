@@ -11,6 +11,7 @@ using BrainArena.Api.RateLimiting;
 using BrainArena.Application;
 using BrainArena.Application.Abstractions;
 using BrainArena.Application.Matches;
+using BrainArena.Application.Rooms;
 using BrainArena.Application.Store;
 using BrainArena.Infrastructure;
 using BrainArena.Infrastructure.Auth;
@@ -59,6 +60,8 @@ builder.Services.Configure<MatchTimingOptions>(builder.Configuration.GetSection(
 // Read when first resolved, so a test host's configuration overrides apply.
 builder.Services.AddSingleton(sp =>
     sp.GetRequiredService<IConfiguration>().GetSection(FreePlayOptions.SectionName).Get<FreePlayOptions>() ?? new FreePlayOptions());
+builder.Services.AddSingleton(sp =>
+    sp.GetRequiredService<IConfiguration>().GetSection(MultiplayerRoomOptions.SectionName).Get<MultiplayerRoomOptions>() ?? new MultiplayerRoomOptions());
 builder.Services.Configure<GuestCleanupOptions>(builder.Configuration.GetSection(GuestCleanupOptions.SectionName));
 builder.Services.AddHostedService<GuestCleanupService>();
 builder.Services.AddBrainArenaRateLimiting(builder.Configuration);

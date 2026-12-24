@@ -19,7 +19,7 @@ public class RoomServiceTests
         IsPrivate: isPrivate,
         Kind: kind);
 
-    private static (RoomService Service, FakeUserRepository Users, FakeRoomRepository Rooms, FakeRoomNotifier Notifier, FakeMatchOrchestrator MatchOrchestrator) BuildService(FakeStoreRepository? store = null)
+    private static (RoomService Service, FakeUserRepository Users, FakeRoomRepository Rooms, FakeRoomNotifier Notifier, FakeMatchOrchestrator MatchOrchestrator) BuildService(FakeStoreRepository? store = null, int fixedPlayers = 0)
     {
         store ??= new FakeStoreRepository();
         var users = new FakeUserRepository();
@@ -29,7 +29,8 @@ public class RoomServiceTests
         var gameModeRegistry = new GameModeRegistry([new MultipleChoiceGameMode(), new CalculationGameMode(), new FlashArithmeticGameMode(), new EquationGameMode()]);
         var service = new RoomService(
             rooms, users, notifier, matchOrchestrator, gameModeRegistry,
-            new FakePasswordHasher(), new FakeJwtTokenService(), new BrainArena.Application.Store.StoreService(store, new FakePaymentGateway(), TimeProvider.System, new BrainArena.Application.Store.FreePlayOptions()));
+            new FakePasswordHasher(), new FakeJwtTokenService(), new BrainArena.Application.Store.StoreService(store, new FakePaymentGateway(), TimeProvider.System, new BrainArena.Application.Store.FreePlayOptions()),
+            new MultiplayerRoomOptions { FixedPlayers = fixedPlayers });
         return (service, users, rooms, notifier, matchOrchestrator);
     }
 
@@ -207,6 +208,30 @@ public class RoomServiceTests
         Assert.False(room.IsPrivate);
         Assert.Null(room.ShareCode);
         Assert.Equal(RoomKind.Solitary, room.Kind);
+    }
+
+    [Fact]
+    public async Task CreateRoomAsync_WithAFixedSize_IgnoresTheSizeTheClientSent()
+    {
+        var (service, users, _, _, _) = BuildService(fixedPlayers: 2);
+
+        var room = (await service.CreateRoomAsync(users.Seed().Id, Request(maxPlayers: 6, minPlayersToStart: 3))).Room;
+        var practice = (await service.CreateRoomAsync(users.Seed().Id, Request(kind: RoomKind.Solitary))).Room;
+
+        Assert.Equal(2, room.MaxPlayers);
+        Assert.Equal(2, room.MinPlayersToStart);
+        Assert.Equal(1, practice.MaxPlayers);
+    }
+
+    [Fact]
+    public async Task CreateRoomAsync_WithoutAFixedSize_LetsTheHostChoose()
+    {
+        var (service, users, _, _, _) = BuildService(fixedPlayers: 0);
+
+        var room = (await service.CreateRoomAsync(users.Seed().Id, Request(maxPlayers: 6, minPlayersToStart: 3))).Room;
+
+        Assert.Equal(6, room.MaxPlayers);
+        Assert.Equal(3, room.MinPlayersToStart);
     }
 
     [Fact]

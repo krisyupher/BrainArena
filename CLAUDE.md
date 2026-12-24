@@ -334,6 +334,18 @@ questions for its topic, the match never starts and `CreateRoomAsync`'s response
 (unlike a multiplayer room, nobody can ever join a 1/1 room to retry auto-start), showing an inline
 error instead of navigating anywhere.
 
+### Multiplayer rooms are one against one (`MultiplayerRooms:FixedPlayers`)
+
+User decision (2026-12-24): multiplayer is always 2 players; more people means a tournament. It is a
+**switch, not a removal**: `MultiplayerRooms:FixedPlayers` in `appsettings.json` is 2, and `RoomService`
+overwrites the client's `MaxPlayers`/`MinPlayersToStart` with it. Set it to 0 and the create form shows
+both fields again and the host chooses (2 to 10); the form learns it from `GET /api/rooms/settings`, so no
+frontend change is needed. Tournament rooms and `RoomValidation` don't use it. Don't delete the "unused" fields.
+
+A full room starts by itself, so a 2-player waiting room shows `OpponentSearch` (animated "Buscando
+oponente", then the opponent's name) instead of "Start now", which only returns if the start fails or stalls
+for 5 s. Taking a seat goes through `RoomService.JoinGate`, so two people joining at once can't both get in.
+
 ### Unified create flow: one form, one button, three kinds
 
 `/lobby` is the single entry point for browsing and creating anything playable — it replaced the

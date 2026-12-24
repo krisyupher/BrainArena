@@ -25,7 +25,7 @@ public class ChatFlowTests(IntegrationTestFactory factory) : IClassFixture<Integ
     };
 
     [Fact]
-    public async Task PlayersInAWaitingRoom_CanChatLive_WithRateLimitingAndProfanityFiltering()
+    public async Task PlayersInARoom_CanChatLive_WithRateLimitingAndProfanityFiltering()
     {
         var client = factory.CreateClient();
 
@@ -36,8 +36,6 @@ public class ChatFlowTests(IntegrationTestFactory factory) : IClassFixture<Integ
         {
             name = "Chat Test Room",
             topic = "Geography",
-            maxPlayers = 3,
-            minPlayersToStart = 2,
             questionCount = 5,
             secondsPerQuestion = 10,
             isPrivate = false
@@ -47,7 +45,7 @@ public class ChatFlowTests(IntegrationTestFactory factory) : IClassFixture<Integ
         var roomId = room.GetProperty("id").GetGuid();
 
         var joinResponse = await PostAsync(client, second.Token, $"/api/rooms/{roomId}/join");
-        joinResponse.EnsureSuccessStatusCode(); // room now 2/3 — stays Waiting, doesn't auto-start
+        joinResponse.EnsureSuccessStatusCode(); // 2/2: the match starts, and chat works during it too
 
         await using var hostConn = BuildHubConnection(host.Token);
         await using var secondConn = BuildHubConnection(second.Token);
