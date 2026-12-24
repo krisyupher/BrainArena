@@ -95,6 +95,24 @@ public class ProductionConfigurationTests
         Assert.Null(error.InnerException);
     }
 
+    [Theory]
+    [InlineData("true", "dpg-abc123-a", "Require", true)]
+    [InlineData("true", "dpg-abc123-a", "Prefer", false)]
+    [InlineData("true", "dpg-abc123-a.ohio-postgres.render.com", "Require", false)]
+    [InlineData("true", "dpg-abc123-a,db.test", "Require", false)]
+    [InlineData("true", "db.test", "Require", false)]
+    [InlineData(null, "dpg-abc123-a", "Require", false)]
+    public void UnverifiedCertificate_IsAcceptedOnlyForRendersPrivateDatabase(
+        string? render, string host, string sslMode, bool accepted)
+    {
+        var settings = Settings();
+        settings["RENDER"] = render;
+        settings["ConnectionStrings:Default"] =
+            $"Host={host};Database=game;Username=test;Password=test-only;SSL Mode={sslMode}";
+        var error = Record.Exception(() => ProductionConfiguration.Validate(settings));
+        Assert.Equal(accepted, error is null);
+    }
+
     [Fact]
     public void Bootstrap_RequiresBothFieldsAndASeparateStrongPassword()
     {

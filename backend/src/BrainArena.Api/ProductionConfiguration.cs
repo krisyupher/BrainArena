@@ -14,7 +14,7 @@ internal static class ProductionConfiguration
         var errors = new List<string>();
         bool Missing(string key) => string.IsNullOrWhiteSpace(config[key]);
 
-        if (!ValidDatabase(config.GetConnectionString("Default")))
+        if (!ValidDatabase(config.GetConnectionString("Default"), onRender: config["RENDER"] == "true"))
             errors.Add("ConnectionStrings:Default (PostgreSQL credentials and SSL Mode=VerifyFull)");
 
         var key = config["Jwt:SigningKey"]?.Trim() ?? "";
@@ -81,7 +81,7 @@ internal static class ProductionConfiguration
         Uri.TryCreate(value, UriKind.Absolute, out var uri) && uri.Scheme == Uri.UriSchemeHttps &&
         !uri.IsLoopback && uri.UserInfo.Length == 0 && uri.GetLeftPart(UriPartial.Authority) == value;
 
-    private static bool ValidDatabase(string? value)
+    private static bool ValidDatabase(string? value, bool onRender)
     {
         if (string.IsNullOrWhiteSpace(value))
             return false;
@@ -90,7 +90,9 @@ internal static class ProductionConfiguration
             var db = new NpgsqlConnectionStringBuilder(value);
             return !string.IsNullOrWhiteSpace(db.Host) && !string.IsNullOrWhiteSpace(db.Database) &&
                    !string.IsNullOrWhiteSpace(db.Username) && !string.IsNullOrWhiteSpace(db.Password) &&
-                   db.Password != "brainarena_dev_password" && db.SslMode == SslMode.VerifyFull &&
+                   db.Password != "brainarena_dev_password" &&
+                   (db.SslMode == SslMode.VerifyFull ||
+                    (onRender && db.SslMode == SslMode.Require && IsRenderPrivateDatabase(db.Host))) &&
                    !db.IncludeErrorDetail && !db.LogParameters;
         }
         catch (Exception error) when (error is ArgumentException or FormatException or OverflowException)
@@ -99,4 +101,11 @@ internal static class ProductionConfiguration
             return false;
         }
     }
+
+    /// <summary>
+    /// Render's private database names have no domain and resolve only inside its network, where the server
+    /// certificate is self-signed and cannot be verified. Public names contain dots and still need VerifyFull.
+    /// </summary>
+    private static bool IsRenderPrivateDatabase(string host) =>
+        host.StartsWith("dpg-", StringComparison.Ordinal) && host.All(c => char.IsAsciiLetterOrDigit(c) || c == '-');
 }
