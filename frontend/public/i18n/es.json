@@ -173,7 +173,7 @@
         "3": "Al final escribe el total. En multijugador cada pregunta vale un punto, y si aciertan los dos se lo lleva el más rápido."
       },
       "simon-memory": {
-        "1": "Mira qué colores se encienden y en qué orden.",
+        "1": "Mira qué colores se encienden y en qué orden. Cada acierto alarga la siguiente secuencia, hasta 100 colores.",
         "2": "Cuando termine la secuencia, toca los colores en el mismo orden.",
         "3": "Solo cuenta si la secuencia completa es correcta. En multijugador cada pregunta vale un punto, y si aciertan los dos se lo lleva el más rápido."
       },
@@ -302,6 +302,8 @@
     },
     "simon": {
       "label": "Juego de memoria Simón",
+      "level": "Nivel {{level}}",
+      "length": "{{count}} colores",
       "watch": "Observa el patrón",
       "getReady": "Prepárate para repetirlo",
       "repeat": "Repite el patrón: {{selected}} de {{total}}",

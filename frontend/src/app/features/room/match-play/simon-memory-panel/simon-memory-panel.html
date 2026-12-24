@@ -1,5 +1,14 @@
 @if (phase() === 'question') {
   <section class="simon-panel" [class.is-showing]="stage() === 'showing'" [attr.aria-label]="'match.simon.label' | transloco">
+    @if (question().level; as level) {
+      <p class="simon-level">
+        <strong>{{ 'match.simon.level' | transloco: { level } }}</strong>
+        @if (patternLength()) {
+          <span>{{ 'match.simon.length' | transloco: { count: patternLength() } }}</span>
+        }
+      </p>
+    }
+
     <div class="simon-status" aria-live="polite">
       @if (stage() === 'showing') {
         {{ 'match.simon.watch' | transloco }}
@@ -39,8 +48,12 @@
     }
   </section>
 } @else if (reveal(); as rv) {
-  <p class="simon-reveal">
-    {{ 'match.correctAnswerWas' | transloco }}
-    <strong>{{ rv.correctTextAnswer }}</strong>
-  </p>
+  <div class="simon-reveal">
+    <p>{{ 'match.correctAnswerWas' | transloco }}</p>
+    <ol>
+      @for (colour of revealed(); track $index) {
+        <li [class]="colour" [attr.aria-label]="'match.simon.colour.' + colour | transloco"></li>
+      }
+    </ol>
+  </div>
 }

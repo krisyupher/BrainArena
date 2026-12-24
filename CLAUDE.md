@@ -616,6 +616,14 @@ correct answer (both already client-side; no new backend field needed). **`match
 `@if (q.kind !== 'flash-arithmetic')` in both the question and reveal blocks (belt and braces now
 that the server sends an empty `Text` for this mode anyway).
 
+### Simon memory: the sequence grows round by round
+
+`SimonMemoryGameMode` uses incremental generation in **every** kind of room. The adaptive state is a level, a
+position in `Lengths` (3, 4, 5 ... 10, 12, 14 ... 88, 100 colours): it goes up when at least one player got the
+round right and down when nobody did. Everyone in the match sees the same sequence. `IGameMode.AnswerTime` gives
+long sequences more than the room's seconds (5 s plus 1 s per colour); scoring uses that same limit.
+`SimonMemory:RisingLength = false` in `appsettings.json` goes back to lengths set by the players' level.
+
 ### A question closes early once everyone has answered
 
 The answer window is an upper bound, not a fixed wait. `MatchQuestionRuntime.EveryoneAnswered` (a

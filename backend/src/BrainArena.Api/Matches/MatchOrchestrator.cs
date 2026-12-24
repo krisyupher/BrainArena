@@ -239,7 +239,7 @@ public class MatchOrchestrator(
 
             if (gameMode.RequiresIncrementalGeneration(room))
             {
-                // Live-adaptive difficulty (Solitary flash-arithmetic): only round 0's content can
+                // Live-adaptive difficulty (Solitary flash-arithmetic, Simon): only round 0's content can
                 // be decided upfront — every later round depends on whether the previous one was
                 // answered correctly, which isn't known yet. RunMatchLoopAsync generates the rest
                 // just in time.
@@ -368,7 +368,7 @@ public class MatchOrchestrator(
                 }
 
                 var current = state.Questions[i];
-                var answerWindow = TimeSpan.FromSeconds(state.SecondsPerQuestion);
+                var answerWindow = state.AnswerTime(current.MatchQuestion);
                 var flash = state.GameMode.GetFlashSequence(current.MatchQuestion);
 
                 if (flash is not null)
@@ -505,9 +505,8 @@ public class MatchOrchestrator(
 
     private static async Task<Question> GenerateNextQuestionAsync(MatchRuntimeState state, int index, IServiceScope scope)
     {
-        // Solitary is always exactly 1 player, so there's at most one answer entry; never
-        // answering in time counts as a miss, same as a wrong answer.
-        var previousAnswerWasCorrect = state.Questions[index - 1].Answers.Values.FirstOrDefault()?.IsCorrect ?? false;
+        // With several players, one right answer is enough; never answering in time counts as a miss.
+        var previousAnswerWasCorrect = state.Questions[index - 1].Answers.Values.Any(a => a.IsCorrect);
 
         var questionRepo = scope.ServiceProvider.GetRequiredService<IQuestionRepository>();
         var roomForGeneration = new Room { Name = string.Empty, Topic = state.Topic, Difficulty = state.Difficulty };

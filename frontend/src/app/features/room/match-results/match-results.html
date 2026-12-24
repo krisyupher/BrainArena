@@ -47,7 +47,7 @@
               </div>
             }
           </div>
-          @if (item.correctTextAnswer) {
+          @if (item.correctTextAnswer && item.kind !== 'simon-memory') {
             <p class="review-explanation">x = {{ item.correctTextAnswer }}</p>
           }
           <p class="review-explanation">{{ item.explanation }}</p>

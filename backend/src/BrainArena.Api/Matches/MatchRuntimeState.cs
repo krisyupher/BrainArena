@@ -53,8 +53,11 @@ internal class MatchRuntimeState
 
     public bool IsDecided => MatchFormats.IsDecided(Format, Players.Values.Select(p => p.Score));
 
-    /// <summary>Opaque to the orchestrator — only the mode itself assigns meaning (Level, for FlashArithmeticGameMode).</summary>
+    /// <summary>Opaque to the orchestrator — only the mode itself assigns meaning (Level, for flash arithmetic and Simon).</summary>
     public int AdaptiveState { get; set; }
+
+    public TimeSpan AnswerTime(MatchQuestion question) =>
+        GameMode.AnswerTime(question, TimeSpan.FromSeconds(SecondsPerQuestion));
 
     // Per match, never held across database I/O, SignalR sends or delays.
     public object Gate { get; } = new();
@@ -133,7 +136,7 @@ internal class MatchRuntimeState
                 throw new AppException("This question is closed.", 409);
             }
 
-            var timeLimit = TimeSpan.FromSeconds(SecondsPerQuestion);
+            var timeLimit = AnswerTime(current.MatchQuestion);
             // EvaluateAnswer validates the shape (e.g. an option index in range) itself — that check
             // belongs to whichever mode defines the shape, not to the orchestrator.
             var result = GameMode.EvaluateAnswer(current.MatchQuestion, answer, timeRemaining, timeLimit);

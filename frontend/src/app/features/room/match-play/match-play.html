@@ -130,7 +130,9 @@
           }
         }
 
-        <p class="explanation">{{ rv.explanation }}</p>
+        @if (rv.kind !== 'simon-memory') {
+          <p class="explanation">{{ rv.explanation }}</p>
+        }
       </div>
     }
   </div>

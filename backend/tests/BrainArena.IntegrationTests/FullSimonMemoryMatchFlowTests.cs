@@ -22,7 +22,7 @@ public class FullSimonMemoryMatchFlowTests(IntegrationTestFactory factory) : ICl
     };
 
     // Difficulty comes from the players' Elo (RatingDifficulty): unrated players average 1200 -> Medium.
-    private const int MediumPatternLength = 5;
+    private const int FirstLength = 5;
 
     [Fact]
     public async Task TwoPlayers_RepeatTheSamePatternsAndFinishOneSharedMatch()
@@ -84,9 +84,9 @@ public class FullSimonMemoryMatchFlowTests(IntegrationTestFactory factory) : ICl
                     pattern = sequences.TryGetValue(question.MatchQuestionId, out var current) ? [.. current] : null;
                 }
 
-                if (!answered.Add(index) || pattern is null || pattern.Count != MediumPatternLength || !answerWindows.ContainsKey(question.MatchQuestionId))
+                if (!answered.Add(index) || pattern is null || pattern.Count != FirstLength + index || !answerWindows.ContainsKey(question.MatchQuestionId))
                 {
-                    if (answered.Contains(index) && (pattern is null || pattern.Count != MediumPatternLength || !answerWindows.ContainsKey(question.MatchQuestionId)))
+                    if (answered.Contains(index) && (pattern is null || pattern.Count != FirstLength + index || !answerWindows.ContainsKey(question.MatchQuestionId)))
                     {
                         answered.Remove(index);
                     }
@@ -121,6 +121,8 @@ public class FullSimonMemoryMatchFlowTests(IntegrationTestFactory factory) : ICl
             Assert.Null(review.Options);
             Assert.NotNull(review.CorrectTextAnswer);
         });
+        // One player keeps getting it right, so every sequence has one more colour, for both of them.
+        Assert.Equal([5, 6, 7, 8, 9], ended.Review.Select(review => review.CorrectTextAnswer!.Split(" → ").Length));
         Assert.True(ended.Ranking.Single(entry => entry.UserId == host.UserId).Score > 0);
         Assert.Equal(0, ended.Ranking.Single(entry => entry.UserId == second.UserId).Score);
 

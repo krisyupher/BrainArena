@@ -5,18 +5,39 @@ using BrainArena.Domain.Enums;
 
 namespace BrainArena.Application.Matches;
 
+/// <summary>Bound from the "SimonMemory" configuration section.</summary>
+public class SimonMemoryOptions
+{
+    public const string SectionName = "SimonMemory";
+
+    /// <summary>
+    /// Every round somebody gets right makes the next sequence longer, and one nobody gets right makes it shorter.
+    /// Set to false to go back to a length that depends on the players' level, with little or no growth.
+    /// </summary>
+    public bool RisingLength { get; set; } = true;
+}
+
 /// <summary>
 /// A multiplayer Simon-style memory round. The server streams a four-colour pattern one item at a
 /// time and only accepts a complete, ordered colour sequence after the presentation has ended.
 /// The pattern is stored internally as comma-separated colour indexes (0-3), never in the live
 /// question payload.
+/// The sequence's length follows <see cref="Lengths"/>, one round at a time: everyone in the match sees the same
+/// sequence, so growing with the best answer stays fair.
 /// </summary>
-public sealed class SimonMemoryGameMode : IGameMode
+public sealed class SimonMemoryGameMode(SimonMemoryOptions options) : IGameMode
 {
     public const string Key = "simon-memory";
 
     private const int ColourCount = 4;
     private const int MaxLength = 12;
+    public const int LongestSequence = 100;
+
+    /// <summary>
+    /// Colours to remember at each level (level 1 first). One more each time at first, then a fifth more, so that
+    /// 100 is within reach of a 20 round practice: 3, 4, 5, 6, 7, 8, 9, 10, 12, 14, 16, 19, 22 ... 88, 100.
+    /// </summary>
+    public static readonly IReadOnlyList<int> Lengths = BuildLengths();
 
     public string ModeKey => Key;
 
@@ -30,6 +51,30 @@ public sealed class SimonMemoryGameMode : IGameMode
         }
 
         return Task.FromResult<IReadOnlyList<Question>>(questions);
+    }
+
+    public bool RequiresIncrementalGeneration(Room room) => options.RisingLength;
+
+    /// <summary>The adaptive state is the level: a position in <see cref="Lengths"/>, counted from 1.</summary>
+    public Task<(Question Question, int NextAdaptiveState)> PrepareNextQuestionAsync(
+        Room room, int currentAdaptiveState, bool? previousAnswerWasCorrect, IQuestionRepository questionRepo, CancellationToken ct)
+    {
+        var level = previousAnswerWasCorrect switch
+        {
+            null => StartingLevel(room.Difficulty),
+            true => Math.Min(currentAdaptiveState + 1, Lengths.Count),
+            false => Math.Max(currentAdaptiveState - 1, 1)
+        };
+
+        return Task.FromResult((GeneratePattern(room.Topic, RisingSettings(level)), level));
+    }
+
+    /// <summary>A long sequence can't be repeated in the room's usual time: allow at least a second per colour.</summary>
+    public TimeSpan AnswerTime(MatchQuestion matchQuestion, TimeSpan roomLimit)
+    {
+        if (!options.RisingLength) return roomLimit;
+        var needed = TimeSpan.FromSeconds(5 + ParsePattern(RequireQuestion(matchQuestion)).Count);
+        return needed > roomLimit ? needed : roomLimit;
     }
 
     public QuestionClientPayload ToClientPayload(MatchQuestion matchQuestion, int index, int totalQuestions, DateTimeOffset endsAtUtc)
@@ -50,7 +95,7 @@ public sealed class SimonMemoryGameMode : IGameMode
     public FlashSequence GetFlashSequence(MatchQuestion matchQuestion)
     {
         var question = RequireQuestion(matchQuestion);
-        var settings = SettingsForLevel(question.Difficulty);
+        var settings = options.RisingLength ? RisingSettings(question.Difficulty) : SettingsForLevel(question.Difficulty);
         return new FlashSequence(ParsePattern(question), settings.VisibleFor, settings.GapAfter);
     }
 
@@ -156,6 +201,34 @@ public sealed class SimonMemoryGameMode : IGameMode
         _ => throw new InvalidOperationException("Simon-memory question has an invalid colour.")
     }));
 
+    private static int[] BuildLengths()
+    {
+        var lengths = new List<int> { 3 };
+        while (lengths[^1] < LongestSequence)
+        {
+            lengths.Add(Math.Min(lengths[^1] + Math.Max(1, lengths[^1] / 5), LongestSequence));
+        }
+
+        return [.. lengths];
+    }
+
+    private static int StartingLevel(Difficulty difficulty) => difficulty switch
+    {
+        Difficulty.Easy => 1,
+        Difficulty.Hard => 5,
+        _ => 3
+    };
+
+    /// <summary>Longer sequences are also shown a little faster, down to a pace that can still be followed.</summary>
+    private static SimonSettings RisingSettings(int level)
+    {
+        var length = Lengths[Math.Clamp(level, 1, Lengths.Count) - 1];
+        var visibleMs = Math.Max(350, 800 - 50 * (length - Lengths[0]));
+        return new SimonSettings(
+            level, length, TimeSpan.FromMilliseconds(visibleMs), TimeSpan.FromMilliseconds(Math.Max(150, visibleMs * 0.3)));
+    }
+
+    // Lengths and pace used when RisingLength is off.
     private static SimonSettings SettingsFor(Difficulty difficulty) => difficulty switch
     {
         Difficulty.Easy => new SimonSettings(1, 3, TimeSpan.FromMilliseconds(800), TimeSpan.FromMilliseconds(240)),

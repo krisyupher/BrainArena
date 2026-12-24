@@ -173,7 +173,7 @@
         "3": "Type the total at the end. In multiplayer each question is worth one point, and if both are right the fastest takes it."
       },
       "simon-memory": {
-        "1": "Watch which colours light up and in what order.",
+        "1": "Watch which colours light up and in what order. Every right answer makes the next sequence longer, up to 100 colours.",
         "2": "When the sequence ends, tap the colours in the same order.",
         "3": "It only counts if the whole sequence is right. In multiplayer each question is worth one point, and if both are right the fastest takes it."
       },
@@ -302,6 +302,8 @@
     },
     "simon": {
       "label": "Simon memory game",
+      "level": "Level {{level}}",
+      "length": "{{count}} colours",
       "watch": "Watch the pattern",
       "getReady": "Get ready to repeat it",
       "repeat": "Repeat the pattern: {{selected}} of {{total}}",
