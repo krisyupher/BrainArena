@@ -1,9 +1,11 @@
 using BrainArena.Api;
 using BrainArena.Application.Abstractions;
 using BrainArena.Infrastructure;
+using BrainArena.Infrastructure.Data;
 using BrainArena.Infrastructure.Payments;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Npgsql;
 
 namespace BrainArena.IntegrationTests;
 
@@ -111,6 +113,37 @@ public class ProductionConfigurationTests
             $"Host={host};Database=game;Username=test;Password=test-only;SSL Mode={sslMode}";
         var error = Record.Exception(() => ProductionConfiguration.Validate(settings));
         Assert.Equal(accepted, error is null);
+    }
+
+    [Fact]
+    public void DatabaseAddress_IsConvertedWithItsPasswordAndTls()
+    {
+        var db = new NpgsqlConnectionStringBuilder(
+            PostgresConnection.Normalize("postgresql://game_user:p%40ss%3Aword@dpg-abc123-a/game"));
+        Assert.Equal(("dpg-abc123-a", 5432, "game", "game_user", "p@ss:word", SslMode.Require),
+            (db.Host, db.Port, db.Database, db.Username, db.Password, db.SslMode));
+
+        var remote = new NpgsqlConnectionStringBuilder(
+            PostgresConnection.Normalize("postgres://game_user:secret@db.test:6432/game"));
+        Assert.Equal((6432, SslMode.VerifyFull), (remote.Port, remote.SslMode));
+        Assert.Equal(Database, PostgresConnection.Normalize(Database));
+    }
+
+    [Theory]
+    [InlineData("true", "postgresql://test:secret-value@dpg-abc123-a/game", true)]
+    [InlineData(null, "postgresql://test:secret-value@dpg-abc123-a/game", false)]
+    [InlineData(null, "postgresql://test:secret-value@db.test/game", true)]
+    [InlineData("true", "postgresql://test:secret-value@dpg-abc123-a/game?sslmode=disable", false)]
+    [InlineData("true", "postgresql://test:secret-value@/game", false)]
+    [InlineData("true", "postgresql://test@dpg-abc123-a/game", false)]
+    public void DatabaseAddress_FollowsTheSameRules(string? render, string address, bool accepted)
+    {
+        var settings = Settings();
+        settings["RENDER"] = render;
+        settings["ConnectionStrings:Default"] = address;
+        var error = Record.Exception(() => ProductionConfiguration.Validate(settings));
+        Assert.Equal(accepted, error is null);
+        Assert.DoesNotContain("secret-value", error?.ToString() ?? "");
     }
 
     [Fact]
