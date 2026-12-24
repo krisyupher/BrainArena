@@ -238,7 +238,7 @@
     "format": {
       "title": "Game mode",
       "infoLabel": "What is it: {{format}}",
-      "hint": "Questions get harder and harder. If the questions run out (30 at most), whoever is ahead wins.",
+      "hint": "If the questions run out (30 at most), whoever is ahead wins.",
       "option": {
         "BestOf5": "Best of 5",
         "BestOf7": "Best of 7",
@@ -254,7 +254,8 @@
         "LeadBy2": "Each question is worth one point: for whoever gets it right, or the fastest if both do. There is no set number of questions: whoever gets 2 points ahead wins.",
         "LeadBy3": "Each question is worth one point: for whoever gets it right, or the fastest if both do. There is no set number of questions: whoever gets 3 points ahead wins.",
         "SuddenDeath": "The match ends when one player is right and the other is wrong on the same question. If both are right or both are wrong, it goes on."
-      }
+      },
+      "harder": "Questions get harder and harder."
     }
   },
   "room": {

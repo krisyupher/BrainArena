@@ -26,5 +26,10 @@
       </div>
     }
   </div>
-  <p class="field-hint">{{ 'createRoom.format.hint' | transloco }}</p>
+  <p class="field-hint">
+    @if (getsHarder()) {
+      {{ 'createRoom.format.harder' | transloco }}
+    }
+    {{ 'createRoom.format.hint' | transloco }}
+  </p>
 </fieldset>

@@ -238,7 +238,7 @@
     "format": {
       "title": "Modo de juego",
       "infoLabel": "Qué es: {{format}}",
-      "hint": "Las preguntas se ponen cada vez más difíciles. Si se acaban las preguntas (máximo 30), gana quien vaya adelante.",
+      "hint": "Si se acaban las preguntas (máximo 30), gana quien vaya adelante.",
       "option": {
         "BestOf5": "El mejor de 5",
         "BestOf7": "El mejor de 7",
@@ -254,7 +254,8 @@
         "LeadBy2": "Cada pregunta vale un punto: para quien acierte, o para el más rápido si aciertan los dos. No hay un número fijo de preguntas: gana quien saque 2 puntos de ventaja.",
         "LeadBy3": "Cada pregunta vale un punto: para quien acierte, o para el más rápido si aciertan los dos. No hay un número fijo de preguntas: gana quien saque 3 puntos de ventaja.",
         "SuddenDeath": "La partida termina cuando uno acierta y el otro falla la misma pregunta. Si los dos aciertan o los dos fallan, se sigue jugando."
-      }
+      },
+      "harder": "Las preguntas se ponen cada vez más difíciles."
     }
   },
   "room": {

@@ -101,7 +101,7 @@
       }
 
       @if (choosesFormat) {
-        <app-format-picker [(value)]="format" />
+        <app-format-picker [(value)]="format" [getsHarder]="!isTopicRelevant" />
       } @else {
         <label>
           {{ 'createRoom.questionCount' | transloco }}

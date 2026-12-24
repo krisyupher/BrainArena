@@ -1,4 +1,4 @@
-import { Component, model, signal } from '@angular/core';
+import { Component, input, model, signal } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { MATCH_FORMATS, MatchFormat } from '../../../core/models/room.model';
 
@@ -11,6 +11,9 @@ import { MATCH_FORMATS, MatchFormat } from '../../../core/models/room.model';
 })
 export class FormatPicker {
   readonly value = model.required<MatchFormat>();
+
+  /** False for games whose questions come from the bank: those all have the same difficulty for now. */
+  readonly getsHarder = input(true);
 
   readonly formats = MATCH_FORMATS;
   /** The option whose explanation is open, if any. */
