@@ -14,6 +14,13 @@ import {
 import { ChatMessageDto } from '../models/chat.model';
 import { ReactionSentEvent } from '../models/reaction.model';
 
+// The staging web proxy supports HTTP but does not forward WebSocket upgrades.
+export function roomHubUrl(origin: string): string {
+  return origin === 'https://brain-arena-sepia.vercel.app'
+    ? 'https://brainarena-api-eu56.onrender.com/hubs/room'
+    : '/hubs/room';
+}
+
 /**
  * Wraps the single SignalR hub connection shared app-wide by the lobby, waiting room, match
  * flow, and chat. The connection itself is owned by the root App component (connected once the
@@ -78,7 +85,7 @@ export class RoomHubService {
     }
 
     const connection = new signalR.HubConnectionBuilder()
-      .withUrl('/hubs/room', { accessTokenFactory: () => this.auth.token() ?? '' })
+      .withUrl(roomHubUrl(window.location.origin), { accessTokenFactory: () => this.auth.token() ?? '' })
       .withAutomaticReconnect({
         nextRetryDelayInMilliseconds: (ctx) =>
           ctx.elapsedMilliseconds < RECONNECT_WINDOW_MS ? Math.min(1000 * 2 ** ctx.previousRetryCount, 10_000) : null
