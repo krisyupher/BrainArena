@@ -37,6 +37,7 @@ export class StorePage implements OnInit, OnDestroy {
     const mode = this.catalog()?.paymentMode;
     return mode === 'Simulated' || mode === 'MercadoPago';
   });
+  readonly everythingFree = computed(() => this.catalog()?.paymentMode === 'Free');
   readonly loading = signal(true);
   readonly busyKey = signal<string | null>(null);
   readonly errorMessage = signal<string | null>(null);

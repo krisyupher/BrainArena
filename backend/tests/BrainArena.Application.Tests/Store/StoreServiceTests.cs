@@ -35,6 +35,31 @@ public class StoreServiceTests
     }
 
     [Fact]
+    public async Task EverythingFree_UnlocksAllProductsWithoutLimitsOrPurchases()
+    {
+        var repository = new FakeStoreRepository();
+        var payments = new FakePaymentGateway();
+        var service = new StoreService(repository, payments, new FixedClock(Now), new FreePlayOptions { EverythingFree = true });
+        var player = Guid.NewGuid();
+        repository.AddHostedMatch(player, Played("flash-arithmetic", Now.AddHours(-3), 60));
+
+        foreach (var catalog in new[] { await service.GetCatalogAsync(player), await service.GetCatalogAsync(null) })
+        {
+            Assert.Equal("Free", catalog.PaymentMode);
+            Assert.Equal(3, catalog.Products.Count);
+            Assert.All(catalog.Products, p => Assert.True(p is { Owned: true, PriceCop: 0, FreeSecondsLeft: null }));
+        }
+
+        await service.EnsureCanHostRoomAsync(player, "flash-arithmetic");
+        await service.EnsureOwnsGameAsync(player, "flash-arithmetic");
+
+        var refused = await Assert.ThrowsAsync<AppException>(() => service.PurchaseAsync(player, "equations"));
+        Assert.Equal(409, refused.StatusCode);
+        Assert.Equal(0, repository.PurchaseCount);
+        Assert.Equal(0, payments.CheckoutCount);
+    }
+
+    [Fact]
     public async Task Catalog_ListsProductsAndReportsOwnershipPerUser()
     {
         var (service, _, _) = Build();

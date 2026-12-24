@@ -15,7 +15,7 @@
             <span>{{ 'lobby.hero.open' | transloco: { count: waitingCount() } }}</span>
             @switch (access().state) {
               @case ('owned') {
-                <span class="access">{{ 'lobby.access.unlimited' | transloco }}</span>
+                <span class="access">{{ (everythingFree() ? 'lobby.access.free' : 'lobby.access.unlimited') | transloco }}</span>
               }
               @case ('free') {
                 <span class="access">{{ 'lobby.access.freeLeft' | transloco: { minutes: access().minutesLeft } }}</span>

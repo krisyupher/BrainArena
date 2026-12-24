@@ -92,6 +92,7 @@
     "rows": {
       "myGames": "My games",
       "myGamesHint": "Games you own are unlimited. The rest have {{minutes}} free minutes every day.",
+      "myGamesHintFree": "Every game is free, with no time limit.",
       "live": "Live · Spectator mode",
       "liveHint": "Watch matches in progress without interrupting the players.",
       "open": "Open rooms",
@@ -125,7 +126,8 @@
       "owned": "Owned",
       "freeLeft": "{{minutes}} free min today",
       "noTimeLeft": "No time left today · Buy",
-      "unlimited": "Unlimited: you own it"
+      "unlimited": "Unlimited: you own it",
+      "free": "Free and unlimited"
     },
     "benefits": {
       "multiple-choice": "Great for revising subjects and preparing for exams.",
@@ -138,7 +140,9 @@
     "visitor": {
       "title": "Play without signing up",
       "canDo": "Without an account you can practise any game solo ({{minutes}} free minutes a day per game) and watch live matches.",
+      "canDoFree": "Without an account you can practise any game solo, free and with no time limit, and watch live matches.",
       "needAccount": "With a free account you compete against other people, climb the ranking, chat, play tournaments and buy games and styles.",
+      "needAccountFree": "With a free account you compete against other people, climb the ranking, chat and play tournaments.",
       "register": "Create a free account",
       "login": "Log in"
     },
@@ -362,6 +366,7 @@
     "intro": "Every game can be played free for {{minutes}} minutes a day. Buy it to play without limits and create as many rooms as you like. Styles change the look of the whole app.",
     "testMode": "Test mode: purchases are free and no payment is charged.",
     "checkoutDisabled": "Purchases are unavailable. You keep your games and styles and get {{minutes}} free minutes a day for each game you don't own.",
+    "everythingFree": "Everything is free: play with no time limit, create all the rooms and tournaments you like, and use any style.",
     "createAccountToBuy": "Create an account to buy games and styles",
     "purchased": "Purchase complete. You can now play this game and create rooms without limits.",
     "loadFailed": "The store could not be loaded. Try again in a moment.",

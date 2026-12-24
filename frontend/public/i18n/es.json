@@ -92,6 +92,7 @@
     "rows": {
       "myGames": "Mis juegos",
       "myGamesHint": "Tus juegos comprados se juegan sin límite. Los demás tienen {{minutes}} minutos gratis cada día.",
+      "myGamesHintFree": "Todos los juegos son gratis y sin límite de tiempo.",
       "live": "En vivo · Modo espectador",
       "liveHint": "Mira partidas en curso sin interrumpir a los jugadores.",
       "open": "Salas abiertas",
@@ -125,7 +126,8 @@
       "owned": "Comprado",
       "freeLeft": "{{minutes}} min gratis hoy",
       "noTimeLeft": "Sin tiempo hoy · Comprar",
-      "unlimited": "Sin límite: es tuyo"
+      "unlimited": "Sin límite: es tuyo",
+      "free": "Gratis y sin límite"
     },
     "benefits": {
       "multiple-choice": "Ideal para repasar materias y prepararte para exámenes como el ICFES.",
@@ -138,7 +140,9 @@
     "visitor": {
       "title": "Juega sin registrarte",
       "canDo": "Sin cuenta puedes practicar cualquier juego en solitario ({{minutes}} minutos gratis al día por juego) y mirar partidas en vivo.",
+      "canDoFree": "Sin cuenta puedes practicar cualquier juego en solitario, gratis y sin límite de tiempo, y mirar partidas en vivo.",
       "needAccount": "Con una cuenta gratis compites contra otras personas, subes en el ranking, chateas, juegas torneos y compras juegos y estilos.",
+      "needAccountFree": "Con una cuenta gratis compites contra otras personas, subes en el ranking, chateas y juegas torneos.",
       "register": "Crear cuenta gratis",
       "login": "Iniciar sesión"
     },
@@ -362,6 +366,7 @@
     "intro": "Cada juego se puede jugar gratis {{minutes}} minutos al día. Cómpralo para jugarlo sin límite y crear todas las salas que quieras. Los estilos cambian el aspecto de toda la app.",
     "testMode": "Modo de prueba: las compras son gratuitas y no se cobra ningún pago.",
     "checkoutDisabled": "Las compras están desactivadas. Conservas tus juegos y estilos, y tienes {{minutes}} minutos gratis al día para cada juego que aún no tienes.",
+    "everythingFree": "Todo es gratis: juega sin límite de tiempo, crea las salas y torneos que quieras y usa cualquier estilo.",
     "createAccountToBuy": "Crea una cuenta para comprar juegos y estilos",
     "purchased": "Compra completada. Ya puedes jugar este juego y crear salas sin límite.",
     "loadFailed": "No se pudo cargar la tienda. Inténtalo de nuevo en un momento.",

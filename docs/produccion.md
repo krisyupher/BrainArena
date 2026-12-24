@@ -56,6 +56,9 @@ de EF Core que se ejecutan en cada arranque normal.
   variables. Si ya existe el administrador, se conserva su contraseña. La inicialización se detiene
   si el correo pertenece a un jugador. Si antes configuraste únicamente `Admin__Password`, completa
   el par o retíralo cuando ya tengas acceso administrativo.
+- **Todo gratis.** Mientras `FreePlay__EverythingFree` sea `true` (valor incluido en `appsettings.json`), no hay
+  precios, compras ni límite de tiempo, y todos los estilos están disponibles, sin importar el proveedor de pagos.
+  Para volver a cobrar, ponla en `false` y configura los pagos como se explica a continuación.
 - **Pagos.** Con `Store__PaymentProvider=Disabled` se conservan catálogo, compras anteriores y tiempo
   gratuito. El intento de compra nuevo devuelve 503. Confirma los precios antes de elegir `MercadoPago`.
   Configura el token de acceso, el secreto del webhook, la URL pública HTTPS de la API y el origen

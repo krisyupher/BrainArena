@@ -26,6 +26,7 @@ export class GameDetail implements AfterViewInit {
   readonly mode = input.required<GameMode>();
   readonly glyph = input.required<string>();
   readonly access = input.required<{ state: GameAccessState; minutesLeft: number }>();
+  readonly everythingFree = input(false);
   readonly noTimeLabel = input.required<string>();
   /** Shared rooms of this game, live or waiting for players. */
   readonly rooms = input<RoomSummary[]>([]);

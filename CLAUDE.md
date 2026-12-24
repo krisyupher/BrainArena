@@ -620,6 +620,13 @@ rate-limited.
 
 ### Store: every game has daily free time; buying it removes the limit
 
+**Currently switched off: everything is free** (`FreePlay:EverythingFree` = true in `appsettings.json`, since
+2026-12-24, because there is no payment method yet). The catalog then reports `paymentMode: "Free"` and every
+product as owned with price 0, `EnsureCanHostRoomAsync`/`EnsureOwnsGameAsync` never refuse, and purchases return
+409; the UI hides prices, limits and buy buttons. Nothing was removed: the owner plans to charge again, so keep
+the machinery below working. Set the flag to false to bring it back (`StoreFlowTests` runs with it off). Styles and
+games used for free are not recorded as purchases.
+
 The store (`/tienda`, linked from the header menu) sells the game modes. A **product's key is the mode
 key** it unlocks, and since 2026-12-20 **every** mode is a product (`ProductSeeder`: multiple-choice,
 calculation, simon-memory, flash-arithmetic, equations, transcription), so there is no separate mapping to
