@@ -172,6 +172,15 @@ app.UseAuthentication();
 app.UseAuthorization();
 app.UseRateLimiter(); // after authentication: the room-creation policy partitions by user id
 
+// Liveness never touches the database, so frequent polling cannot keep a serverless one awake.
+app.MapGet("/health/live", () => Results.Ok(new { status = "ok" })).ExcludeFromDescription();
+// Readiness is for confirming a release: the process is up and its database answers.
+app.MapGet("/health/ready", async (BrainArenaDbContext db, CancellationToken ct) =>
+    await db.Database.CanConnectAsync(ct)
+        ? Results.Ok(new { status = "ok" })
+        : Results.Json(new { status = "unavailable" }, statusCode: StatusCodes.Status503ServiceUnavailable))
+    .ExcludeFromDescription();
+
 app.MapControllers();
 app.MapHub<RoomHub>("/hubs/room");
 
