@@ -8,10 +8,14 @@ import { RoomHubService } from '../../core/services/room-hub.service';
 import { RoomDetail } from '../../core/models/room.model';
 import { Chat } from './chat/chat';
 import { CompetitorsPanel, CompetitorViewModel } from './competitors-panel/competitors-panel';
+import { OpponentSearch } from './opponent-search/opponent-search';
 import { ErrorBanner } from '../../shared/error-banner/error-banner';
 
+/** A full room starts by itself at once; if it hasn't after this long, the host gets a button to retry. */
+const START_STALLED_MS = 5000;
+
 @Component({
-  imports: [TranslocoPipe, RouterLink, Chat, CompetitorsPanel, ErrorBanner],
+  imports: [TranslocoPipe, RouterLink, Chat, CompetitorsPanel, OpponentSearch, ErrorBanner],
   selector: 'app-room',
   styleUrl: './room.scss',
   templateUrl: './room.html'
@@ -27,6 +31,10 @@ export class Room implements OnInit, OnDestroy {
   readonly room = signal<RoomDetail | null>(null);
   readonly errorMessage = signal<string | null>(null);
   readonly startingMatch = signal(false);
+
+  /** The room has been full for a while and its match still hasn't started. */
+  readonly startStalled = signal(false);
+  private stalledTimer: ReturnType<typeof setTimeout> | null = null;
 
   protected roomId!: string;
   private readonly subscriptions = new Subscription();
@@ -82,6 +90,7 @@ export class Room implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.clearStalledTimer();
     this.subscriptions.unsubscribe();
     if (this.hasJoinedGroup && !this.skipLeaveOnDestroy) {
       this.leaveAppropriateGroup();
@@ -97,6 +106,20 @@ export class Room implements OnInit, OnDestroy {
   get canStartNow(): boolean {
     const room = this.room();
     return !!room && room.status === 'Waiting' && room.players.length >= room.minPlayersToStart;
+  }
+
+  /** One against one, which every multiplayer room is; a tournament's rooms can be bigger. */
+  get isDuel(): boolean {
+    return this.room()?.maxPlayers === 2;
+  }
+
+  get opponentName(): string | null {
+    return this.room()?.players.find((p) => p.userId !== this.myUserId)?.displayName ?? null;
+  }
+
+  /** A duel starts by itself, so the search animation stands in for "Start now" unless that failed. */
+  get showOpponentSearch(): boolean {
+    return this.isParticipant && this.isDuel && !(this.canStartNow && (this.startStalled() || !!this.errorMessage()));
   }
 
   startNow(): void {
@@ -122,6 +145,7 @@ export class Room implements OnInit, OnDestroy {
           return;
         }
         this.room.set(room);
+        this.watchForStalledStart(room);
         if (!this.hasJoinedGroup) {
           this.hasJoinedGroup = true;
           this.joinAppropriateGroup();
@@ -129,6 +153,22 @@ export class Room implements OnInit, OnDestroy {
       },
       error: () => this.errorMessage.set(this.transloco.translate('room.notFound'))
     }));
+  }
+
+  private watchForStalledStart(room: RoomDetail): void {
+    if (room.players.length < room.maxPlayers) {
+      this.clearStalledTimer();
+      this.startStalled.set(false);
+    } else if (!this.stalledTimer) {
+      this.stalledTimer = setTimeout(() => this.startStalled.set(true), START_STALLED_MS);
+    }
+  }
+
+  private clearStalledTimer(): void {
+    if (this.stalledTimer) {
+      clearTimeout(this.stalledTimer);
+      this.stalledTimer = null;
+    }
   }
 
   private joinAppropriateGroup(): Promise<void> {

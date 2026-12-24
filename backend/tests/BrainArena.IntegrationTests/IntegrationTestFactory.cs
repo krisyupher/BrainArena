@@ -72,6 +72,8 @@ public class IntegrationTestFactory : WebApplicationFactory<Program>, Xunit.IAsy
                 ["RateLimiting:GuestCreation:TokensPerMinute"] = "100000",
                 ["RateLimiting:RoomCreation:TokenLimit"] = "100000",
                 ["RateLimiting:RoomCreation:TokensPerMinute"] = "100000",
+                // Most suites play a set number of questions; MatchFormatFlowTests turns the other formats on.
+                ["MultiplayerRooms:DefaultFormat"] = "FixedQuestions",
                 // GuestAccountTests drives IGuestCleanup directly instead of waiting on the timer.
                 ["GuestCleanup:Enabled"] = "false"
             });

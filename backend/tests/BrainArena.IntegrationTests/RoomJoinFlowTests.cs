@@ -24,18 +24,17 @@ public class RoomJoinFlowTests(IntegrationTestFactory factory) : IClassFixture<I
     };
 
     [Fact]
-    public async Task ThreePlayers_CanRegisterCreateAndFillARoom()
+    public async Task TwoPlayers_CanRegisterCreateAndFillARoom()
     {
         var client = factory.CreateClient();
 
         var host = await RegisterAsync(client, "host");
         var second = await RegisterAsync(client, "second");
-        var third = await RegisterAsync(client, "third");
 
         var createResponse = await PostAsync(client, host.Token, "/api/rooms", new CreateRoomRequest(
             Name: "Trivia Night",
             Topic: RoomTopic.Geography,
-            MaxPlayers: 3,
+            MaxPlayers: 2,
             MinPlayersToStart: 2,
             QuestionCount: 10,
             SecondsPerQuestion: 20,
@@ -45,49 +44,78 @@ public class RoomJoinFlowTests(IntegrationTestFactory factory) : IClassFixture<I
         var room = (await createResponse.Content.ReadFromJsonAsync<CreateRoomResult>(JsonOptions))!.Room;
         Assert.Single(room.Players);
 
-        var waiting = await JoinAsync(client, second.Token, room.Id);
-        Assert.Equal(RoomStatus.Waiting, waiting.Status);
-        var finalRoom = await JoinAsync(client, third.Token, room.Id);
+        Assert.Equal(RoomStatus.Waiting, room.Status);
+        Assert.Equal(2, room.MaxPlayers);
 
-        Assert.Equal(3, finalRoom.Players.Count);
+        var finalRoom = await JoinAsync(client, second.Token, room.Id); // the opponent arrives: it starts by itself
+
+        Assert.Equal(2, finalRoom.Players.Count);
         Assert.Equal(RoomStatus.InProgress, finalRoom.Status);
         Assert.Contains(finalRoom.Players, p => p.UserId == host.UserId);
         Assert.Contains(finalRoom.Players, p => p.UserId == second.UserId);
-        Assert.Contains(finalRoom.Players, p => p.UserId == third.UserId);
 
         var lobbyResponse = await GetAsync(client, host.Token, "/api/rooms");
         var openRooms = (await lobbyResponse.Content.ReadFromJsonAsync<List<RoomSummaryDto>>(JsonOptions))!;
         var listedRoom = Assert.Single(openRooms, r => r.Id == room.Id);
-        Assert.Equal(3, listedRoom.PlayerCount);
+        Assert.Equal(2, listedRoom.PlayerCount);
         Assert.Equal(finalRoom.Status, listedRoom.Status);
     }
 
     [Fact]
-    public async Task JoinRoomAsync_RejectsAFourthPlayerOnceTheRoomIsFull()
+    public async Task JoinRoomAsync_RejectsAThirdPlayer_EvenIfTheClientAskedForABiggerRoom()
     {
         var client = factory.CreateClient();
 
         var host = await RegisterAsync(client, "fullhost");
         var second = await RegisterAsync(client, "fullsecond");
         var third = await RegisterAsync(client, "fullthird");
-        var fourth = await RegisterAsync(client, "fullfourth");
+
+        var createResponse = await PostAsync(client, host.Token, "/api/rooms", new
+        {
+            name = "Full House",
+            topic = "Chemistry",
+            maxPlayers = 6, // ignored: MultiplayerRooms:FixedPlayers is 2
+            minPlayersToStart = 3,
+            questionCount = 5,
+            secondsPerQuestion = 15,
+            isPrivate = false
+        });
+        var room = (await createResponse.Content.ReadFromJsonAsync<CreateRoomResult>(JsonOptions))!.Room;
+
+        Assert.Equal(2, room.MaxPlayers);
+        Assert.Equal(2, room.MinPlayersToStart);
+        await JoinAsync(client, second.Token, room.Id);
+
+        var rejected = await PostAsync(client, third.Token, $"/api/rooms/{room.Id}/join");
+
+        Assert.Equal(HttpStatusCode.Conflict, rejected.StatusCode);
+    }
+
+    [Fact]
+    public async Task PlayersJoiningAtTheSameMoment_OnlyOneGetsTheSeat()
+    {
+        var client = factory.CreateClient();
+        var host = await RegisterAsync(client, "racehost");
+        var rivals = new List<AuthResponse>();
+        for (var i = 0; i < 6; i++) rivals.Add(await RegisterAsync(client, $"rival{i}"));
 
         var createResponse = await PostAsync(client, host.Token, "/api/rooms", new CreateRoomRequest(
-            Name: "Full House",
-            Topic: RoomTopic.Chemistry,
-            MaxPlayers: 3,
+            Name: "One Seat Left",
+            Topic: RoomTopic.Geography,
+            MaxPlayers: 2,
             MinPlayersToStart: 2,
             QuestionCount: 5,
             SecondsPerQuestion: 15,
             IsPrivate: false));
         var room = (await createResponse.Content.ReadFromJsonAsync<CreateRoomResult>(JsonOptions))!.Room;
 
-        await JoinAsync(client, second.Token, room.Id);
-        await JoinAsync(client, third.Token, room.Id);
+        // One client each: PostAsync sets the token on the client's shared headers.
+        var responses = await Task.WhenAll(rivals.Select(r => PostAsync(factory.CreateClient(), r.Token, $"/api/rooms/{room.Id}/join")));
 
-        var rejected = await PostAsync(client, fourth.Token, $"/api/rooms/{room.Id}/join");
-
-        Assert.Equal(HttpStatusCode.Conflict, rejected.StatusCode);
+        Assert.Single(responses, r => r.IsSuccessStatusCode);
+        Assert.All(responses.Where(r => !r.IsSuccessStatusCode), r => Assert.Equal(HttpStatusCode.Conflict, r.StatusCode));
+        var final = (await (await GetAsync(client, host.Token, $"/api/rooms/{room.Id}")).Content.ReadFromJsonAsync<RoomDetailDto>(JsonOptions))!;
+        Assert.Equal(2, final.Players.Count);
     }
 
     private static async Task<AuthResponse> RegisterAsync(HttpClient client, string namePrefix)

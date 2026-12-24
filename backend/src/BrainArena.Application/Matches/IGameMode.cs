@@ -44,8 +44,8 @@ public interface IGameMode
 
     /// <summary>
     /// True for modes whose round content must be decided one round at a time instead of all
-    /// upfront — e.g. FlashArithmeticGameMode's Solitary live-adaptive difficulty, where round N+1
-    /// depends on whether round N was answered correctly. Default interface method so existing
+    /// upfront — e.g. FlashArithmeticGameMode's live-adaptive difficulty, where round N+1
+    /// depends on whether round N was answered correctly (by anyone, in a match with several players). Default interface method so existing
     /// modes need zero changes: false means MatchOrchestrator keeps using PrepareQuestionsAsync's
     /// upfront list exactly as before.
     /// </summary>
@@ -61,6 +61,9 @@ public interface IGameMode
     Task<(Question Question, int NextAdaptiveState)> PrepareNextQuestionAsync(
         Room room, int currentAdaptiveState, bool? previousAnswerWasCorrect, IQuestionRepository questionRepo, CancellationToken ct)
         => throw new NotSupportedException($"{ModeKey} does not support incremental generation.");
+
+    /// <summary>How long this question stays open for answers: the room's limit unless the mode needs more.</summary>
+    TimeSpan AnswerTime(MatchQuestion matchQuestion, TimeSpan roomLimit) => roomLimit;
 
     /// <summary>
     /// Non-null for a question MatchOrchestrator must reveal server-paced, one item at a time.

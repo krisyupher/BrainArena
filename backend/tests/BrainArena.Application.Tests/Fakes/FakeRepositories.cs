@@ -101,7 +101,14 @@ public class FakeQuestionRepository : IQuestionRepository
     private readonly Dictionary<Guid, QuestionAudio> _audio = new();
 
     public Task<List<Question>> GetRandomByTopicAsync(RoomTopic topic, int count, CancellationToken ct = default) =>
-        Task.FromResult(_questions.Values.Where(q => q.Topic == topic).Take(count).ToList());
+        Task.FromResult(_questions.Values.Where(q => topic == RoomTopic.All || q.Topic == topic).Take(count).ToList());
+
+    public Task<List<QuestionLevel>> GetLevelsByTopicAsync(RoomTopic topic, CancellationToken ct = default) =>
+        Task.FromResult(_questions.Values.Where(q => topic == RoomTopic.All || q.Topic == topic)
+            .Select(q => new QuestionLevel(q.Id, q.Difficulty)).ToList());
+
+    public Task<List<Question>> GetByIdsAsync(IReadOnlyCollection<Guid> ids, CancellationToken ct = default) =>
+        Task.FromResult(_questions.Values.Where(q => ids.Contains(q.Id)).ToList());
 
     public Task<int> CountAsync(CancellationToken ct = default) => Task.FromResult(_questions.Count);
 

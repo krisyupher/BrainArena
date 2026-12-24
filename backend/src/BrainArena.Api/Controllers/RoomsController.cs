@@ -4,6 +4,7 @@ using BrainArena.Api.RateLimiting;
 using BrainArena.Application.Chat;
 using BrainArena.Application.Matches;
 using BrainArena.Application.Rooms;
+using BrainArena.Domain.Enums;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
@@ -16,7 +17,8 @@ namespace BrainArena.Api.Controllers;
 public class RoomsController(
     IRoomService roomService,
     IMatchResultsService matchResultsService,
-    IChatService chatService) : ControllerBase
+    IChatService chatService,
+    MultiplayerRoomOptions multiplayerRooms) : ControllerBase
 {
     [HttpGet]
     [AllowAnonymous]
@@ -24,6 +26,13 @@ public class RoomsController(
     {
         return Ok(await roomService.GetOpenRoomsAsync(ct));
     }
+
+    [HttpGet("settings")]
+    [AllowAnonymous]
+    public ActionResult<RoomSettingsDto> GetSettings() =>
+        Ok(new RoomSettingsDto(
+            multiplayerRooms.FixedPlayers > 0 ? multiplayerRooms.FixedPlayers : null,
+            multiplayerRooms.DefaultFormat == MatchFormat.FixedQuestions ? null : multiplayerRooms.DefaultFormat));
 
     [HttpGet("{id:guid}")]
     [AllowAnonymous]

@@ -16,8 +16,13 @@ public class RoomService(
     IGameModeRegistry gameModeRegistry,
     IPasswordHasher passwordHasher,
     IJwtTokenService jwtTokenService,
-    IStoreService store) : IRoomService
+    IStoreService store,
+    MultiplayerRoomOptions multiplayerRooms) : IRoomService
 {
+    // Serialises "is there a free seat? take it", so two people joining at the same moment can't
+    // both get the last seat of a room. Process-wide, like MatchOrchestrator's state.
+    private static readonly SemaphoreSlim JoinGate = new(1, 1);
+
     public async Task<IReadOnlyList<RoomSummaryDto>> GetOpenRoomsAsync(CancellationToken ct = default)
     {
         var openRooms = await rooms.GetOpenRoomsAsync(ct);
@@ -30,6 +35,13 @@ public class RoomService(
 
     public async Task<CreateRoomResult> CreateRoomAsync(Guid? hostUserId, CreateRoomRequest request, CancellationToken ct = default)
     {
+        if (request.Kind == RoomKind.Multiplayer && multiplayerRooms.FixedPlayers > 0)
+        {
+            request = request with { MaxPlayers = multiplayerRooms.FixedPlayers, MinPlayersToStart = multiplayerRooms.FixedPlayers };
+        }
+
+        request = request with { Format = FormatFor(request) };
+
         RoomValidation.Validate(request, gameModeRegistry.ModeKeys);
 
         AuthResponse? guestAuth = null;
@@ -96,7 +108,8 @@ public class RoomService(
             Topic = request.Topic,
             MaxPlayers = maxPlayers,
             MinPlayersToStart = minPlayersToStart,
-            QuestionCount = request.QuestionCount,
+            QuestionCount = request.Format == MatchFormat.FixedQuestions ? request.QuestionCount : MatchFormats.MaxQuestions,
+            Format = request.Format!.Value,
             SecondsPerQuestion = request.SecondsPerQuestion,
             IsPrivate = isPrivate,
             GameMode = request.GameMode,
@@ -144,24 +157,53 @@ public class RoomService(
 
     public async Task<RoomDetailDto> JoinRoomAsync(Guid userId, Guid roomId, CancellationToken ct = default)
     {
-        var room = await rooms.GetByIdAsync(roomId, ct)
-            ?? throw new AppException("Room not found.", 404);
+        return await AddPlayerAsync(async () =>
+        {
+            var room = await rooms.GetByIdAsync(roomId, ct)
+                ?? throw new AppException("Room not found.", 404);
 
-        RoomVisibility.EnsureVisible(room, userId);
-        return await AddPlayerAsync(room, userId, ct);
+            RoomVisibility.EnsureVisible(room, userId);
+            return room;
+        }, userId, ct);
     }
 
     public async Task<RoomDetailDto> JoinByCodeAsync(Guid userId, string code, CancellationToken ct = default)
     {
-        var room = await FindByCodeAsync(code, ct);
-        return await AddPlayerAsync(room, userId, ct);
+        return await AddPlayerAsync(() => FindByCodeAsync(code, ct), userId, ct);
     }
 
-    private async Task<RoomDetailDto> AddPlayerAsync(Room room, Guid userId, CancellationToken ct)
+    private async Task<RoomDetailDto> AddPlayerAsync(Func<Task<Room>> loadRoom, Guid userId, CancellationToken ct)
+    {
+        Room room;
+        await JoinGate.WaitAsync(ct);
+        try
+        {
+            // Loaded inside the gate: a room read before it could be missing the player who just joined.
+            room = await loadRoom();
+            if (!await TakeSeatAsync(room, userId, ct))
+            {
+                return MapDetail(room);
+            }
+        }
+        finally
+        {
+            JoinGate.Release();
+        }
+
+        await notifier.NotifyRoomListChangedAsync(ct);
+        await notifier.NotifyRoomUpdatedAsync(room.Id, ct);
+        await matchOrchestrator.TryAutoStartAsync(room.Id, ct);
+        // Auto-start runs in another scope. Do not return the tracked pre-start status.
+        room.Status = await rooms.GetStatusNoTrackingAsync(room.Id, ct) ?? room.Status;
+        return MapDetail(room);
+    }
+
+    /// <summary>Adds the player and saves; false when they already had a seat.</summary>
+    private async Task<bool> TakeSeatAsync(Room room, Guid userId, CancellationToken ct)
     {
         if (room.Players.Any(p => p.UserId == userId))
         {
-            return MapDetail(room);
+            return false;
         }
 
         if (room.Status != RoomStatus.Waiting)
@@ -182,12 +224,7 @@ public class RoomService(
         });
 
         await rooms.SaveChangesAsync(ct);
-        await notifier.NotifyRoomListChangedAsync(ct);
-        await notifier.NotifyRoomUpdatedAsync(room.Id, ct);
-        await matchOrchestrator.TryAutoStartAsync(room.Id, ct);
-        // Auto-start runs in another scope. Do not return the tracked pre-start status.
-        room.Status = await rooms.GetStatusNoTrackingAsync(room.Id, ct) ?? room.Status;
-        return MapDetail(room);
+        return true;
     }
 
     public async Task LeaveRoomAsync(Guid userId, Guid roomId, CancellationToken ct = default)
@@ -261,14 +298,23 @@ public class RoomService(
         throw new AppException("Could not generate a unique share code, please try again.", 500);
     }
 
+    /// <summary>The host's choice or the default for shared rooms; practice always has a set number of questions.</summary>
+    private MatchFormat FormatFor(CreateRoomRequest request)
+    {
+        if (request.Kind != RoomKind.Multiplayer || multiplayerRooms.DefaultFormat == MatchFormat.FixedQuestions)
+            return MatchFormat.FixedQuestions;
+
+        return request.Format is { } chosen and not MatchFormat.FixedQuestions ? chosen : multiplayerRooms.DefaultFormat;
+    }
+
     private static RoomSummaryDto MapSummary(Room room) => new(
         room.Id, room.Name, room.Topic, room.GameMode, room.QuestionCount, room.SecondsPerQuestion,
-        room.Players.Count, room.MaxPlayers, room.Status, room.IsPrivate, room.Kind, room.Difficulty);
+        room.Players.Count, room.MaxPlayers, room.Status, room.IsPrivate, room.Kind, room.Difficulty, room.Format);
 
     private static RoomDetailDto MapDetail(Room room) => new(
         room.Id, room.Name, room.Topic, room.MaxPlayers, room.MinPlayersToStart,
         room.QuestionCount, room.SecondsPerQuestion, room.IsPrivate, room.ShareCode,
-        room.Status, room.HostUserId, room.Kind, room.Difficulty,
+        room.Status, room.HostUserId, room.Kind, room.Difficulty, room.Format,
         room.Players
             .Select(p => new RoomPlayerDto(p.UserId, p.User?.DisplayName ?? string.Empty))
             .ToList());

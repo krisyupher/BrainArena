@@ -149,6 +149,10 @@ Hub methods are REST-adjacent commands (`StartNow`, `SubmitAnswer`, `JoinRoomGro
 `LeaveRoomGroup`); room CRUD (`create`, `join`) stays on the REST `RoomsController` — that split
 (REST for setup, hub for live gameplay) is intentional.
 
+`PlayerConnectionChanged` (`MatchOrchestrator.Join`/`MarkDisconnected`, only on an actual change) keeps the
+scoreboard's connected flag live. The player who fills a room always arrives after the match has started, so
+without it the others saw them as disconnected until the first reveal.
+
 ### Spectator mode: anonymous viewing without a class-level `[Authorize]`
 
 Anyone can browse the public room list and watch a live match without an account — only actually
@@ -325,6 +329,56 @@ questions for its topic, the match never starts and `CreateRoomAsync`'s response
 `Status: Waiting` — the frontend treats that as a creation *failure* for a solitary room specifically
 (unlike a multiplayer room, nobody can ever join a 1/1 room to retry auto-start), showing an inline
 error instead of navigating anywhere.
+
+### Multiplayer rooms are one against one (`MultiplayerRooms:FixedPlayers`)
+
+User decision (2026-12-24): multiplayer is always 2 players; more people means a tournament. It is a
+**switch, not a removal**: `MultiplayerRooms:FixedPlayers` in `appsettings.json` is 2, and `RoomService`
+overwrites the client's `MaxPlayers`/`MinPlayersToStart` with it. Set it to 0 and the create form shows
+both fields again and the host chooses (2 to 10); the form learns it from `GET /api/rooms/settings`, so no
+frontend change is needed. Tournament rooms and `RoomValidation` don't use it. Don't delete the "unused" fields.
+
+A full room starts by itself, so a 2-player waiting room shows `OpponentSearch` (animated "Buscando
+oponente", then the opponent's name) instead of "Start now", which only returns if the start fails or stalls
+for 5 s. Taking a seat goes through `RoomService.JoinGate`, so two people joining at once can't both get in.
+
+### Match formats: won by points, not after a number of questions (`MultiplayerRooms:DefaultFormat`)
+
+User decision (2026-12-24): in multiplayer the host picks a "Modo de juego" (`Room.Format`, enum `MatchFormat`)
+instead of a number of questions: best of 5/7/9 (first to 3/4/5 points), lead by 2/3, or sudden death. The rules are
+pure functions in `Application/Matches/MatchFormats.cs`:
+- **One point per question**: to whoever is right, or the fastest (server clock) if several are. `Score` is those
+  points, so ranking and Elo follow them. `QuestionRevealPayload.PointWinnerId` says who took it.
+- **Sudden death** ignores speed: both right or both wrong, it goes on until exactly one is right.
+- **Harder every 2 questions** (`DifficultyStep`), from the players' Elo level up. Multiple choice picks
+  bank questions by score (see "Multiple-choice difficulty" below); transcription can only sort by `Question.Difficulty`,
+  and every recording is 1, so it doesn't get harder.
+- **Safety limit** of 30 questions (`MaxQuestions`, stored as `QuestionCount`), or the bank's size if smaller: then the ordinary ranking decides, and equal points are an Elo draw.
+
+Questions are prepared at the start but stay in `MatchRuntimeState.Upcoming`; each becomes a `MatchQuestion` when asked
+(`AddNextRoundAsync`), so results only list what was played. Bank questions must be `Attach`ed there or EF inserts them again.
+
+It is a **switch, not a removal**: set `DefaultFormat` to `FixedQuestions` and the form asks for the number of questions
+again (it learns it from `GET /api/rooms/settings`). Otherwise it is the preselected mode, also used by quick match.
+Solitary and tournament rooms always use `FixedQuestions`. `IntegrationTestFactory` turns the formats off;
+`MatchFormatFlowTests` turns them on.
+
+### Multiple-choice difficulty: a score from 1 to 10 per question (`QuestionPicker`)
+
+User decision (2026-12-24): multiple-choice questions follow the players' level and get harder during the match. In
+**every** kind of room (solitary and tournaments too), `QuestionPicker.PickRising` starts at score 1/3/5 for
+Easy/Medium/Hard (from the players' Elo) and goes up one point every 2 questions. A score that runs out is filled with
+the closest one left, and the result is sorted, so it never gets easier. Switch: `MultipleChoice:RisingDifficulty`
+= `false` goes back to a random draw.
+
+The bank is `QuestionSeeder` (80 first questions, scores 1-5) plus `LeveledQuestionBank` (scores 3-10). The second is
+added once, also to databases that already had the first 80, and never again once any of its questions exists, so an
+admin's edits and deletions stay. All of it is original: ICFES and Ceneval forbid reusing their questions, so **don't
+paste questions from real exams**. `QuestionBankTests` requires at least 5 questions per topic and score.
+
+`RoomTopic.All` ("Todos los temas") is only for rooms and tournaments and draws from every topic; a question must have
+its own topic (`QuestionValidation.RequireOwnTopic`; frontend `QUESTION_TOPICS` vs `ROOM_TOPICS`). `IcfesGeneral` is
+shown as "Cultura general"; the stored name was kept on purpose.
 
 ### Unified create flow: one form, one button, three kinds
 

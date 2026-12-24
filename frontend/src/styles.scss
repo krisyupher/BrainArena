@@ -1,4 +1,5 @@
 @use 'themes';
+@use 'game-art';
 
 :root,
 [data-theme-preview='dark'] {
@@ -103,6 +104,11 @@
 
 * {
   box-sizing: border-box;
+}
+
+/* The page behind an open modal window doesn't scroll. */
+html:has(dialog[open]) {
+  overflow: hidden;
 }
 
 html,

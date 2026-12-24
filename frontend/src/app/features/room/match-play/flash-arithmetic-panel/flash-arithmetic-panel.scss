@@ -32,10 +32,11 @@
 
 .flash-number {
   font-family: var(--font-display);
-  font-size: 6rem;
+  font-size: clamp(4rem, 20vw, 6rem);
   font-weight: 800;
   color: #fff;
   line-height: 1;
+  white-space: nowrap;
 }
 
 .numeric-form {

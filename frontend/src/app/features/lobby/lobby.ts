@@ -13,6 +13,7 @@ import { ErrorBanner } from '../../shared/error-banner/error-banner';
 import { GAME_MODES, GameMode, RoomSummary } from '../../core/models/room.model';
 import { TournamentSummary } from '../../core/models/tournament.model';
 import { CreateGameForm, GameKind } from './create-game-form/create-game-form';
+import { GameDetail, GameDetailStage } from './game-detail/game-detail';
 
 /** The game promoted in the lobby's banner. Change it here to feature another mode. */
 export const FEATURED_GAME_MODE: GameMode = 'multiple-choice';
@@ -38,7 +39,7 @@ export interface GameAccess {
 const ACCESS_ORDER: Record<GameAccessState, number> = { owned: 0, free: 1, unknown: 1, out: 2 };
 
 @Component({
-  imports: [TranslocoPipe, RouterLink, CreateGameForm, ErrorBanner],
+  imports: [TranslocoPipe, RouterLink, CreateGameForm, GameDetail, ErrorBanner],
   selector: 'app-lobby',
   styleUrl: './lobby.scss',
   templateUrl: './lobby.html'
@@ -59,6 +60,8 @@ export class Lobby implements OnInit, OnDestroy {
   /** Ownership and today's free time per game; null until loaded (then nothing is shown as locked). */
   readonly catalog = signal<StoreCatalog | null>(null);
   readonly freeMinutesPerDay = computed(() => this.catalog()?.freeMinutesPerDay ?? 20);
+  /** Also assumed until the catalog loads, so the page never flashes a limit that doesn't apply. */
+  readonly everythingFree = computed(() => (this.catalog()?.paymentMode ?? 'Free') === 'Free');
   readonly noTimeLabel = computed(() =>
     this.catalog()?.paymentMode === 'Disabled' ? 'store.noTimeLeft' : 'lobby.access.noTimeLeft'
   );
@@ -72,14 +75,17 @@ export class Lobby implements OnInit, OnDestroy {
   readonly tournaments = signal<TournamentSummary[]>([]);
   readonly loading = signal(true);
 
-  /** Create form state: which kind/mode it opens with. `formKey` remounts it so new presets apply. */
+  /** The game whose detail window is open, read from ?juego=. */
+  readonly selectedMode = signal<GameMode | null>(null);
+  readonly detailStage = signal<GameDetailStage>('info');
+
+  /** Create form state: which kind it opens with. `formKey` remounts it so new presets apply. */
   readonly showCreateForm = signal(false);
   readonly searchingOpponent = signal(false);
   readonly joiningPrivate = signal(false);
   readonly invitationError = signal<string | null>(null);
   readonly quickMatchError = signal<string | null>(null);
   readonly createKind = signal<GameKind>('multiplayer');
-  readonly createMode = signal<GameMode | null>(null);
   readonly formKey = signal(0);
 
   /** Matches being played right now — the spectator row. Solitary practice isn't worth watching. */
@@ -99,6 +105,17 @@ export class Lobby implements OnInit, OnDestroy {
       this.createKind.set(tab);
     }
 
+    this.subscriptions.add(
+      this.route.queryParamMap.subscribe((params) => {
+        const mode = GAME_MODES.find((m) => m === params.get('juego')) ?? null;
+        if (!mode) {
+          // The next one opened by URL (forward button) starts on its details.
+          this.detailStage.set('info');
+        }
+        this.selectedMode.set(mode);
+      })
+    );
+
     this.loadAll();
     this.loadCatalog();
     this.subscriptions.add(this.roomHub.roomListChanged.subscribe(() => this.loadRooms()));
@@ -114,13 +131,32 @@ export class Lobby implements OnInit, OnDestroy {
     return { mode, state: gameAccessState(product), minutesLeft: product ? freeMinutesLeft(product) : 0 };
   }
 
-  /** A game out of free time for today goes to the store; anything else opens the create form. */
-  playGame(game: GameAccess, kind?: GameKind): void {
-    if (game.state === 'out') {
-      this.router.navigate(['/tienda']);
-      return;
+  roomsOf(mode: GameMode): RoomSummary[] {
+    return this.rooms().filter((r) => r.kind === 'Multiplayer' && r.gameMode === mode && r.status !== 'Finished');
+  }
+
+  /**
+   * Opens a game's window over the lobby. The open game lives in the URL (?juego=...), so the browser's back
+   * button closes it and its address can be shared.
+   */
+  openGame(mode: GameMode, stage: GameDetailStage = 'info', kind?: GameKind): void {
+    this.createKind.set(kind ?? this.defaultKind());
+    this.detailStage.set(stage);
+    this.quickMatchError.set(null);
+    this.showCreateForm.set(false);
+    this.setGameInUrl(mode);
+  }
+
+  closeGame(): void {
+    // Leaving through a link inside the window also closes it; only the lobby's own URL needs cleaning.
+    if (this.selectedMode()) {
+      this.setGameInUrl(null);
     }
-    this.openCreate(game.mode, kind);
+  }
+
+  /** A game out of free time for today shows its details, which say so; anything else goes straight to the setup. */
+  playGame(game: GameAccess, kind?: GameKind): void {
+    this.openGame(game.mode, game.state === 'out' ? 'info' : 'setup', kind);
   }
 
   liveCount(mode: GameMode): number {
@@ -131,13 +167,26 @@ export class Lobby implements OnInit, OnDestroy {
     return this.waitingRooms().filter((r) => r.gameMode === mode).length;
   }
 
-  /** Opens the create form preset to a game; without an account only solo practice is playable. */
-  openCreate(mode: GameMode | null, kind?: GameKind): void {
-    this.createMode.set(mode);
-    this.createKind.set(kind ?? (this.auth.isRegistered() ? 'multiplayer' : 'solitary'));
+  /** The create form without a game chosen yet, on the lobby itself. */
+  openCreate(kind: GameKind): void {
+    this.createKind.set(kind);
     this.formKey.update((k) => k + 1);
     this.showCreateForm.set(true);
     setTimeout(() => document.getElementById('create-panel')?.scrollIntoView?.({ behavior: 'smooth', block: 'start' }));
+  }
+
+  /** Without an account only solo practice is playable. */
+  private defaultKind(): GameKind {
+    return this.auth.isRegistered() ? 'multiplayer' : 'solitary';
+  }
+
+  private setGameInUrl(mode: GameMode | null): void {
+    this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { juego: mode },
+      queryParamsHandling: 'merge',
+      replaceUrl: mode === null
+    });
   }
 
   /** Rated matchmaking: joins the open room closest to your Elo in this game, or opens a 1v1 and waits. */

@@ -22,34 +22,30 @@ public class FullSimonMemoryMatchFlowTests(IntegrationTestFactory factory) : ICl
     };
 
     // Difficulty comes from the players' Elo (RatingDifficulty): unrated players average 1200 -> Medium.
-    private const int MediumPatternLength = 5;
+    private const int FirstLength = 5;
 
     [Fact]
-    public async Task ThreePlayers_RepeatTheSamePatternsAndFinishOneSharedMatch()
+    public async Task TwoPlayers_RepeatTheSamePatternsAndFinishOneSharedMatch()
     {
         var client = factory.CreateClient();
         var host = await RegisterAsync(client, "simonhost");
         var second = await RegisterAsync(client, "simonsecond");
-        var third = await RegisterAsync(client, "simonthird");
 
         var createResponse = await PostAsync(client, host.Token, "/api/rooms", new
         {
             name = "Simon Room",
             topic = "Math",
-            maxPlayers = 3,
-            minPlayersToStart = 3,
             questionCount = 5,
             secondsPerQuestion = 10,
             isPrivate = false,
             gameMode = SimonMemoryGameMode.Key,
-            difficulty = "Easy" // ignored: three new players (1200 Elo) play Medium
+            difficulty = "Easy" // ignored: two new players (1200 Elo) play Medium
         });
         createResponse.EnsureSuccessStatusCode();
         var roomId = (await createResponse.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("room").GetProperty("id").GetGuid();
 
         await using var hostConnection = BuildHubConnection(host.Token);
         await using var secondConnection = BuildHubConnection(second.Token);
-        await using var thirdConnection = BuildHubConnection(third.Token);
 
         var questions = new ConcurrentDictionary<int, QuestionClientPayload>();
         var sequences = new ConcurrentDictionary<Guid, List<int>>();
@@ -71,13 +67,10 @@ public class FullSimonMemoryMatchFlowTests(IntegrationTestFactory factory) : ICl
 
         await hostConnection.StartAsync();
         await secondConnection.StartAsync();
-        await thirdConnection.StartAsync();
         await hostConnection.InvokeAsync("JoinRoomGroup", roomId);
 
-        await JoinRoomAsync(client, second.Token, roomId);
+        await JoinRoomAsync(client, second.Token, roomId); // fills the room and starts the match
         await secondConnection.InvokeAsync("JoinRoomGroup", roomId);
-        await JoinRoomAsync(client, third.Token, roomId); // fills the room and starts the match
-        await thirdConnection.InvokeAsync("JoinRoomGroup", roomId);
 
         var answered = new HashSet<int>();
         var deadline = DateTime.UtcNow.AddSeconds(90);
@@ -91,9 +84,9 @@ public class FullSimonMemoryMatchFlowTests(IntegrationTestFactory factory) : ICl
                     pattern = sequences.TryGetValue(question.MatchQuestionId, out var current) ? [.. current] : null;
                 }
 
-                if (!answered.Add(index) || pattern is null || pattern.Count != MediumPatternLength || !answerWindows.ContainsKey(question.MatchQuestionId))
+                if (!answered.Add(index) || pattern is null || pattern.Count != FirstLength + index || !answerWindows.ContainsKey(question.MatchQuestionId))
                 {
-                    if (answered.Contains(index) && (pattern is null || pattern.Count != MediumPatternLength || !answerWindows.ContainsKey(question.MatchQuestionId)))
+                    if (answered.Contains(index) && (pattern is null || pattern.Count != FirstLength + index || !answerWindows.ContainsKey(question.MatchQuestionId)))
                     {
                         answered.Remove(index);
                     }
@@ -113,7 +106,6 @@ public class FullSimonMemoryMatchFlowTests(IntegrationTestFactory factory) : ICl
 
                 await hostConnection.InvokeAsync("SubmitAnswer", roomId, question.MatchQuestionId, null, null, correct);
                 await secondConnection.InvokeAsync("SubmitAnswer", roomId, question.MatchQuestionId, null, null, wrong);
-                await thirdConnection.InvokeAsync("SubmitAnswer", roomId, question.MatchQuestionId, null, null, correct);
             }
 
             await Task.Delay(100);
@@ -121,7 +113,7 @@ public class FullSimonMemoryMatchFlowTests(IntegrationTestFactory factory) : ICl
 
         Assert.True(matchEnded.Task.IsCompletedSuccessfully, "The Simon match did not finish within the expected time.");
         var ended = await matchEnded.Task;
-        Assert.Equal(3, ended.Ranking.Count);
+        Assert.Equal(2, ended.Ranking.Count);
         Assert.Equal(5, ended.Review.Count);
         Assert.All(ended.Review, review =>
         {
@@ -129,9 +121,10 @@ public class FullSimonMemoryMatchFlowTests(IntegrationTestFactory factory) : ICl
             Assert.Null(review.Options);
             Assert.NotNull(review.CorrectTextAnswer);
         });
+        // One player keeps getting it right, so every sequence has one more colour, for both of them.
+        Assert.Equal([5, 6, 7, 8, 9], ended.Review.Select(review => review.CorrectTextAnswer!.Split(" → ").Length));
         Assert.True(ended.Ranking.Single(entry => entry.UserId == host.UserId).Score > 0);
         Assert.Equal(0, ended.Ranking.Single(entry => entry.UserId == second.UserId).Score);
-        Assert.True(ended.Ranking.Single(entry => entry.UserId == third.UserId).Score > 0);
 
         var resultsResponse = await GetAsync(client, host.Token, $"/api/rooms/{roomId}/results");
         resultsResponse.EnsureSuccessStatusCode();

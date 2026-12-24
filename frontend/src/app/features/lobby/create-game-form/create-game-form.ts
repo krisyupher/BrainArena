@@ -1,4 +1,4 @@
-import { Component, OnInit, computed, inject, input, output, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, input, linkedSignal, output, signal } from '@angular/core';
 import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { RoomService } from '../../../core/services/room.service';
@@ -7,16 +7,20 @@ import { AuthService } from '../../../core/services/auth.service';
 import { RoomHubService } from '../../../core/services/room-hub.service';
 import { StoreService } from '../../../core/services/store.service';
 import { RouterLink } from '@angular/router';
-import { GAME_MODES, GameMode, ROOM_TOPICS, RoomKind, RoomTopic } from '../../../core/models/room.model';
+import { GAME_MODES, GameMode, MatchFormat, ROOM_TOPICS, RoomKind, RoomTopic } from '../../../core/models/room.model';
 import { StoreProduct } from '../../../core/models/store.model';
+import { FormatPicker } from '../format-picker/format-picker';
 
 /** UI-level kind selector — a superset of the wire-level RoomKind, since "tournament" isn't a Room at all. */
 export type GameKind = 'solitary' | 'multiplayer' | 'tournament';
 
 const GAME_KINDS: GameKind[] = ['solitary', 'multiplayer', 'tournament'];
 
+/** Same limit as RoomValidation and TournamentValidation on the server. */
+const MAX_NAME_LENGTH = 40;
+
 @Component({
-  imports: [ReactiveFormsModule, TranslocoPipe, RouterLink],
+  imports: [ReactiveFormsModule, TranslocoPipe, RouterLink, FormatPicker],
   selector: 'app-create-game-form',
   styleUrl: './create-game-form.scss',
   templateUrl: './create-game-form.html'
@@ -35,6 +39,9 @@ export class CreateGameForm implements OnInit {
   /** Pre-selects the game mode when the form is opened from one of the lobby's game cards. */
   readonly initialGameMode = input<GameMode | null>(null);
 
+  /** The game is already chosen (its detail window is open), so the form doesn't ask for it again. */
+  readonly gameModeFixed = input(false);
+
   readonly roomCreated = output<string>();
   readonly solitaryStarted = output<string>();
   readonly tournamentCreated = output<string>();
@@ -46,6 +53,12 @@ export class CreateGameForm implements OnInit {
   readonly gameModes = GAME_MODES;
   readonly submitting = signal(false);
   readonly errorMessage = signal<string | null>(null);
+  /** Players in every multiplayer room, set by the server; null lets the host choose the maximum and minimum. */
+  readonly fixedPlayers = signal<number | null>(2);
+  /** Set by the server; null brings back a set number of questions for multiplayer. */
+  readonly defaultFormat = signal<MatchFormat | null>('LeadBy3');
+  /** How this multiplayer match will be won. */
+  readonly format = linkedSignal<MatchFormat>(() => this.defaultFormat() ?? 'FixedQuestions');
   readonly createdShareCode = signal<string | null>(null);
   private createdRoomId: string | null = null;
 
@@ -63,6 +76,16 @@ export class CreateGameForm implements OnInit {
     advancesPerRoom: [1, [Validators.required, Validators.min(1)]]
   });
 
+  /** Multiplayer matches end by points, not after a number of questions. */
+  get choosesFormat(): boolean {
+    return this.form.controls.kind.value === 'multiplayer' && this.defaultFormat() !== null;
+  }
+
+  /** Recordings all have the same level; every other game gets harder as the match goes on. */
+  get getsHarder(): boolean {
+    return this.form.controls.gameMode.value !== 'transcription';
+  }
+
   /** Topic only drives bank-backed modes — generated modes create their own round content. */
   get isTopicRelevant(): boolean {
     return this.form.controls.gameMode.value === 'multiple-choice' || this.form.controls.gameMode.value === 'transcription';
@@ -71,7 +94,7 @@ export class CreateGameForm implements OnInit {
   /** Modes with levels: the server picks the level from the players' Elo when the match starts. */
   get isDifficultyRelevant(): boolean {
     const mode = this.form.controls.gameMode.value;
-    return mode === 'flash-arithmetic' || mode === 'simon-memory' || mode === 'equations';
+    return mode === 'multiple-choice' || mode === 'flash-arithmetic' || mode === 'simon-memory' || mode === 'equations';
   }
 
   /** The store's game products (key -> product); a mode missing here isn't sold and is never locked. The server enforces this too. */
@@ -100,7 +123,7 @@ export class CreateGameForm implements OnInit {
       ['questionCount', 'createRoom.questionCount'],
       ['secondsPerQuestion', 'createRoom.secondsPerQuestion']
     ];
-    if (kind === 'multiplayer') {
+    if (kind === 'multiplayer' && this.fixedPlayers() === null) {
       fields.push(['maxPlayers', 'createRoom.maxPlayers'], ['minPlayersToStart', 'createRoom.minPlayersToStart']);
     }
     if (kind === 'tournament') {
@@ -127,6 +150,15 @@ export class CreateGameForm implements OnInit {
       this.form.controls.gameMode.setValue(mode);
     }
 
+    this.roomService.getSettings().subscribe({
+      next: (settings) => {
+        this.fixedPlayers.set(settings.fixedPlayers);
+        this.defaultFormat.set(settings.defaultFormat);
+        this.syncQuestionCount();
+      },
+      error: () => undefined
+    });
+
     this.storeService.getCatalog().subscribe({
       next: (catalog) => {
         this.checkoutDisabled.set(catalog.paymentMode === 'Disabled');
@@ -138,6 +170,17 @@ export class CreateGameForm implements OnInit {
 
   setKind(kind: GameKind): void {
     this.form.controls.kind.setValue(this.kinds().includes(kind) ? kind : 'solitary');
+    this.syncQuestionCount();
+  }
+
+  /** Disabled while hidden, so a number left out of range there can't block "Create". */
+  private syncQuestionCount(): void {
+    const control = this.form.controls.questionCount;
+    if (this.choosesFormat) {
+      control.disable();
+    } else {
+      control.enable();
+    }
   }
 
   submit(): void {
@@ -186,7 +229,8 @@ export class CreateGameForm implements OnInit {
         maxPlayers: values.maxPlayers,
         minPlayersToStart: values.minPlayersToStart,
         isPrivate: values.isPrivate,
-        kind
+        kind,
+        ...(this.choosesFormat ? { format: this.format() } : {})
       })
       .subscribe({
         next: async (result) => {
@@ -247,12 +291,13 @@ export class CreateGameForm implements OnInit {
     const topicLabel = gameMode === 'multiple-choice' ? this.transloco.translate('lobby.topic.' + topic) : null;
     const base = topicLabel ? `${modeLabel} · ${topicLabel}` : modeLabel;
 
-    if (kind === 'solitary') {
-      return `${this.transloco.translate('createRoom.practicePrefix')}: ${base}`;
+    if (kind === 'multiplayer') {
+      return base;
     }
-    if (kind === 'tournament') {
-      return `${this.transloco.translate('createRoom.tournamentPrefix')}: ${base}`;
-    }
-    return base;
+
+    const prefix = this.transloco.translate(kind === 'solitary' ? 'createRoom.practicePrefix' : 'createRoom.tournamentPrefix');
+    const name = `${prefix}: ${base}`;
+    // The server rejects longer names ("Práctica: Opción múltiple · Cultura general"): the topic alone still says it.
+    return name.length <= MAX_NAME_LENGTH ? name : `${prefix}: ${topicLabel ?? modeLabel}`;
   }
 }

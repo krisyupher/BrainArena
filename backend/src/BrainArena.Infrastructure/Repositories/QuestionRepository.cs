@@ -15,10 +15,19 @@ public class QuestionRepository(BrainArenaDbContext db) : IQuestionRepository
 
     public Task<List<Question>> GetRandomByTypeAndTopicAsync(QuestionType type, RoomTopic topic, int count, CancellationToken ct = default) =>
         db.Questions
-            .Where(q => q.Type == type && q.Topic == topic)
+            .Where(q => q.Type == type && (topic == RoomTopic.All || q.Topic == topic))
             .OrderBy(_ => EF.Functions.Random())
             .Take(count)
             .ToListAsync(ct);
+
+    public Task<List<QuestionLevel>> GetLevelsByTopicAsync(RoomTopic topic, CancellationToken ct = default) =>
+        db.Questions
+            .Where(q => q.Type == QuestionType.MultipleChoice && (topic == RoomTopic.All || q.Topic == topic))
+            .Select(q => new QuestionLevel(q.Id, q.Difficulty))
+            .ToListAsync(ct);
+
+    public Task<List<Question>> GetByIdsAsync(IReadOnlyCollection<Guid> ids, CancellationToken ct = default) =>
+        db.Questions.Where(q => ids.Contains(q.Id)).ToListAsync(ct);
 
     public Task<int> CountAsync(CancellationToken ct = default) => db.Questions.CountAsync(ct);
 

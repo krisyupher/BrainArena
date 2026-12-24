@@ -78,6 +78,18 @@ describe('SimonMemoryPanel', () => {
     expect(emitted).toBe('1,0,3');
   });
 
+  it('shows the level and how many colours the round has', () => {
+    vi.useFakeTimers();
+    fixture.componentRef.setInput('question', { ...question(), level: 4 });
+    fixture.detectChanges();
+    fixture.componentRef.setInput('flashNumber', flash(0, 2, 6));
+    fixture.detectChanges();
+
+    expect((fixture.nativeElement as HTMLElement).querySelector('.simon-level')).not.toBeNull();
+    expect((fixture.nativeElement as HTMLElement).querySelector('.simon-level span')).not.toBeNull();
+    expect(component.patternLength()).toBe(6);
+  });
+
   it('renders the server-revealed pattern only in the reveal phase', () => {
     const reveal: QuestionRevealedEvent = {
       matchId: 'match-1',
@@ -96,6 +108,7 @@ describe('SimonMemoryPanel', () => {
     fixture.componentRef.setInput('reveal', reveal);
     fixture.detectChanges();
 
-    expect((fixture.nativeElement as HTMLElement).textContent).toContain('rojo → azul → verde');
+    const shown = [...(fixture.nativeElement as HTMLElement).querySelectorAll('.simon-reveal li')].map((li) => li.className);
+    expect(shown).toEqual(['red', 'blue', 'green']);
   });
 });
