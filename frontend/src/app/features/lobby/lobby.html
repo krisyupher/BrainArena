@@ -206,7 +206,11 @@
             <span class="card-title">{{ room.name }}</span>
             <span class="card-desc">
               {{ room.playerCount }}/{{ room.maxPlayers }} {{ 'lobby.players' | transloco }} ·
-              {{ 'lobby.questionsInfo' | transloco: { count: room.questionCount, seconds: room.secondsPerQuestion } }}
+              @if (room.format === 'FixedQuestions') {
+                {{ 'lobby.questionsInfo' | transloco: { count: room.questionCount, seconds: room.secondsPerQuestion } }}
+              } @else {
+                {{ 'createRoom.format.option.' + room.format | transloco }} · {{ 'lobby.secondsInfo' | transloco: { seconds: room.secondsPerQuestion } }}
+              }
             </span>
             @if (auth.isRegistered()) {
               <button type="button" class="btn-join" [disabled]="room.playerCount >= room.maxPlayers" (click)="join(room)">

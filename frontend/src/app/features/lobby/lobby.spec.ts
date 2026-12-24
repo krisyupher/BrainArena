@@ -87,7 +87,7 @@ describe('Lobby', () => {
 
   it('splits multiplayer rooms into a live spectator row and an open-rooms row', () => {
     const room = (id: string, status: string, kind = 'Multiplayer') => ({
-      id, name: id, topic: 'Math', gameMode: 'multiple-choice', questionCount: 10, secondsPerQuestion: 20,
+      id, name: id, topic: 'Math', gameMode: 'multiple-choice', format: 'FixedQuestions', questionCount: 10, secondsPerQuestion: 20,
       playerCount: 2, maxPlayers: 4, status, isPrivate: false, kind, difficulty: 'Medium'
     });
     httpMock.expectOne('/api/rooms').flush([
@@ -136,7 +136,7 @@ describe('Lobby', () => {
 
   it('opens a game window from its card, keeps it in the URL and closes it from there', async () => {
     const room = (id: string, gameMode: string, status: string) => ({
-      id, name: id, topic: 'Math', gameMode, questionCount: 10, secondsPerQuestion: 20,
+      id, name: id, topic: 'Math', gameMode, format: 'FixedQuestions', questionCount: 10, secondsPerQuestion: 20,
       playerCount: 2, maxPlayers: 4, status, isPrivate: false, kind: 'Multiplayer', difficulty: 'Medium'
     });
     httpMock.expectOne('/api/rooms').flush([

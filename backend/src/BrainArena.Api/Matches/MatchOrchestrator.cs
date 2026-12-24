@@ -125,7 +125,7 @@ public class MatchOrchestrator(
                     state.MatchId,
                     "Reveal",
                     null,
-                    state.GameMode.ToRevealPayload(state.CurrentQuestion.MatchQuestion, state.CurrentIndex, state.PhaseEndsAtUtc, scoreboard) with { RoomId = roomId },
+                    state.GameMode.ToRevealPayload(state.CurrentQuestion.MatchQuestion, state.CurrentIndex, state.PhaseEndsAtUtc, scoreboard) with { RoomId = roomId, PointWinnerId = state.CurrentQuestion.PointWinnerId },
                     player.Score,
                     scoreboard),
                 MatchPhase.Countdown => new MatchResyncPayload(state.MatchId, "Countdown", null, null, player.Score, scoreboard),
@@ -167,7 +167,7 @@ public class MatchOrchestrator(
                     state.MatchId,
                     "Reveal",
                     null,
-                    state.GameMode.ToRevealPayload(state.CurrentQuestion.MatchQuestion, state.CurrentIndex, state.PhaseEndsAtUtc, scoreboard) with { RoomId = roomId },
+                    state.GameMode.ToRevealPayload(state.CurrentQuestion.MatchQuestion, state.CurrentIndex, state.PhaseEndsAtUtc, scoreboard) with { RoomId = roomId, PointWinnerId = state.CurrentQuestion.PointWinnerId },
                     scoreboard),
                 MatchPhase.Countdown => new MatchSpectatorSyncPayload(state.MatchId, "Countdown", null, null, scoreboard),
                 _ => null
@@ -234,6 +234,8 @@ public class MatchOrchestrator(
 
             IReadOnlyList<Question> questions;
             var initialAdaptiveState = 0;
+            var targetQuestionCount = room.QuestionCount;
+            var upcoming = new Queue<(Question, bool)>();
 
             if (gameMode.RequiresIncrementalGeneration(room))
             {
@@ -248,13 +250,24 @@ public class MatchOrchestrator(
             else
             {
                 questions = await gameMode.PrepareQuestionsAsync(room, questionRepo, ct);
-                if (questions.Count < room.QuestionCount)
+                var needed = room.Format == MatchFormat.FixedQuestions ? room.QuestionCount : MatchFormats.MinQuestions;
+                if (questions.Count < needed)
                 {
                     await hub.Clients.Group(RoomHub.RoomGroupName(room.Id)).SendAsync(
                         "MatchStartFailed",
-                        $"Not enough questions available for this topic yet (need {room.QuestionCount}, have {questions.Count}).",
+                        $"Not enough questions available for this topic yet (need {needed}, have {questions.Count}).",
                         ct);
                     return;
+                }
+
+                if (room.Format != MatchFormat.FixedQuestions)
+                {
+                    // Nobody knows yet how many will be asked: store the first and keep the rest in memory.
+                    // What came from the bank is tracked by this context; generated questions aren't.
+                    targetQuestionCount = questions.Count;
+                    foreach (var question in questions.Skip(1))
+                        upcoming.Enqueue((question, db.Entry(question).State != EntityState.Detached));
+                    questions = [questions[0]];
                 }
             }
 
@@ -310,7 +323,9 @@ public class MatchOrchestrator(
                 SecondsPerQuestion = room.SecondsPerQuestion,
                 Topic = room.Topic,
                 Difficulty = room.Difficulty,
-                TargetQuestionCount = room.QuestionCount,
+                TargetQuestionCount = targetQuestionCount,
+                Format = room.Format,
+                Upcoming = upcoming,
                 AdaptiveState = initialAdaptiveState,
                 Questions = matchQuestions.Select(mq => new MatchQuestionRuntime { MatchQuestion = mq }).ToList(),
                 Players = runtimePlayers
@@ -349,7 +364,7 @@ public class MatchOrchestrator(
             {
                 if (i >= state.Questions.Count)
                 {
-                    await GenerateNextRoundAsync(state, i);
+                    await AddNextRoundAsync(state, i);
                 }
 
                 var current = state.Questions[i];
@@ -395,9 +410,10 @@ public class MatchOrchestrator(
                 var revealEndsAt = clock.GetUtcNow().Add(_revealDuration);
                 var scoreboard = state.Reveal(revealEndsAt);
                 var revealPayload = state.GameMode.ToRevealPayload(current.MatchQuestion, i, revealEndsAt, scoreboard);
-                await hub.Clients.Group(groupName).SendAsync("QuestionRevealed", revealPayload with { RoomId = roomId });
+                await hub.Clients.Group(groupName).SendAsync("QuestionRevealed", revealPayload with { RoomId = roomId, PointWinnerId = current.PointWinnerId });
 
                 await Task.Delay(_revealDuration);
+                if (state.IsDecided) break;
             }
 
             lock (state.Gate) state.Phase = MatchPhase.Finished;
@@ -445,8 +461,9 @@ public class MatchOrchestrator(
     }
 
     /// <summary>
-    /// Only called for a mode with RequiresIncrementalGeneration — decides round `index`'s content
-    /// now, based on whether the previous round was answered correctly. A fresh scope per call
+    /// Adds round `index` when its turn comes: the next prepared question in a match without a fixed
+    /// length or, for a mode with RequiresIncrementalGeneration, one decided now, based on whether
+    /// the previous round was answered correctly. A fresh scope per call
     /// (same pattern StartMatchAsync/FinalizeMatchAsync already use), and deliberately does NOT
     /// re-fetch Room — Topic/Difficulty were cached on MatchRuntimeState at match start, since a
     /// re-query here would risk the exact EF Core stale-read trap already documented twice in
@@ -454,19 +471,22 @@ public class MatchOrchestrator(
     /// generated MatchQuestion is committed) before the caller advances CurrentIndex/Phase, so a
     /// concurrent hub reconnect (Join/Snapshot) never observes a half-generated round.
     /// </summary>
-    private async Task GenerateNextRoundAsync(MatchRuntimeState state, int index)
+    private async Task AddNextRoundAsync(MatchRuntimeState state, int index)
     {
-        // Solitary is always exactly 1 player, so there's at most one answer entry; never
-        // answering in time counts as a miss, same as a wrong answer.
-        var previousAnswerWasCorrect = state.Questions[index - 1].Answers.Values.FirstOrDefault()?.IsCorrect ?? false;
-
         using var scope = scopeFactory.CreateScope();
-        var questionRepo = scope.ServiceProvider.GetRequiredService<IQuestionRepository>();
-        var roomForGeneration = new Room { Name = string.Empty, Topic = state.Topic, Difficulty = state.Difficulty };
+        var db = scope.ServiceProvider.GetRequiredService<BrainArenaDbContext>();
 
-        var (question, nextAdaptiveState) = await state.GameMode.PrepareNextQuestionAsync(
-            roomForGeneration, state.AdaptiveState, previousAnswerWasCorrect, questionRepo, CancellationToken.None);
-        state.AdaptiveState = nextAdaptiveState;
+        Question question;
+        if (state.Upcoming.TryDequeue(out var prepared))
+        {
+            question = prepared.Question;
+            // Already in the bank: without this, adding the round would insert the question again.
+            if (prepared.Stored) db.Attach(question);
+        }
+        else
+        {
+            question = await GenerateNextQuestionAsync(state, index, scope);
+        }
 
         var matchQuestion = new MatchQuestion
         {
@@ -477,11 +497,25 @@ public class MatchOrchestrator(
             Question = question
         };
 
-        var db = scope.ServiceProvider.GetRequiredService<BrainArenaDbContext>();
         db.MatchQuestions.Add(matchQuestion);
         await db.SaveChangesAsync();
 
         lock (state.Gate) state.Questions.Add(new MatchQuestionRuntime { MatchQuestion = matchQuestion });
+    }
+
+    private static async Task<Question> GenerateNextQuestionAsync(MatchRuntimeState state, int index, IServiceScope scope)
+    {
+        // Solitary is always exactly 1 player, so there's at most one answer entry; never
+        // answering in time counts as a miss, same as a wrong answer.
+        var previousAnswerWasCorrect = state.Questions[index - 1].Answers.Values.FirstOrDefault()?.IsCorrect ?? false;
+
+        var questionRepo = scope.ServiceProvider.GetRequiredService<IQuestionRepository>();
+        var roomForGeneration = new Room { Name = string.Empty, Topic = state.Topic, Difficulty = state.Difficulty };
+
+        var (question, nextAdaptiveState) = await state.GameMode.PrepareNextQuestionAsync(
+            roomForGeneration, state.AdaptiveState, previousAnswerWasCorrect, questionRepo, CancellationToken.None);
+        state.AdaptiveState = nextAdaptiveState;
+        return question;
     }
 
     private async Task FinalizeMatchAsync(MatchRuntimeState state)

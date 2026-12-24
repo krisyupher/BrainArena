@@ -12,7 +12,7 @@ describe('Room', () => {
   let fixture: ComponentFixture<Room>;
 
   const waitingRoom = (names: string[], isPrivate = false) => ({
-    id: 'room-1', name: 'Duel', topic: 'Math', maxPlayers: 2, minPlayersToStart: 2, questionCount: 10,
+    id: 'room-1', name: 'Duel', topic: 'Math', maxPlayers: 2, minPlayersToStart: 2, format: 'LeadBy3', questionCount: 10,
     secondsPerQuestion: 20, isPrivate, shareCode: isPrivate ? 'ABC123' : null, status: 'Waiting', hostUserId: 'u-1',
     kind: 'Multiplayer', difficulty: 'Medium', players: names.map((displayName, i) => ({ userId: `u-${i + 1}`, displayName }))
   });

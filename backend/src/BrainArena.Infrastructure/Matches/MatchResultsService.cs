@@ -37,6 +37,7 @@ public class MatchResultsService(BrainArenaDbContext db, IGameModeRegistry gameM
             .Select(q => gameMode.ToReviewEntry(q, q.OrderIndex))
             .ToList();
 
-        return new MatchResultsDto(match.Id, match.RoomId, match.Room?.Name ?? string.Empty, ranking, review);
+        return new MatchResultsDto(match.Id, match.RoomId, match.Room?.Name ?? string.Empty, ranking, review,
+            match.Room?.Format ?? MatchFormat.FixedQuestions);
     }
 }

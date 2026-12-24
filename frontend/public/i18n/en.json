@@ -159,34 +159,35 @@
       "multiple-choice": {
         "1": "Read the question and look at the four options.",
         "2": "Pick one before time runs out.",
-        "3": "Each correct answer is worth 100 points, plus up to 50 for speed."
+        "3": "In multiplayer each question is worth one point, and if both are right the fastest takes it."
       },
       "calculation": {
         "1": "An arithmetic problem appears on screen.",
         "2": "Solve it in your head and type the result.",
-        "3": "Each correct answer is worth 100 points, plus up to 50 for speed."
+        "3": "In multiplayer each question is worth one point, and if both are right the fastest takes it."
       },
       "flash-arithmetic": {
         "1": "Watch the numbers: they appear one at a time and vanish.",
         "2": "Add them up in your head as they go by.",
-        "3": "Type the total at the end. Being fast earns more points."
+        "3": "Type the total at the end. In multiplayer each question is worth one point, and if both are right the fastest takes it."
       },
       "simon-memory": {
         "1": "Watch which colours light up and in what order.",
         "2": "When the sequence ends, tap the colours in the same order.",
-        "3": "Only a fully correct sequence counts. Being fast earns more points."
+        "3": "It only counts if the whole sequence is right. In multiplayer each question is worth one point, and if both are right the fastest takes it."
       },
       "equations": {
         "1": "An equation with letters appears, such as a·x + b = c.",
         "2": "Solve for x and type the solution, for example (c - b)/a.",
-        "3": "Any equivalent form counts. Being fast earns more points."
+        "3": "Any equivalent form counts. In multiplayer each question is worth one point, and if both are right the fastest takes it."
       },
       "transcription": {
         "1": "Listen to the audio carefully.",
         "2": "Type exactly what you hear, with accents and punctuation.",
         "3": "You earn points for how close your text is to the original."
       }
-    }
+    },
+    "secondsInfo": "{{seconds}}s per question"
   },
   "createRoom": {
     "title": "Create room",
@@ -198,7 +199,7 @@
     },
     "practicePrefix": "Practice",
     "tournamentPrefix": "Tournament",
-    "gameMode": "Game mode",
+    "gameMode": "Game",
     "gameModeOption": {
       "multiple-choice": "Multiple choice",
       "calculation": "Calculation",
@@ -233,7 +234,28 @@
     "startingPractice": "Creating match…",
     "createFailed": "Could not create it. Check your connection and try again.",
     "lockedTournament": "You need to buy this game to create tournaments of it.",
-    "lockedNoTime": "You have used today's free minutes for this game. Buy it to keep creating rooms, or join another player's room."
+    "lockedNoTime": "You have used today's free minutes for this game. Buy it to keep creating rooms, or join another player's room.",
+    "format": {
+      "title": "Game mode",
+      "infoLabel": "What is it: {{format}}",
+      "hint": "Questions get harder and harder. If the questions run out (30 at most), whoever is ahead wins.",
+      "option": {
+        "BestOf5": "Best of 5",
+        "BestOf7": "Best of 7",
+        "BestOf9": "Best of 9",
+        "LeadBy2": "Lead by 2",
+        "LeadBy3": "Lead by 3",
+        "SuddenDeath": "Sudden death"
+      },
+      "info": {
+        "BestOf5": "Each question is worth one point: for whoever gets it right, or the fastest if both do. The first to reach 3 points wins.",
+        "BestOf7": "Each question is worth one point: for whoever gets it right, or the fastest if both do. The first to reach 4 points wins.",
+        "BestOf9": "Each question is worth one point: for whoever gets it right, or the fastest if both do. The first to reach 5 points wins.",
+        "LeadBy2": "Each question is worth one point: for whoever gets it right, or the fastest if both do. There is no set number of questions: whoever gets 2 points ahead wins.",
+        "LeadBy3": "Each question is worth one point: for whoever gets it right, or the fastest if both do. There is no set number of questions: whoever gets 3 points ahead wins.",
+        "SuddenDeath": "The match ends when one player is right and the other is wrong on the same question. If both are right or both are wrong, it goes on."
+      }
+    }
   },
   "room": {
     "eyebrow": "Waiting Room",
@@ -302,6 +324,22 @@
       "title": "The match was interrupted",
       "body": "The server restarted or ran into a problem, and this match cannot continue. You can start another one from the lobby.",
       "results": "This match was interrupted before it ended: the scores are those at that moment and there are no final positions."
+    },
+    "format": {
+      "question": "Question {{index}}",
+      "lastQuestion": "Question {{index}} · Last one",
+      "pointTo": "Point for {{name}}",
+      "noPoint": "Nobody takes the point",
+      "tied": "Tied {{top}} to {{next}}",
+      "ahead": "{{name}} leads {{top}} to {{next}}",
+      "rule": {
+        "BestOf5": "First to 3 points wins",
+        "BestOf7": "First to 4 points wins",
+        "BestOf9": "First to 5 points wins",
+        "LeadBy2": "Get 2 points ahead to win",
+        "LeadBy3": "Get 3 points ahead to win",
+        "SuddenDeath": "Sudden death: be right when your rival is wrong"
+      }
     }
   },
   "admin": {

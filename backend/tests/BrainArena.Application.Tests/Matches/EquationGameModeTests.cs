@@ -33,7 +33,7 @@ public class EquationGameModeTests
         var assignments = new[]
         {
             (A: 2L, B: 3L, C: 7L),
-            (A: -5L, B: 4L, C: 1L),
+            (A: -5L, B: 4L, C: 6L),
             (A: 3L, B: -6L, C: 11L),
             (A: 7L, B: 2L, C: -9L)
         };

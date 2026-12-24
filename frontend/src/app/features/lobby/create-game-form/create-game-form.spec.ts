@@ -78,7 +78,7 @@ describe('CreateGameForm', () => {
 
   it('asks for the maximum and minimum again if the server stops fixing the size', async () => {
     const fixture = await createForm(registeredSession);
-    TestBed.inject(HttpTestingController).expectOne('/api/rooms/settings').flush({ fixedPlayers: null });
+    TestBed.inject(HttpTestingController).expectOne('/api/rooms/settings').flush({ fixedPlayers: null, defaultFormat: 'LeadBy3' });
     fixture.detectChanges();
     const el = fixture.nativeElement as HTMLElement;
 
@@ -102,6 +102,49 @@ describe('CreateGameForm', () => {
     expect(el.querySelector('.duel-hint')).toBeNull();
     expect(el.querySelector('input[formControlName="tournamentSize"]')).not.toBeNull();
     expect(el.querySelector('input[formControlName="minPlayersToStart"]')).not.toBeNull();
+  });
+
+  it('asks a multiplayer host how the match is won instead of a number of questions, with an explanation per mode', async () => {
+    const fixture = await createForm(registeredSession);
+    const el = fixture.nativeElement as HTMLElement;
+    // A bad number left behind in another kind doesn't block a match that doesn't use it.
+    fixture.componentInstance.setKind('solitary');
+    fixture.componentInstance.form.controls.questionCount.setValue(3);
+    fixture.componentInstance.setKind('multiplayer');
+    fixture.detectChanges();
+
+    expect(el.querySelector('input[formControlName="questionCount"]')).toBeNull();
+    const options = el.querySelectorAll<HTMLInputElement>('app-format-picker input[type="radio"]');
+    expect([...options].map((o) => o.value)).toEqual(['BestOf5', 'BestOf7', 'BestOf9', 'LeadBy2', 'LeadBy3', 'SuddenDeath']);
+    expect(options[4].checked).toBe(true);
+
+    const info = el.querySelectorAll<HTMLButtonElement>('app-format-picker .info');
+    expect(info.length).toBe(6);
+    info[5].click();
+    fixture.detectChanges();
+    expect(el.querySelector('app-format-picker .explanation')?.textContent).toContain('createRoom.format.info.SuddenDeath');
+    expect(options[4].checked).toBe(true); // reading about a mode doesn't choose it
+
+    options[5].click();
+    fixture.componentInstance.submit();
+    const request = TestBed.inject(HttpTestingController).expectOne('/api/rooms').request;
+    expect(request.body.format).toBe('SuddenDeath');
+  });
+
+  it('asks for the number of questions in practice, and everywhere if the server turns the modes off', async () => {
+    const fixture = await createForm(registeredSession);
+    const el = fixture.nativeElement as HTMLElement;
+    const kinds = el.querySelectorAll<HTMLButtonElement>('.kind-switch button');
+    kinds[0].click(); // solitary
+    fixture.detectChanges();
+    expect(el.querySelector('app-format-picker')).toBeNull();
+    expect(el.querySelector('input[formControlName="questionCount"]')).not.toBeNull();
+
+    TestBed.inject(HttpTestingController).expectOne('/api/rooms/settings').flush({ fixedPlayers: 2, defaultFormat: null });
+    kinds[1].click(); // multiplayer
+    fixture.detectChanges();
+    expect(el.querySelector('app-format-picker')).toBeNull();
+    expect(el.querySelector('input[formControlName="questionCount"]')).not.toBeNull();
   });
 
   it('offers only solitary practice to an anonymous visitor, whatever tab it was opened from', async () => {

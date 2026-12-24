@@ -11,7 +11,7 @@ public class MultipleChoiceGameMode : IGameMode
     public string ModeKey => Key;
 
     public async Task<IReadOnlyList<Question>> PrepareQuestionsAsync(Room room, IQuestionRepository questionRepo, CancellationToken ct) =>
-        await questionRepo.GetRandomByTopicAsync(room.Topic, room.QuestionCount, ct);
+        MatchFormats.InPlayOrder(room, await questionRepo.GetRandomByTopicAsync(room.Topic, room.QuestionCount, ct));
 
     public QuestionClientPayload ToClientPayload(MatchQuestion matchQuestion, int index, int totalQuestions, DateTimeOffset endsAtUtc)
     {

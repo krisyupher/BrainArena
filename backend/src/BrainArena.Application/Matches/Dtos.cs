@@ -1,3 +1,5 @@
+using BrainArena.Domain.Enums;
+
 namespace BrainArena.Application.Matches;
 
 public record PlayerAnswer(Guid UserId, int? SelectedOptionIndex);
@@ -58,6 +60,9 @@ public record QuestionRevealPayload(
     string? CorrectTextAnswer = null)
 {
     public Guid RoomId { get; init; }
+
+    /// <summary>Who took this question's point; null if nobody did, or if the match has a fixed number of questions.</summary>
+    public Guid? PointWinnerId { get; init; }
 }
 
 /// <summary>RatingBefore/After: the player's Elo in this game mode around the match; null when the match is unrated.</summary>
@@ -110,4 +115,5 @@ public record MatchResultsDto(
     Guid RoomId,
     string RoomName,
     IReadOnlyList<RankingEntry> Ranking,
-    IReadOnlyList<QuestionReviewEntry> Review);
+    IReadOnlyList<QuestionReviewEntry> Review,
+    MatchFormat Format = MatchFormat.FixedQuestions);

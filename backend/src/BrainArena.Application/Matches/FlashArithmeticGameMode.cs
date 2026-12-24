@@ -51,7 +51,7 @@ public class FlashArithmeticGameMode : IGameMode
         var questions = new List<Question>(room.QuestionCount);
         for (var i = 0; i < room.QuestionCount; i++)
         {
-            questions.Add(GenerateProblem(room.Topic, level));
+            questions.Add(GenerateProblem(room.Topic, Math.Min(level + MatchFormats.DifficultyStep(room, i), MaxLevel)));
         }
 
         return Task.FromResult<IReadOnlyList<Question>>(questions);

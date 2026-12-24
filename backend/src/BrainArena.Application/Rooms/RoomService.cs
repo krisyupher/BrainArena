@@ -40,6 +40,8 @@ public class RoomService(
             request = request with { MaxPlayers = multiplayerRooms.FixedPlayers, MinPlayersToStart = multiplayerRooms.FixedPlayers };
         }
 
+        request = request with { Format = FormatFor(request) };
+
         RoomValidation.Validate(request, gameModeRegistry.ModeKeys);
 
         AuthResponse? guestAuth = null;
@@ -106,7 +108,8 @@ public class RoomService(
             Topic = request.Topic,
             MaxPlayers = maxPlayers,
             MinPlayersToStart = minPlayersToStart,
-            QuestionCount = request.QuestionCount,
+            QuestionCount = request.Format == MatchFormat.FixedQuestions ? request.QuestionCount : MatchFormats.MaxQuestions,
+            Format = request.Format!.Value,
             SecondsPerQuestion = request.SecondsPerQuestion,
             IsPrivate = isPrivate,
             GameMode = request.GameMode,
@@ -295,14 +298,23 @@ public class RoomService(
         throw new AppException("Could not generate a unique share code, please try again.", 500);
     }
 
+    /// <summary>The host's choice or the default for shared rooms; practice always has a set number of questions.</summary>
+    private MatchFormat FormatFor(CreateRoomRequest request)
+    {
+        if (request.Kind != RoomKind.Multiplayer || multiplayerRooms.DefaultFormat == MatchFormat.FixedQuestions)
+            return MatchFormat.FixedQuestions;
+
+        return request.Format is { } chosen and not MatchFormat.FixedQuestions ? chosen : multiplayerRooms.DefaultFormat;
+    }
+
     private static RoomSummaryDto MapSummary(Room room) => new(
         room.Id, room.Name, room.Topic, room.GameMode, room.QuestionCount, room.SecondsPerQuestion,
-        room.Players.Count, room.MaxPlayers, room.Status, room.IsPrivate, room.Kind, room.Difficulty);
+        room.Players.Count, room.MaxPlayers, room.Status, room.IsPrivate, room.Kind, room.Difficulty, room.Format);
 
     private static RoomDetailDto MapDetail(Room room) => new(
         room.Id, room.Name, room.Topic, room.MaxPlayers, room.MinPlayersToStart,
         room.QuestionCount, room.SecondsPerQuestion, room.IsPrivate, room.ShareCode,
-        room.Status, room.HostUserId, room.Kind, room.Difficulty,
+        room.Status, room.HostUserId, room.Kind, room.Difficulty, room.Format,
         room.Players
             .Select(p => new RoomPlayerDto(p.UserId, p.User?.DisplayName ?? string.Empty))
             .ToList());

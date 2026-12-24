@@ -159,34 +159,35 @@
       "multiple-choice": {
         "1": "Lee la pregunta y mira las cuatro opciones.",
         "2": "Elige una antes de que se acabe el tiempo.",
-        "3": "Cada acierto vale 100 puntos, y hasta 50 más si respondes rápido."
+        "3": "En multijugador cada pregunta vale un punto, y si aciertan los dos se lo lleva el más rápido."
       },
       "calculation": {
         "1": "Aparece una operación en la pantalla.",
         "2": "Resuélvela mentalmente y escribe el resultado.",
-        "3": "Cada acierto vale 100 puntos, y hasta 50 más si respondes rápido."
+        "3": "En multijugador cada pregunta vale un punto, y si aciertan los dos se lo lleva el más rápido."
       },
       "flash-arithmetic": {
         "1": "Mira los números: aparecen de uno en uno y desaparecen.",
         "2": "Súmalos en tu mente mientras pasan.",
-        "3": "Al final escribe el total. Si eres rápido ganas más puntos."
+        "3": "Al final escribe el total. En multijugador cada pregunta vale un punto, y si aciertan los dos se lo lleva el más rápido."
       },
       "simon-memory": {
         "1": "Mira qué colores se encienden y en qué orden.",
         "2": "Cuando termine la secuencia, toca los colores en el mismo orden.",
-        "3": "Solo cuenta si la secuencia completa es correcta. Si eres rápido ganas más puntos."
+        "3": "Solo cuenta si la secuencia completa es correcta. En multijugador cada pregunta vale un punto, y si aciertan los dos se lo lleva el más rápido."
       },
       "equations": {
         "1": "Aparece una ecuación con letras, como a·x + b = c.",
         "2": "Despeja x y escribe la solución, por ejemplo (c - b)/a.",
-        "3": "Vale cualquier forma equivalente. Si eres rápido ganas más puntos."
+        "3": "Vale cualquier forma equivalente. En multijugador cada pregunta vale un punto, y si aciertan los dos se lo lleva el más rápido."
       },
       "transcription": {
         "1": "Escucha el audio con atención.",
         "2": "Escribe exactamente lo que oyes, con tildes y puntuación.",
         "3": "Ganas puntos según lo parecido que sea tu texto al original."
       }
-    }
+    },
+    "secondsInfo": "{{seconds}}s por pregunta"
   },
   "createRoom": {
     "title": "Crear sala",
@@ -198,7 +199,7 @@
     },
     "practicePrefix": "Práctica",
     "tournamentPrefix": "Torneo",
-    "gameMode": "Modo de juego",
+    "gameMode": "Juego",
     "gameModeOption": {
       "multiple-choice": "Opción múltiple",
       "calculation": "Cálculo",
@@ -233,7 +234,28 @@
     "startingPractice": "Creando partida…",
     "createFailed": "No se pudo crear. Revisa tu conexión e inténtalo de nuevo.",
     "lockedTournament": "Para crear torneos de este juego necesitas comprarlo.",
-    "lockedNoTime": "Ya usaste tus minutos gratis de hoy en este juego. Cómpralo para seguir creando salas, o únete a la sala de otro jugador."
+    "lockedNoTime": "Ya usaste tus minutos gratis de hoy en este juego. Cómpralo para seguir creando salas, o únete a la sala de otro jugador.",
+    "format": {
+      "title": "Modo de juego",
+      "infoLabel": "Qué es: {{format}}",
+      "hint": "Las preguntas se ponen cada vez más difíciles. Si se acaban las preguntas (máximo 30), gana quien vaya adelante.",
+      "option": {
+        "BestOf5": "El mejor de 5",
+        "BestOf7": "El mejor de 7",
+        "BestOf9": "El mejor de 9",
+        "LeadBy2": "Diferencia de 2",
+        "LeadBy3": "Diferencia de 3",
+        "SuddenDeath": "Muerte súbita"
+      },
+      "info": {
+        "BestOf5": "Cada pregunta vale un punto: para quien acierte, o para el más rápido si aciertan los dos. Gana el primero en llegar a 3 puntos.",
+        "BestOf7": "Cada pregunta vale un punto: para quien acierte, o para el más rápido si aciertan los dos. Gana el primero en llegar a 4 puntos.",
+        "BestOf9": "Cada pregunta vale un punto: para quien acierte, o para el más rápido si aciertan los dos. Gana el primero en llegar a 5 puntos.",
+        "LeadBy2": "Cada pregunta vale un punto: para quien acierte, o para el más rápido si aciertan los dos. No hay un número fijo de preguntas: gana quien saque 2 puntos de ventaja.",
+        "LeadBy3": "Cada pregunta vale un punto: para quien acierte, o para el más rápido si aciertan los dos. No hay un número fijo de preguntas: gana quien saque 3 puntos de ventaja.",
+        "SuddenDeath": "La partida termina cuando uno acierta y el otro falla la misma pregunta. Si los dos aciertan o los dos fallan, se sigue jugando."
+      }
+    }
   },
   "room": {
     "eyebrow": "Sala de espera",
@@ -302,6 +324,22 @@
       "title": "La partida se interrumpió",
       "body": "El servidor se reinició o tuvo un problema y esta partida no puede continuar. Puedes empezar otra desde el lobby.",
       "results": "Esta partida se interrumpió antes de terminar: los puntajes son los que había en ese momento y no hay posiciones finales."
+    },
+    "format": {
+      "question": "Pregunta {{index}}",
+      "lastQuestion": "Pregunta {{index}} · Es la última",
+      "pointTo": "Punto para {{name}}",
+      "noPoint": "Nadie se lleva el punto",
+      "tied": "Van empatados {{top}} a {{next}}",
+      "ahead": "{{name}} va ganando {{top}} a {{next}}",
+      "rule": {
+        "BestOf5": "Gana quien llegue a 3 puntos",
+        "BestOf7": "Gana quien llegue a 4 puntos",
+        "BestOf9": "Gana quien llegue a 5 puntos",
+        "LeadBy2": "Gana quien saque 2 puntos de ventaja",
+        "LeadBy3": "Gana quien saque 3 puntos de ventaja",
+        "SuddenDeath": "Muerte súbita: gana quien acierte cuando el otro falle"
+      }
     }
   },
   "admin": {

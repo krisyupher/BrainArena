@@ -13,9 +13,22 @@
       </div>
     }
 
+    @if (!interrupted() && phase() !== 'countdown' && format(); as f) {
+      <p class="format-bar">
+        <strong>{{ 'match.format.rule.' + f | transloco }}</strong>
+        @if (standing(); as s) {
+          <span>{{ (s.top === s.next ? 'match.format.tied' : 'match.format.ahead') | transloco: s }}</span>
+        }
+      </p>
+    }
+
     @if (!interrupted() && phase() === 'question' && currentQuestion(); as q) {
       <div class="question-panel">
-        <p class="progress">{{ 'match.questionProgress' | transloco: { index: q.index + 1, total: q.totalQuestions } }}</p>
+        @if (format()) {
+          <p class="progress">{{ (q.index + 1 === q.totalQuestions ? 'match.format.lastQuestion' : 'match.format.question') | transloco: { index: q.index + 1 } }}</p>
+        } @else {
+          <p class="progress">{{ 'match.questionProgress' | transloco: { index: q.index + 1, total: q.totalQuestions } }}</p>
+        }
         <p class="time-left" [class.time-low]="secondsLeft() <= 5">{{ secondsLeft() }}s</p>
         @if (q.kind !== 'flash-arithmetic' && q.kind !== 'simon-memory') {
           <h2>{{ q.text }}</h2>
@@ -91,6 +104,11 @@
     @if (!interrupted() && phase() === 'reveal' && reveal(); as rv) {
       <div class="reveal-panel">
         <p class="progress">{{ 'match.reviewing' | transloco }}</p>
+        @if (format()) {
+          <p class="point" role="status" [class.scored]="pointWinner()">
+            {{ (pointWinner() ? 'match.format.pointTo' : 'match.format.noPoint') | transloco: { name: pointWinner() } }}
+          </p>
+        }
 
         @if (currentQuestion(); as q) {
           @if (q.kind !== 'flash-arithmetic' && q.kind !== 'simon-memory') {

@@ -16,16 +16,17 @@ public sealed class SimonMemoryGameMode : IGameMode
     public const string Key = "simon-memory";
 
     private const int ColourCount = 4;
+    private const int MaxLength = 12;
 
     public string ModeKey => Key;
 
     public Task<IReadOnlyList<Question>> PrepareQuestionsAsync(Room room, IQuestionRepository questionRepo, CancellationToken ct)
     {
-        var settings = SettingsFor(room.Difficulty);
+        var level = SettingsFor(room.Difficulty).Level;
         var questions = new List<Question>(room.QuestionCount);
         for (var i = 0; i < room.QuestionCount; i++)
         {
-            questions.Add(GeneratePattern(room.Topic, settings));
+            questions.Add(GeneratePattern(room.Topic, SettingsForLevel(level + MatchFormats.DifficultyStep(room, i))));
         }
 
         return Task.FromResult<IReadOnlyList<Question>>(questions);
@@ -167,6 +168,12 @@ public sealed class SimonMemoryGameMode : IGameMode
     {
         1 => SettingsFor(Difficulty.Easy),
         3 => SettingsFor(Difficulty.Hard),
+        // Past Hard, only reached as a long match gets harder: one more colour per level and a little faster.
+        > 3 => new SimonSettings(
+            level,
+            Math.Min(4 + level, MaxLength),
+            TimeSpan.FromMilliseconds(Math.Max(300, 470 - 30 * (level - 3))),
+            TimeSpan.FromMilliseconds(150)),
         _ => SettingsFor(Difficulty.Medium)
     };
 

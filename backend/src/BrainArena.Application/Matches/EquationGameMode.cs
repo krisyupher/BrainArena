@@ -20,26 +20,36 @@ public class EquationGameMode : IGameMode
     private static readonly string[] Parameters = ["a", "b", "c"];
 
     // Each template: the equation as displayed, its two sides with x (for the solution check in tests),
-    // the solution for x, and the difficulty tier it belongs to (0 = easy, 1 = medium, 2 = hard).
+    // the solution for x, and the difficulty tier it belongs to (0 = easy, 1 = medium, 2 = hard;
+    // 3 and 4 are only reached as a long match gets harder).
     public static readonly EquationTemplate[] Templates =
     [
         new("a·x + b = c", "a*x + b", "c", "(c - b)/a", 0),
         new("a·x - b = c", "a*x - b", "c", "(c + b)/a", 0),
         new("a·(x + b) = c", "a*(x + b)", "c", "c/a - b", 1),
         new("(x + b)/a = c", "(x + b)/a", "c", "a*c - b", 1),
-        new("a·x + b = c·x", "a*x + b", "c*x", "b/(c - a)", 2)
+        new("a·x + b = c·x", "a*x + b", "c*x", "b/(c - a)", 2),
+        new("a·(x - b) = c·x", "a*(x - b)", "c*x", "a*b/(a - c)", 3),
+        new("a·x + b = c·x + a", "a*x + b", "c*x + a", "(a - b)/(a - c)", 3),
+        new("x/a + x/b = c", "x/a + x/b", "c", "a*b*c/(a + b)", 3),
+        new("a·(x + b) = c·(x - b)", "a*(x + b)", "c*(x - b)", "b*(a + c)/(c - a)", 4),
+        new("(x + a)/(x + b) = c", "(x + a)/(x + b)", "c", "(b*c - a)/(1 - c)", 4)
     ];
+
+    private static readonly int HardestTier = Templates.Max(t => t.Tier);
 
     public string ModeKey => Key;
 
     public Task<IReadOnlyList<Question>> PrepareQuestionsAsync(Room room, IQuestionRepository questionRepo, CancellationToken ct)
     {
         var maxTier = MaxTierFor(room.Difficulty);
-        var eligible = Templates.Where(t => t.Tier <= maxTier).ToArray();
-
         var questions = new List<Question>(room.QuestionCount);
         for (var i = 0; i < room.QuestionCount; i++)
         {
+            // Past its starting level, a match that gets harder stops asking the easiest kinds.
+            var step = MatchFormats.DifficultyStep(room, i);
+            var tier = Math.Min(maxTier + step, HardestTier);
+            var eligible = Templates.Where(t => t.Tier <= tier && (step == 0 || t.Tier >= tier - 1)).ToArray();
             questions.Add(BuildQuestion(room.Topic, eligible[Random.Shared.Next(eligible.Length)]));
         }
 

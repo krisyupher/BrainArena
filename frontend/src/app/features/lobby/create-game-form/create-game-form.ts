@@ -1,4 +1,4 @@
-import { Component, OnInit, computed, inject, input, output, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, input, linkedSignal, output, signal } from '@angular/core';
 import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { RoomService } from '../../../core/services/room.service';
@@ -7,8 +7,9 @@ import { AuthService } from '../../../core/services/auth.service';
 import { RoomHubService } from '../../../core/services/room-hub.service';
 import { StoreService } from '../../../core/services/store.service';
 import { RouterLink } from '@angular/router';
-import { GAME_MODES, GameMode, ROOM_TOPICS, RoomKind, RoomTopic } from '../../../core/models/room.model';
+import { GAME_MODES, GameMode, MatchFormat, ROOM_TOPICS, RoomKind, RoomTopic } from '../../../core/models/room.model';
 import { StoreProduct } from '../../../core/models/store.model';
+import { FormatPicker } from '../format-picker/format-picker';
 
 /** UI-level kind selector — a superset of the wire-level RoomKind, since "tournament" isn't a Room at all. */
 export type GameKind = 'solitary' | 'multiplayer' | 'tournament';
@@ -16,7 +17,7 @@ export type GameKind = 'solitary' | 'multiplayer' | 'tournament';
 const GAME_KINDS: GameKind[] = ['solitary', 'multiplayer', 'tournament'];
 
 @Component({
-  imports: [ReactiveFormsModule, TranslocoPipe, RouterLink],
+  imports: [ReactiveFormsModule, TranslocoPipe, RouterLink, FormatPicker],
   selector: 'app-create-game-form',
   styleUrl: './create-game-form.scss',
   templateUrl: './create-game-form.html'
@@ -51,6 +52,10 @@ export class CreateGameForm implements OnInit {
   readonly errorMessage = signal<string | null>(null);
   /** Players in every multiplayer room, set by the server; null lets the host choose the maximum and minimum. */
   readonly fixedPlayers = signal<number | null>(2);
+  /** Set by the server; null brings back a set number of questions for multiplayer. */
+  readonly defaultFormat = signal<MatchFormat | null>('LeadBy3');
+  /** How this multiplayer match will be won. */
+  readonly format = linkedSignal<MatchFormat>(() => this.defaultFormat() ?? 'FixedQuestions');
   readonly createdShareCode = signal<string | null>(null);
   private createdRoomId: string | null = null;
 
@@ -67,6 +72,11 @@ export class CreateGameForm implements OnInit {
     roomSize: [2, [Validators.required, Validators.min(2), Validators.max(10)]],
     advancesPerRoom: [1, [Validators.required, Validators.min(1)]]
   });
+
+  /** Multiplayer matches end by points, not after a number of questions. */
+  get choosesFormat(): boolean {
+    return this.form.controls.kind.value === 'multiplayer' && this.defaultFormat() !== null;
+  }
 
   /** Topic only drives bank-backed modes — generated modes create their own round content. */
   get isTopicRelevant(): boolean {
@@ -133,7 +143,11 @@ export class CreateGameForm implements OnInit {
     }
 
     this.roomService.getSettings().subscribe({
-      next: (settings) => this.fixedPlayers.set(settings.fixedPlayers),
+      next: (settings) => {
+        this.fixedPlayers.set(settings.fixedPlayers);
+        this.defaultFormat.set(settings.defaultFormat);
+        this.syncQuestionCount();
+      },
       error: () => undefined
     });
 
@@ -148,6 +162,17 @@ export class CreateGameForm implements OnInit {
 
   setKind(kind: GameKind): void {
     this.form.controls.kind.setValue(this.kinds().includes(kind) ? kind : 'solitary');
+    this.syncQuestionCount();
+  }
+
+  /** Disabled while hidden, so a number left out of range there can't block "Create". */
+  private syncQuestionCount(): void {
+    const control = this.form.controls.questionCount;
+    if (this.choosesFormat) {
+      control.disable();
+    } else {
+      control.enable();
+    }
   }
 
   submit(): void {
@@ -196,7 +221,8 @@ export class CreateGameForm implements OnInit {
         maxPlayers: values.maxPlayers,
         minPlayersToStart: values.minPlayersToStart,
         isPrivate: values.isPrivate,
-        kind
+        kind,
+        ...(this.choosesFormat ? { format: this.format() } : {})
       })
       .subscribe({
         next: async (result) => {

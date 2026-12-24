@@ -342,6 +342,27 @@ A full room starts by itself, so a 2-player waiting room shows `OpponentSearch` 
 oponente", then the opponent's name) instead of "Start now", which only returns if the start fails or stalls
 for 5 s. Taking a seat goes through `RoomService.JoinGate`, so two people joining at once can't both get in.
 
+### Match formats: won by points, not after a number of questions (`MultiplayerRooms:DefaultFormat`)
+
+User decision (2026-12-24): in multiplayer the host picks a "Modo de juego" (`Room.Format`, enum `MatchFormat`)
+instead of a number of questions: best of 5/7/9 (first to 3/4/5 points), lead by 2/3, or sudden death. The rules are
+pure functions in `Application/Matches/MatchFormats.cs`:
+- **One point per question**: to whoever is right, or the fastest (server clock) if several are. `Score` is those
+  points, so ranking and Elo follow them. `QuestionRevealPayload.PointWinnerId` says who took it.
+- **Sudden death** ignores speed: both right or both wrong, it goes on until exactly one is right.
+- **Harder every 2 questions** (`DifficultyStep`), from the players' Elo level up. Bank modes can only sort by
+  `Question.Difficulty`, and every seeded question is 1, so they don't get harder until the bank has levels.
+- **Safety limit** of 30 questions (`MaxQuestions`, stored as `QuestionCount`), or the bank's size if smaller (the seeded
+  bank has 20 per topic): then the ordinary ranking decides, and equal points are an Elo draw.
+
+Questions are prepared at the start but stay in `MatchRuntimeState.Upcoming`; each becomes a `MatchQuestion` when asked
+(`AddNextRoundAsync`), so results only list what was played. Bank questions must be `Attach`ed there or EF inserts them again.
+
+It is a **switch, not a removal**: set `DefaultFormat` to `FixedQuestions` and the form asks for the number of questions
+again (it learns it from `GET /api/rooms/settings`). Otherwise it is the preselected mode, also used by quick match.
+Solitary and tournament rooms always use `FixedQuestions`. `IntegrationTestFactory` turns the formats off;
+`MatchFormatFlowTests` turns them on.
+
 ### Unified create flow: one form, one button, three kinds
 
 `/lobby` is the single entry point for browsing and creating anything playable — it replaced the

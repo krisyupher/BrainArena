@@ -1,4 +1,4 @@
-import { GameMode } from './room.model';
+import { GameMode, MatchFormat } from './room.model';
 
 export interface QuestionStartedEvent {
   matchId: string;
@@ -53,6 +53,8 @@ export interface QuestionRevealedEvent {
   explanation: string;
   endsAtUtc: string;
   scoreboard: ScoreboardEntry[];
+  /** Who took this question's point; null if nobody, or if the match has a set number of questions. */
+  pointWinnerId?: string | null;
 }
 
 export interface RankingEntry {
@@ -116,4 +118,5 @@ export interface MatchResultsDto {
   roomName: string;
   ranking: RankingEntry[];
   review: QuestionReviewEntry[];
+  format: MatchFormat;
 }

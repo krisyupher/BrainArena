@@ -43,6 +43,16 @@ internal class MatchRuntimeState
     /// </summary>
     public required int TargetQuestionCount { get; init; }
 
+    public MatchFormat Format { get; init; } = MatchFormat.FixedQuestions;
+
+    /// <summary>
+    /// Prepared but not yet asked, for the formats without a fixed length: each becomes a MatchQuestion only when its
+    /// turn comes, so results never list questions nobody saw. Stored = it already exists in the question bank.
+    /// </summary>
+    public Queue<(Question Question, bool Stored)> Upcoming { get; init; } = new();
+
+    public bool IsDecided => MatchFormats.IsDecided(Format, Players.Values.Select(p => p.Score));
+
     /// <summary>Opaque to the orchestrator — only the mode itself assigns meaning (Level, for FlashArithmeticGameMode).</summary>
     public int AdaptiveState { get; set; }
 
@@ -67,10 +77,17 @@ internal class MatchRuntimeState
                 throw new InvalidOperationException("Only an open question can be revealed.");
 
             // Publish points and tie-breaks together. Neither rank nor score may hint at a live answer.
+            var onePointPerQuestion = Format != MatchFormat.FixedQuestions;
+            if (onePointPerQuestion)
+            {
+                CurrentQuestion.PointWinnerId = MatchFormats.PointWinner(
+                    Format, CurrentQuestion.Answers.Where(a => a.Value.IsCorrect).Select(a => (a.Key, a.Value.TimeTaken)));
+            }
+
             foreach (var (id, answer) in CurrentQuestion.Answers)
             {
                 var player = Players[id];
-                player.Score += answer.PointsAwarded;
+                player.Score += !onePointPerQuestion ? answer.PointsAwarded : id == CurrentQuestion.PointWinnerId ? 1 : 0;
                 if (answer.IsCorrect)
                 {
                     player.CorrectAnswers++;
@@ -185,6 +202,9 @@ internal class MatchQuestionRuntime
 
     /// <summary>userId -> the answer they submitted for this question.</summary>
     public ConcurrentDictionary<Guid, PlayerAnswerRuntime> Answers { get; } = new();
+
+    /// <summary>Set at the reveal, in the formats where each question is worth one point.</summary>
+    public Guid? PointWinnerId { get; set; }
 
     /// <summary>Completed once every connected player has answered, so the round can close early.</summary>
     public TaskCompletionSource EveryoneAnswered { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);

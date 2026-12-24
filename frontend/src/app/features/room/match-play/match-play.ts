@@ -1,4 +1,4 @@
-import { Component, OnDestroy, OnInit, inject, signal } from '@angular/core';
+import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { Subscription } from 'rxjs';
@@ -13,6 +13,7 @@ import {
   QuestionStartedEvent,
   ScoreboardEntry
 } from '../../../core/models/match.model';
+import { MatchFormat } from '../../../core/models/room.model';
 import { MultipleChoicePanel } from './multiple-choice-panel/multiple-choice-panel';
 import { CalculationPanel } from './calculation-panel/calculation-panel';
 import { EquationPanel } from './equation-panel/equation-panel';
@@ -47,6 +48,17 @@ export class MatchPlay implements OnInit, OnDestroy {
   readonly errorMessage = signal<string | null>(null);
   /** Unknown until the room detail lookup resolves — the answer UI stays hidden until then. */
   readonly privateRoom = signal(false);
+  /** How the match is won; null when it has a set number of questions (or before the room is known). */
+  readonly format = signal<MatchFormat | null>(null);
+  /** The two best scores, best first, to say who is ahead. */
+  readonly standing = computed(() => {
+    const [first, second] = [...this.scoreboard()].sort((a, b) => b.score - a.score);
+    return first && second ? { name: first.displayName, top: first.score, next: second.score } : null;
+  });
+  readonly pointWinner = computed(() => {
+    const winnerId = this.reveal()?.pointWinnerId;
+    return this.scoreboard().find((entry) => entry.userId === winnerId)?.displayName ?? null;
+  });
   readonly isParticipant = signal<boolean | null>(null);
   /** The latest server-paced presentation item (a flash number or Simon colour). */
   readonly flashNumber = signal<FlashNumberEvent | null>(null);
@@ -105,6 +117,7 @@ export class MatchPlay implements OnInit, OnDestroy {
         const userId = this.myUserId;
         const participant = !!userId && room.players.some((p) => p.userId === userId);
         this.privateRoom.set(room.isPrivate);
+        this.format.set(room.format === 'FixedQuestions' ? null : room.format);
         this.isParticipant.set(participant);
         // Seeds the competitors panel before any live match event arrives (e.g. during the very
         // first question, before a reveal/resync has ever populated real ScoreboardEntry data).

@@ -9,6 +9,12 @@
         <p class="share-code-hint">{{ 'room.shareCode' | transloco }}: <strong>{{ r.shareCode }}</strong></p>
       }
 
+      @if (r.format !== 'FixedQuestions') {
+        <p class="match-format">
+          <strong>{{ 'createRoom.format.option.' + r.format | transloco }}.</strong> {{ 'createRoom.format.info.' + r.format | transloco }}
+        </p>
+      }
+
       <p class="player-count">{{ 'lobby.players' | transloco }}: {{ r.players.length }}/{{ r.maxPlayers }}</p>
 
       @if (errorMessage(); as msg) {

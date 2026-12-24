@@ -41,7 +41,12 @@ public static class RoomValidation
                 throw new AppException("Minimum players to start cannot exceed max players.");
         }
 
-        if (request.QuestionCount is < MinQuestionCount or > MaxQuestionCount)
+        if (request.Format is { } format && !Enum.IsDefined(format))
+            throw new AppException("Unknown match format.");
+
+        // The other formats have no set number of questions.
+        if (request.Format is null or MatchFormat.FixedQuestions
+            && request.QuestionCount is < MinQuestionCount or > MaxQuestionCount)
             throw new AppException($"Question count must be between {MinQuestionCount} and {MaxQuestionCount}.");
 
         if (request.SecondsPerQuestion is < MinSecondsPerQuestion or > MaxSecondsPerQuestion)

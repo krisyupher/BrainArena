@@ -2,10 +2,14 @@ export type RoomTopic = 'Math' | 'Geography' | 'Chemistry' | 'IcfesGeneral';
 export type RoomStatus = 'Waiting' | 'InProgress' | 'Finished';
 export type GameMode = 'multiple-choice' | 'calculation' | 'flash-arithmetic' | 'simon-memory' | 'equations' | 'transcription';
 export type RoomKind = 'Multiplayer' | 'Solitary';
+/** How a match is won. Everything but FixedQuestions gives one point per question and has no set length. */
+export type MatchFormat = 'FixedQuestions' | 'BestOf5' | 'BestOf7' | 'BestOf9' | 'LeadBy2' | 'LeadBy3' | 'SuddenDeath';
 export type Difficulty = 'Easy' | 'Medium' | 'Hard';
 
 export const ROOM_TOPICS: RoomTopic[] = ['Math', 'Geography', 'Chemistry', 'IcfesGeneral'];
 export const GAME_MODES: GameMode[] = ['multiple-choice', 'calculation', 'flash-arithmetic', 'simon-memory', 'equations', 'transcription'];
+/** The ones a host can choose, in the order they are shown. */
+export const MATCH_FORMATS: MatchFormat[] = ['BestOf5', 'BestOf7', 'BestOf9', 'LeadBy2', 'LeadBy3', 'SuddenDeath'];
 export const DIFFICULTIES: Difficulty[] = ['Easy', 'Medium', 'Hard'];
 
 export interface RoomSummary {
@@ -21,6 +25,7 @@ export interface RoomSummary {
   isPrivate: boolean;
   kind: RoomKind;
   difficulty: Difficulty;
+  format: MatchFormat;
 }
 
 export interface RoomPlayer {
@@ -42,6 +47,7 @@ export interface RoomDetail {
   hostUserId: string;
   kind: RoomKind;
   difficulty: Difficulty;
+  format: MatchFormat;
   players: RoomPlayer[];
 }
 
@@ -57,4 +63,13 @@ export interface CreateRoomRequest {
   kind: RoomKind;
   /** Ignored: the server sets difficulty from the players' Elo when the match starts. */
   difficulty?: Difficulty;
+  /** Multiplayer only; the server uses its default when missing. */
+  format?: MatchFormat;
+}
+
+export interface RoomSettings {
+  /** How many players every multiplayer room has, or null when the host chooses. */
+  fixedPlayers: number | null;
+  /** The mode selected at first, or null when multiplayer matches have a set number of questions. */
+  defaultFormat: MatchFormat | null;
 }

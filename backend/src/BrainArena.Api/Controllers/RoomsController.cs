@@ -4,6 +4,7 @@ using BrainArena.Api.RateLimiting;
 using BrainArena.Application.Chat;
 using BrainArena.Application.Matches;
 using BrainArena.Application.Rooms;
+using BrainArena.Domain.Enums;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
@@ -29,7 +30,9 @@ public class RoomsController(
     [HttpGet("settings")]
     [AllowAnonymous]
     public ActionResult<RoomSettingsDto> GetSettings() =>
-        Ok(new RoomSettingsDto(multiplayerRooms.FixedPlayers > 0 ? multiplayerRooms.FixedPlayers : null));
+        Ok(new RoomSettingsDto(
+            multiplayerRooms.FixedPlayers > 0 ? multiplayerRooms.FixedPlayers : null,
+            multiplayerRooms.DefaultFormat == MatchFormat.FixedQuestions ? null : multiplayerRooms.DefaultFormat));
 
     [HttpGet("{id:guid}")]
     [AllowAnonymous]

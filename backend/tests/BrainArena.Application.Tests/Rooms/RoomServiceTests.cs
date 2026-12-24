@@ -9,7 +9,7 @@ namespace BrainArena.Application.Tests.Rooms;
 
 public class RoomServiceTests
 {
-    private static CreateRoomRequest Request(int maxPlayers = 3, int minPlayersToStart = 2, bool isPrivate = false, RoomKind kind = RoomKind.Multiplayer) => new(
+    private static CreateRoomRequest Request(int maxPlayers = 3, int minPlayersToStart = 2, bool isPrivate = false, RoomKind kind = RoomKind.Multiplayer, MatchFormat? format = null) => new(
         Name: "Geo Trivia",
         Topic: RoomTopic.Geography,
         MaxPlayers: maxPlayers,
@@ -17,9 +17,10 @@ public class RoomServiceTests
         QuestionCount: 10,
         SecondsPerQuestion: 20,
         IsPrivate: isPrivate,
-        Kind: kind);
+        Kind: kind,
+        Format: format);
 
-    private static (RoomService Service, FakeUserRepository Users, FakeRoomRepository Rooms, FakeRoomNotifier Notifier, FakeMatchOrchestrator MatchOrchestrator) BuildService(FakeStoreRepository? store = null, int fixedPlayers = 0)
+    private static (RoomService Service, FakeUserRepository Users, FakeRoomRepository Rooms, FakeRoomNotifier Notifier, FakeMatchOrchestrator MatchOrchestrator) BuildService(FakeStoreRepository? store = null, int fixedPlayers = 0, MatchFormat defaultFormat = MatchFormat.LeadBy3)
     {
         store ??= new FakeStoreRepository();
         var users = new FakeUserRepository();
@@ -30,8 +31,24 @@ public class RoomServiceTests
         var service = new RoomService(
             rooms, users, notifier, matchOrchestrator, gameModeRegistry,
             new FakePasswordHasher(), new FakeJwtTokenService(), new BrainArena.Application.Store.StoreService(store, new FakePaymentGateway(), TimeProvider.System, new BrainArena.Application.Store.FreePlayOptions()),
-            new MultiplayerRoomOptions { FixedPlayers = fixedPlayers });
+            new MultiplayerRoomOptions { FixedPlayers = fixedPlayers, DefaultFormat = defaultFormat });
         return (service, users, rooms, notifier, matchOrchestrator);
+    }
+
+    [Theory]
+    [InlineData(RoomKind.Multiplayer, null, MatchFormat.LeadBy3, MatchFormat.LeadBy3, MatchFormats.MaxQuestions)]
+    [InlineData(RoomKind.Multiplayer, MatchFormat.SuddenDeath, MatchFormat.LeadBy3, MatchFormat.SuddenDeath, MatchFormats.MaxQuestions)]
+    [InlineData(RoomKind.Solitary, MatchFormat.BestOf5, MatchFormat.LeadBy3, MatchFormat.FixedQuestions, 10)]
+    [InlineData(RoomKind.Multiplayer, MatchFormat.BestOf5, MatchFormat.FixedQuestions, MatchFormat.FixedQuestions, 10)] // switched off
+    public async Task CreateRoomAsync_PicksHowTheMatchIsWon(
+        RoomKind kind, MatchFormat? asked, MatchFormat byDefault, MatchFormat expected, int expectedQuestions)
+    {
+        var (service, users, _, _, _) = BuildService(defaultFormat: byDefault);
+
+        var room = (await service.CreateRoomAsync(users.Seed("Ana").Id, Request(kind: kind, format: asked))).Room;
+
+        Assert.Equal(expected, room.Format);
+        Assert.Equal(expectedQuestions, room.QuestionCount);
     }
 
     [Fact]
