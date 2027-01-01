@@ -19,6 +19,8 @@ public class Room
     public string GameMode { get; set; } = "multiple-choice";
     /// <summary>Only meaningful for modes that read it (currently FlashArithmeticGameMode) — ignored otherwise, same convention as Topic.</summary>
     public Difficulty Difficulty { get; set; } = Difficulty.Medium;
+    /// <summary>How the match is won. Other than FixedQuestions, QuestionCount is only a safety limit.</summary>
+    public MatchFormat Format { get; set; } = MatchFormat.FixedQuestions;
     public DateTimeOffset CreatedAt { get; set; }
 
     public User? HostUser { get; set; }

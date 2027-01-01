@@ -15,6 +15,7 @@ public class RoomConfiguration : IEntityTypeConfiguration<Room>
         builder.Property(r => r.Status).HasConversion<string>().HasMaxLength(20);
         builder.Property(r => r.Kind).HasConversion<string>().HasMaxLength(20);
         builder.Property(r => r.Difficulty).HasConversion<string>().HasMaxLength(20);
+        builder.Property(r => r.Format).HasConversion<string>().HasMaxLength(20);
         builder.Property(r => r.GameMode).IsRequired().HasMaxLength(30);
         builder.Property(r => r.ShareCode).HasMaxLength(6);
 

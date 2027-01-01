@@ -17,6 +17,9 @@ const COLOURS: readonly SimonColour[] = [
   { id: 3, key: 'yellow' }
 ];
 
+/** How the server names each colour when it reveals the pattern. */
+const REVEALED_NAMES: Record<string, SimonColour['key']> = { rojo: 'red', azul: 'blue', verde: 'green', amarillo: 'yellow' };
+
 /**
  * Simon board. It receives one colour at a time from the server and only sends a serialised
  * answer once the player has repeated the complete pattern in order.
@@ -45,6 +48,13 @@ export class SimonMemoryPanel implements OnDestroy {
   readonly patternLength = signal(0);
   readonly stage = computed<Stage>(() =>
     this.litColour() !== null ? 'showing' : this.answerWindowOpen() ? 'answering' : 'waiting'
+  );
+
+  readonly revealed = computed(() =>
+    (this.reveal()?.correctTextAnswer ?? '')
+      .split(' → ')
+      .map((name) => REVEALED_NAMES[name])
+      .filter((key) => !!key)
   );
 
   private hideTimer?: ReturnType<typeof setTimeout>;

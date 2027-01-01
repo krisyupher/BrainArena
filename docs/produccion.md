@@ -1,5 +1,7 @@
 # Preparar la beta para producción
 
+Para publicar un cambio o consultar los ambientes, sigue la [guía de despliegue](despliegue.md).
+
 La [plantilla de la API](../.env.production.example) enumera las variables sin incluir credenciales.
 Configúralas en el gestor de secretos del servicio que ejecuta la API. Mantén cualquier copia local
 fuera del repositorio y de las carpetas sincronizadas. Angular solo necesita las rutas relativas
@@ -33,7 +35,7 @@ de EF Core que se ejecutan en cada arranque normal.
 | Ambiente | Rama | Web | API |
 | --- | --- | --- | --- |
 | Pruebas | `staging` | `https://brain-arena-sepia.vercel.app` | `https://brainarena-api-eu56.onrender.com` |
-| Real (pendiente) | `main` | `https://brainarena.net` | `https://api.brainarena.net` |
+| Real | `main` | `https://brainarena.net` | `https://api.brainarena.net` |
 
 - La web llama directamente a la API de su ambiente. La lista está en `frontend/src/app/core/backend.ts`.
   Cada API acepta un solo origen en `Cors__AllowedOrigin`.
@@ -54,6 +56,9 @@ de EF Core que se ejecutan en cada arranque normal.
   variables. Si ya existe el administrador, se conserva su contraseña. La inicialización se detiene
   si el correo pertenece a un jugador. Si antes configuraste únicamente `Admin__Password`, completa
   el par o retíralo cuando ya tengas acceso administrativo.
+- **Todo gratis.** Mientras `FreePlay__EverythingFree` sea `true` (valor incluido en `appsettings.json`), no hay
+  precios, compras ni límite de tiempo, y todos los estilos están disponibles, sin importar el proveedor de pagos.
+  Para volver a cobrar, ponla en `false` y configura los pagos como se explica a continuación.
 - **Pagos.** Con `Store__PaymentProvider=Disabled` se conservan catálogo, compras anteriores y tiempo
   gratuito. El intento de compra nuevo devuelve 503. Confirma los precios antes de elegir `MercadoPago`.
   Configura el token de acceso, el secreto del webhook, la URL pública HTTPS de la API y el origen

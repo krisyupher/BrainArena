@@ -36,12 +36,10 @@ public class TournamentFlowTests(IntegrationTestFactory factory) : IClassFixture
             players.Add(await RegisterAsync(client, $"tourney{i}"));
         }
 
-        // Every game is a store product, and tournaments need it bought (purchases are simulated in tests).
-        (await PostAsync(client, players[0].Token, $"/api/store/products/{CalculationGameMode.Key}/purchase")).EnsureSuccessStatusCode();
 
         var createResponse = await PostAsync(client, players[0].Token, "/api/tournaments", new
         {
-            name = "Mini Cup",
+            name = "Torneo: Opción múltiple · Matemáticas 01", // 40 characters, the longest allowed
             topic = "Math",
             gameMode = CalculationGameMode.Key,
             questionCount = 5,

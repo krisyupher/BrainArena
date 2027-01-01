@@ -92,6 +92,7 @@
     "rows": {
       "myGames": "My games",
       "myGamesHint": "Games you own are unlimited. The rest have {{minutes}} free minutes every day.",
+      "myGamesHintFree": "Every game is free, with no time limit.",
       "live": "Live · Spectator mode",
       "liveHint": "Watch matches in progress without interrupting the players.",
       "open": "Open rooms",
@@ -100,7 +101,7 @@
     "games": {
       "multiple-choice": "Trivia and school-subject questions with four options. Answer fast: speed earns points.",
       "calculation": "Arithmetic problems generated on the fly. Type the result before anyone else.",
-      "flash-arithmetic": "Numbers flash one at a time, very fast. Add them up in your head.",
+      "flash-arithmetic": "Numbers flash one at a time, very fast. Add, subtract, multiply and divide in your head.",
       "simon-memory": "Memorize the colour sequence and repeat it in the same order.",
       "equations": "Solve for x and type the solution as an expression.",
       "transcription": "Listen to the audio and type it exactly."
@@ -119,13 +120,15 @@
       "Math": "Math",
       "Geography": "Geography",
       "Chemistry": "Chemistry",
-      "IcfesGeneral": "ICFES-style General"
+      "IcfesGeneral": "General knowledge",
+      "All": "All topics"
     },
     "access": {
       "owned": "Owned",
       "freeLeft": "{{minutes}} free min today",
       "noTimeLeft": "No time left today · Buy",
-      "unlimited": "Unlimited: you own it"
+      "unlimited": "Unlimited: you own it",
+      "free": "Free and unlimited"
     },
     "benefits": {
       "multiple-choice": "Great for revising subjects and preparing for exams.",
@@ -138,12 +141,54 @@
     "visitor": {
       "title": "Play without signing up",
       "canDo": "Without an account you can practise any game solo ({{minutes}} free minutes a day per game) and watch live matches.",
+      "canDoFree": "Without an account you can practise any game solo, free and with no time limit, and watch live matches.",
       "needAccount": "With a free account you compete against other people, climb the ranking, chat, play tournaments and buy games and styles.",
+      "needAccountFree": "With a free account you compete against other people, climb the ranking, chat and play tournaments.",
       "register": "Create a free account",
       "login": "Log in"
     },
     "tournamentsNeedGame": "To create a tournament you need to have bought that game.",
-    "loginForTournaments": "Log in to create or join tournaments"
+    "loginForTournaments": "Log in to create or join tournaments",
+    "detail": {
+      "close": "Close",
+      "back": "Back to details",
+      "howTo": "How to play",
+      "rooms": "Matches of this game",
+      "noRooms": "Nobody is playing this right now. Be the first!"
+    },
+    "howTo": {
+      "multiple-choice": {
+        "1": "Read the question and look at the four options.",
+        "2": "Pick one before time runs out.",
+        "3": "In multiplayer each question is worth one point, and if both are right the fastest takes it."
+      },
+      "calculation": {
+        "1": "An arithmetic problem appears on screen.",
+        "2": "Solve it in your head and type the result.",
+        "3": "In multiplayer each question is worth one point, and if both are right the fastest takes it."
+      },
+      "flash-arithmetic": {
+        "1": "Watch the numbers: they appear one at a time and vanish.",
+        "2": "Do each operation in the order it appears: you start with one-digit sums and, as you get them right, bigger numbers, subtractions, multiplications and divisions arrive.",
+        "3": "Type the result at the end. In multiplayer each question is worth one point, and if both are right the fastest takes it."
+      },
+      "simon-memory": {
+        "1": "Watch which colours light up and in what order. Every right answer makes the next sequence longer, up to 100 colours.",
+        "2": "When the sequence ends, tap the colours in the same order.",
+        "3": "It only counts if the whole sequence is right. In multiplayer each question is worth one point, and if both are right the fastest takes it."
+      },
+      "equations": {
+        "1": "An equation with letters appears, such as a·x + b = c.",
+        "2": "Solve for x and type the solution, for example (c - b)/a.",
+        "3": "Any equivalent form counts. In multiplayer each question is worth one point, and if both are right the fastest takes it."
+      },
+      "transcription": {
+        "1": "Listen to the audio carefully.",
+        "2": "Type exactly what you hear, with accents and punctuation.",
+        "3": "You earn points for how close your text is to the original."
+      }
+    },
+    "secondsInfo": "{{seconds}}s per question"
   },
   "createRoom": {
     "title": "Create room",
@@ -155,7 +200,7 @@
     },
     "practicePrefix": "Practice",
     "tournamentPrefix": "Tournament",
-    "gameMode": "Game mode",
+    "gameMode": "Game",
     "gameModeOption": {
       "multiple-choice": "Multiple choice",
       "calculation": "Calculation",
@@ -172,6 +217,7 @@
       "Hard": "Hard"
     },
     "maxPlayers": "Max players",
+    "duelHint": "Always {{players}} players. To play with more people, create a tournament.",
     "minPlayersToStart": "Min players to start",
     "questionCount": "Number of questions",
     "secondsPerQuestion": "Seconds per question",
@@ -189,7 +235,29 @@
     "startingPractice": "Creating match…",
     "createFailed": "Could not create it. Check your connection and try again.",
     "lockedTournament": "You need to buy this game to create tournaments of it.",
-    "lockedNoTime": "You have used today's free minutes for this game. Buy it to keep creating rooms, or join another player's room."
+    "lockedNoTime": "You have used today's free minutes for this game. Buy it to keep creating rooms, or join another player's room.",
+    "format": {
+      "title": "Game mode",
+      "infoLabel": "What is it: {{format}}",
+      "hint": "If the questions run out (30 at most), whoever is ahead wins.",
+      "option": {
+        "BestOf5": "Best of 5",
+        "BestOf7": "Best of 7",
+        "BestOf9": "Best of 9",
+        "LeadBy2": "Lead by 2",
+        "LeadBy3": "Lead by 3",
+        "SuddenDeath": "Sudden death"
+      },
+      "info": {
+        "BestOf5": "Each question is worth one point: for whoever gets it right, or the fastest if both do. The first to reach 3 points wins.",
+        "BestOf7": "Each question is worth one point: for whoever gets it right, or the fastest if both do. The first to reach 4 points wins.",
+        "BestOf9": "Each question is worth one point: for whoever gets it right, or the fastest if both do. The first to reach 5 points wins.",
+        "LeadBy2": "Each question is worth one point: for whoever gets it right, or the fastest if both do. There is no set number of questions: whoever gets 2 points ahead wins.",
+        "LeadBy3": "Each question is worth one point: for whoever gets it right, or the fastest if both do. There is no set number of questions: whoever gets 3 points ahead wins.",
+        "SuddenDeath": "The match ends when one player is right and the other is wrong on the same question. If both are right or both are wrong, it goes on."
+      },
+      "harder": "Questions get harder and harder."
+    }
   },
   "room": {
     "eyebrow": "Waiting Room",
@@ -197,6 +265,12 @@
     "shareCode": "Share code",
     "startNow": "Start now",
     "waitingForHost": "Waiting for the host to start the match...",
+    "searchingOpponent": "Looking for an opponent",
+    "searchingOpponentHint": "The match starts by itself as soon as someone joins.",
+    "waitingForInvited": "Waiting for your opponent",
+    "waitingForInvitedHint": "Share the room code with them. The match starts by itself when they join.",
+    "opponentFound": "Opponent found!",
+    "startingMatch": "The match is about to start.",
     "leave": "Leave room",
     "back": "Back to lobby",
     "notFound": "This room could not be found.",
@@ -224,10 +298,12 @@
       "streak": "Streak",
       "bestStreak": "Best streak",
       "accuracy": "Accuracy",
-      "sumPlaceholder": "Sum of the numbers"
+      "sumPlaceholder": "Result"
     },
     "simon": {
       "label": "Simon memory game",
+      "level": "Level {{level}}",
+      "length": "{{count}} colours",
       "watch": "Watch the pattern",
       "getReady": "Get ready to repeat it",
       "repeat": "Repeat the pattern: {{selected}} of {{total}}",
@@ -252,6 +328,22 @@
       "title": "The match was interrupted",
       "body": "The server restarted or ran into a problem, and this match cannot continue. You can start another one from the lobby.",
       "results": "This match was interrupted before it ended: the scores are those at that moment and there are no final positions."
+    },
+    "format": {
+      "question": "Question {{index}}",
+      "lastQuestion": "Question {{index}} · Last one",
+      "pointTo": "Point for {{name}}",
+      "noPoint": "Nobody takes the point",
+      "tied": "Tied {{top}} to {{next}}",
+      "ahead": "{{name}} leads {{top}} to {{next}}",
+      "rule": {
+        "BestOf5": "First to 3 points wins",
+        "BestOf7": "First to 4 points wins",
+        "BestOf9": "First to 5 points wins",
+        "LeadBy2": "Get 2 points ahead to win",
+        "LeadBy3": "Get 3 points ahead to win",
+        "SuddenDeath": "Sudden death: be right when your rival is wrong"
+      }
     }
   },
   "admin": {
@@ -259,7 +351,7 @@
     "title": "Question bank",
     "addQuestion": "Add question",
     "editQuestion": "Edit question",
-    "difficulty": "Difficulty (1-3)",
+    "difficulty": "Difficulty (1-10)",
     "difficultyN": "Difficulty {{n}}",
     "language": "Language",
     "languageEs": "Spanish",
@@ -323,6 +415,7 @@
     "intro": "Every game can be played free for {{minutes}} minutes a day. Buy it to play without limits and create as many rooms as you like. Styles change the look of the whole app.",
     "testMode": "Test mode: purchases are free and no payment is charged.",
     "checkoutDisabled": "Purchases are unavailable. You keep your games and styles and get {{minutes}} free minutes a day for each game you don't own.",
+    "everythingFree": "Everything is free: play with no time limit, create all the rooms and tournaments you like, and use any style.",
     "createAccountToBuy": "Create an account to buy games and styles",
     "purchased": "Purchase complete. You can now play this game and create rooms without limits.",
     "loadFailed": "The store could not be loaded. Try again in a moment.",
@@ -343,8 +436,8 @@
         "description": "Memorise the colour sequence and repeat it. Every round is longer."
       },
       "flash-arithmetic": {
-        "name": "Quick addition",
-        "description": "Numbers flash on screen one at a time. Type their sum as fast as you can."
+        "name": "Flash mental arithmetic",
+        "description": "Numbers flash on screen one at a time. Add, subtract, multiply and divide, and type the result as fast as you can."
       },
       "equations": {
         "name": "Solving equations",

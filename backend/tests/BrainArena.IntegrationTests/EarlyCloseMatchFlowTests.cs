@@ -62,11 +62,21 @@ public class EarlyCloseMatchFlowTests(IntegrationTestFactory factory) : IClassFi
         });
         hostConn.On<MatchEndedPayload>("MatchEnded", m => matchEnded.TrySetResult(m));
 
+        // The guest fills the room before opening the match, so the host first sees them as absent.
+        var guestConnection = new List<bool>();
+        hostConn.On<PlayerConnectionPayload>("PlayerConnectionChanged", c =>
+        {
+            Assert.Equal(guest.UserId, c.UserId);
+            lock (gate) guestConnection.Add(c.IsConnected);
+        });
+
         await hostConn.StartAsync();
         await guestConn.StartAsync();
         await hostConn.InvokeAsync("JoinRoomGroup", roomId);
         await JoinRoomAsync(client, guest.Token, roomId); // fills 2/2 -> auto-start
         await guestConn.InvokeAsync("JoinRoomGroup", roomId);
+
+        await WaitUntilAsync(() => { lock (gate) return guestConnection is [true]; }, TimeSpan.FromSeconds(3));
 
         // A second tab of the same account closes while the original is still playing.
         await using var duplicate = BuildHubConnection(guest.Token);
@@ -88,6 +98,8 @@ public class EarlyCloseMatchFlowTests(IntegrationTestFactory factory) : IClassFi
 
         // Then the guest leaves; the host's answer alone is enough to close each remaining question.
         await guestConn.StopAsync();
+        // Exactly one change each way: the duplicate tab closing above announced nothing.
+        await WaitUntilAsync(() => { lock (gate) return guestConnection is [true, false]; }, TimeSpan.FromSeconds(3));
         for (var i = 1; i < QuestionCount; i++)
         {
             var next = await WaitForQuestionAsync(started, gate, i);

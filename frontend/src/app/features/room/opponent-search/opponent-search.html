@@ -1,0 +1,35 @@
+<div class="opponent-search" [class.found]="opponentName()">
+  <div class="versus" aria-hidden="true">
+    <div class="side">
+      <span class="avatar me">{{ initial(myName()) }}</span>
+      <span class="name">{{ myName() }}</span>
+    </div>
+
+    <span class="vs">VS</span>
+
+    <div class="side">
+      @if (opponentName(); as name) {
+        <span class="avatar rival">{{ initial(name) }}</span>
+        <span class="name">{{ name }}</span>
+      } @else {
+        <span class="radar">
+          <span class="wave"></span>
+          <span class="wave"></span>
+          <span class="sweep"></span>
+          <span class="avatar unknown">?</span>
+        </span>
+        <span class="name">&nbsp;</span>
+      }
+    </div>
+  </div>
+
+  <div role="status">
+    <p class="title">
+      {{ titleKey() | transloco }}
+      @if (!opponentName()) {
+        <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
+      }
+    </p>
+    <p class="hint">{{ hintKey() | transloco }}</p>
+  </div>
+</div>

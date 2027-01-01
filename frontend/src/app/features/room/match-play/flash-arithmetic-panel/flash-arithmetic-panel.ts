@@ -35,7 +35,7 @@ export class FlashArithmeticPanel implements OnDestroy {
   readonly streak = input(0);
   readonly bestStreak = input(0);
   readonly accuracy = input(0);
-  /** The player's own last submitted sum, for the reveal panel's correct/wrong indicator. */
+  /** The player's own last submitted result, for the reveal panel's correct/wrong indicator. */
   readonly mySubmittedAnswer = input<number | null>(null);
 
   readonly answerSubmitted = output<number>();
@@ -44,7 +44,7 @@ export class FlashArithmeticPanel implements OnDestroy {
   // (ngSubmit) only exists under a FormGroupDirective — without one, the native submit reloads the page.
   readonly answerForm = new FormGroup({ answer: this.answerControl });
 
-  readonly currentNumber = signal<number | null>(null);
+  readonly currentNumber = signal<string | null>(null);
   // A number still on screen wins over an already-open answer window: on a lagging device the last
   // number and AnswerWindowOpened can land in the same render, and the player must still see it.
   readonly stage = computed<Stage>(() =>
@@ -68,7 +68,7 @@ export class FlashArithmeticPanel implements OnDestroy {
         this.currentNumber.set(null);
         return;
       }
-      this.currentNumber.set(flash.value);
+      this.currentNumber.set(`${flash.operation ?? ''}${flash.value}`);
       this.hideTimer = setTimeout(() => this.currentNumber.set(null), flash.visibleMs);
     });
 

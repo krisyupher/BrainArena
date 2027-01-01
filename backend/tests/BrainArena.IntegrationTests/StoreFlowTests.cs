@@ -14,6 +14,20 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace BrainArena.IntegrationTests;
 
+/// <summary>The store as shipped: everything is free, for accounts and anonymous visitors alike.</summary>
+public class FreeStoreTests(IntegrationTestFactory factory) : IClassFixture<IntegrationTestFactory>
+{
+    [Fact]
+    public async Task Catalog_UnlocksEverythingWithoutPrices()
+    {
+        var catalog = (await factory.CreateClient().GetFromJsonAsync<CatalogDto>("/api/store/products"))!;
+
+        Assert.Equal("Free", catalog.PaymentMode);
+        Assert.Equal(12, catalog.Products.Count);
+        Assert.All(catalog.Products, p => Assert.True(p is { Owned: true, PriceCop: 0, FreeSecondsLeft: null }));
+    }
+}
+
 /// <summary>
 /// The store gate through the real API: every game is free for a while each day, after which creating rooms
 /// of it needs the purchase; anyone can still join a buyer's room, and a guest session can't buy at all.
@@ -207,13 +221,14 @@ public class StoreFlowTests(StoreFlowTestFactory factory) : IClassFixture<StoreF
 }
 
 /// <summary>
-/// Puts the free-play day's midnight about 12 hours away, so a test that seeds "21 minutes played today" never
+/// Runs the store as it works when it charges (it ships with everything free), and puts the free-play day's midnight about 12 hours away, so a test that seeds "21 minutes played today" never
 /// straddles a day boundary whatever time it runs.
 /// </summary>
 public class StoreFlowTestFactory : IntegrationTestFactory
 {
     protected override IReadOnlyDictionary<string, string?> ConfigOverrides => new Dictionary<string, string?>
     {
+        ["FreePlay:EverythingFree"] = "false",
         ["FreePlay:UtcOffsetHours"] = NoonOffsetHours().ToString(System.Globalization.CultureInfo.InvariantCulture)
     };
 

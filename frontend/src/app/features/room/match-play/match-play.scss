@@ -74,3 +74,30 @@
   color: var(--color-muted);
   font-size: 0.9rem;
 }
+
+.format-bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 16px;
+  margin: 0 0 var(--spacing);
+  padding: 10px 14px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: rgba(var(--color-primary-rgb), 0.1);
+  color: var(--color-text);
+  font-size: 0.9rem;
+}
+
+.point {
+  text-align: center;
+  font-family: var(--font-display);
+  font-size: 1.3rem;
+  font-weight: 700;
+  color: var(--color-muted);
+  margin: 4px 0 12px;
+
+  &.scored {
+    color: var(--color-gold);
+  }
+}

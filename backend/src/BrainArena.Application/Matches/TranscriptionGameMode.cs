@@ -20,7 +20,7 @@ public class TranscriptionGameMode : IGameMode
     public string ModeKey => Key;
 
     public async Task<IReadOnlyList<Question>> PrepareQuestionsAsync(Room room, IQuestionRepository questionRepo, CancellationToken ct) =>
-        await questionRepo.GetRandomByTypeAndTopicAsync(QuestionType.Transcription, room.Topic, room.QuestionCount, ct);
+        MatchFormats.InPlayOrder(room, await questionRepo.GetRandomByTypeAndTopicAsync(QuestionType.Transcription, room.Topic, room.QuestionCount, ct));
 
     public QuestionClientPayload ToClientPayload(MatchQuestion matchQuestion, int index, int totalQuestions, DateTimeOffset endsAtUtc)
     {

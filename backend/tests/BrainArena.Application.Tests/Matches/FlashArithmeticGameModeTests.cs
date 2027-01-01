@@ -7,7 +7,8 @@ namespace BrainArena.Application.Tests.Matches;
 
 public class FlashArithmeticGameModeTests
 {
-    private readonly FlashArithmeticGameMode mode = new();
+    private readonly FlashArithmeticGameMode mode = new(new FlashArithmeticOptions());
+    private readonly FlashArithmeticGameMode sumsOnly = new(new FlashArithmeticOptions { RisingOperations = false });
 
     private static MatchQuestion BuildMatchQuestion(string text = "20,22", decimal correctAnswer = 42m, int level = 3) => new()
     {
@@ -89,8 +90,8 @@ public class FlashArithmeticGameModeTests
     [Fact]
     public void GetFlashSequence_ShowsEachNumberForLessTimeAsLevelRises()
     {
-        var slow = mode.GetFlashSequence(BuildMatchQuestion(level: 1));
-        var fast = mode.GetFlashSequence(BuildMatchQuestion(level: 10));
+        var slow = sumsOnly.GetFlashSequence(BuildMatchQuestion(level: 1));
+        var fast = sumsOnly.GetFlashSequence(BuildMatchQuestion(level: 10));
 
         Assert.True(fast.VisibleFor < slow.VisibleFor);
         Assert.True(fast.GapAfter < slow.GapAfter);
@@ -99,7 +100,7 @@ public class FlashArithmeticGameModeTests
     [Fact]
     public void GetFlashSequence_NeverDropsBelowAReadableMinimum()
     {
-        var sequence = mode.GetFlashSequence(BuildMatchQuestion(level: 20));
+        var sequence = sumsOnly.GetFlashSequence(BuildMatchQuestion(level: 20));
 
         Assert.Equal(TimeSpan.FromMilliseconds(350), sequence.VisibleFor);
         Assert.Equal(TimeSpan.FromMilliseconds(150), sequence.GapAfter);
@@ -136,35 +137,35 @@ public class FlashArithmeticGameModeTests
     [Theory]
     [InlineData(RoomKind.Multiplayer)]
     [InlineData(RoomKind.Solitary)]
-    public void RequiresIncrementalGeneration_OnlyTrueForSolitary(RoomKind kind)
+    public void RequiresIncrementalGeneration_InEveryRoom_ButOnlyInSolitaryWithSumsOnly(RoomKind kind)
     {
         var room = new Room { Id = Guid.NewGuid(), Name = "Flash Room", Kind = kind };
 
-        Assert.Equal(kind == RoomKind.Solitary, mode.RequiresIncrementalGeneration(room));
+        Assert.True(mode.RequiresIncrementalGeneration(room));
+        Assert.Equal(kind == RoomKind.Solitary, sumsOnly.RequiresIncrementalGeneration(room));
     }
 
     [Fact]
-    public async Task PrepareQuestionsAsync_GeneratesExactlyTheRequestedCount_AllAtTheSameFixedLevel()
+    public async Task SumsOnly_PrepareQuestionsAsync_GeneratesExactlyTheRequestedCount_AllAtTheSameFixedLevel()
     {
         var room = new Room { Id = Guid.NewGuid(), Name = "Flash Room", Topic = RoomTopic.Math, QuestionCount = 8, Difficulty = Difficulty.Hard };
 
-        var questions = await mode.PrepareQuestionsAsync(room, questionRepo: null!, CancellationToken.None);
+        var questions = await sumsOnly.PrepareQuestionsAsync(room, questionRepo: null!, CancellationToken.None);
 
         Assert.Equal(8, questions.Count);
         Assert.All(questions, q => Assert.Equal(QuestionType.FlashArithmetic, q.Type));
         Assert.All(questions, q => Assert.NotNull(q.CorrectNumericAnswer));
         Assert.All(questions, q => Assert.Null(q.Options));
-        // Fixed-difficulty fairness requirement: every round of a Multiplayer/Tournament match is
-        // generated at the identical Level, never adapting mid-match.
+        // Every round is generated at the identical Level, never adapting mid-match.
         Assert.All(questions, q => Assert.Equal(questions[0].Difficulty, q.Difficulty));
     }
 
     [Fact]
-    public async Task PrepareQuestionsAsync_TextIsACommaDelimitedSequenceWhoseSumIsTheCorrectAnswer()
+    public async Task SumsOnly_PrepareQuestionsAsync_TextIsACommaDelimitedSequenceWhoseSumIsTheCorrectAnswer()
     {
         var room = new Room { Id = Guid.NewGuid(), Name = "Flash Room", Topic = RoomTopic.Math, QuestionCount = 5 };
 
-        var questions = await mode.PrepareQuestionsAsync(room, questionRepo: null!, CancellationToken.None);
+        var questions = await sumsOnly.PrepareQuestionsAsync(room, questionRepo: null!, CancellationToken.None);
 
         Assert.All(questions, q =>
         {
@@ -223,5 +224,84 @@ public class FlashArithmeticGameModeTests
         var (_, nextState) = await mode.PrepareNextQuestionAsync(room, currentAdaptiveState: 20, previousAnswerWasCorrect: true, questionRepo: null!, CancellationToken.None);
 
         Assert.Equal(20, nextState);
+    }
+
+    [Theory]
+    [InlineData(Difficulty.Easy, 1)]
+    [InlineData(Difficulty.Medium, 2)]
+    [InlineData(Difficulty.Hard, 5)]
+    public async Task FirstRound_StartsAtThePlayersLevel(Difficulty difficulty, int expected)
+    {
+        var room = new Room { Id = Guid.NewGuid(), Name = "Flash Room", Topic = RoomTopic.Math, Difficulty = difficulty };
+
+        var (question, level) = await mode.PrepareNextQuestionAsync(room, 0, null, null!, CancellationToken.None);
+
+        Assert.Equal(expected, level);
+        Assert.Equal(expected, question.Difficulty);
+    }
+
+    [Fact]
+    public async Task EveryLevel_StreamsStepsThatLeadToTheStoredAnswer()
+    {
+        var room = new Room { Id = Guid.NewGuid(), Name = "Flash Room", Topic = RoomTopic.Math };
+        for (var level = 1; level <= 20; level++)
+        {
+            for (var i = 0; i < 200; i++)
+            {
+                var (question, _) = await mode.PrepareNextQuestionAsync(room, level - 1, true, null!, CancellationToken.None);
+                Assert.Equal(level, question.Difficulty);
+                var sequence = mode.GetFlashSequence(new MatchQuestion { Question = question });
+
+                Assert.Null(sequence.Operations![0]);
+                decimal total = sequence.Numbers[0];
+                for (var n = 1; n < sequence.Numbers.Count; n++)
+                {
+                    var value = sequence.Numbers[n];
+                    total = sequence.Operations[n] switch
+                    {
+                        "+" => total + value,
+                        "−" => total - value,
+                        "×" => total * value,
+                        "÷" => total / value, // decimal: an inexact division would fail the check below
+                        var other => throw new InvalidOperationException($"Unexpected operation {other}")
+                    };
+                    Assert.True(total >= 1 && total == decimal.Truncate(total), $"{question.Text} passes through {total}");
+                }
+
+                Assert.Equal(question.CorrectNumericAnswer, total);
+                Assert.EndsWith($"= {total}", question.Explanation);
+            }
+        }
+    }
+
+    [Fact]
+    public void Operations_ArriveInOrder_SumsThenSubtractionsThenMultiplicationsThenDivisions()
+    {
+        static HashSet<char> Used(int level) => Enumerable.Range(0, 300)
+            .SelectMany(_ => FlashOperations.Generate(level, Random.Shared))
+            .Where(s => s.Operation is not null).Select(s => s.Operation!.Value).ToHashSet();
+        static IEnumerable<int> Numbers(int level) => Enumerable.Range(0, 300)
+            .SelectMany(_ => FlashOperations.Generate(level, Random.Shared)).Select(s => s.Value);
+
+        Assert.All(Numbers(2), n => Assert.InRange(n, 1, 9));
+        Assert.All(Numbers(3), n => Assert.True(n % 10 == 0 && n is >= 10 and <= 90));
+        Assert.All(Numbers(5), n => Assert.InRange(n, 10, 99));
+        for (var level = 1; level <= 6; level++) Assert.Equal(['+'], Used(level));
+        for (var level = 7; level <= 9; level++) Assert.True(Used(level).SetEquals(['+', '−']));
+        for (var level = 10; level <= 12; level++) Assert.True(Used(level) is var u && u.Contains('×') && !u.Contains('÷'));
+        Assert.Contains('÷', Used(13));
+        Assert.True(Used(20).SetEquals(['+', '−', '×', '÷']));
+    }
+
+    [Fact]
+    public async Task Explanation_ShowsTheRunningTotalStepByStep()
+    {
+        var room = new Room { Id = Guid.NewGuid(), Name = "Flash Room", Topic = RoomTopic.Math };
+
+        var (question, _) = await mode.PrepareNextQuestionAsync(room, 0, true, null!, CancellationToken.None);
+
+        var numbers = mode.GetFlashSequence(new MatchQuestion { Question = question }).Numbers;
+        var partial = numbers[0] + numbers[1];
+        Assert.Equal($"{numbers[0]} + {numbers[1]} = {partial} → {partial} + {numbers[2]} = {partial + numbers[2]}", question.Explanation);
     }
 }

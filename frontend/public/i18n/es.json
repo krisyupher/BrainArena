@@ -92,6 +92,7 @@
     "rows": {
       "myGames": "Mis juegos",
       "myGamesHint": "Tus juegos comprados se juegan sin límite. Los demás tienen {{minutes}} minutos gratis cada día.",
+      "myGamesHintFree": "Todos los juegos son gratis y sin límite de tiempo.",
       "live": "En vivo · Modo espectador",
       "liveHint": "Mira partidas en curso sin interrumpir a los jugadores.",
       "open": "Salas abiertas",
@@ -100,7 +101,7 @@
     "games": {
       "multiple-choice": "Preguntas de cultura y materias con cuatro opciones. Responde rápido: la velocidad suma puntos.",
       "calculation": "Operaciones aritméticas generadas al momento. Escribe el resultado antes que nadie.",
-      "flash-arithmetic": "Los números aparecen de uno en uno, muy rápido. Súmalos de memoria.",
+      "flash-arithmetic": "Los números aparecen de uno en uno, muy rápido. Suma, resta, multiplica y divide de memoria.",
       "simon-memory": "Memoriza la secuencia de colores y repítela en el mismo orden.",
       "equations": "Despeja x y escribe la solución como expresión.",
       "transcription": "Escucha el audio y escríbelo tal cual."
@@ -119,13 +120,15 @@
       "Math": "Matemáticas",
       "Geography": "Geografía",
       "Chemistry": "Química",
-      "IcfesGeneral": "General estilo ICFES"
+      "IcfesGeneral": "Cultura general",
+      "All": "Todos los temas"
     },
     "access": {
       "owned": "Comprado",
       "freeLeft": "{{minutes}} min gratis hoy",
       "noTimeLeft": "Sin tiempo hoy · Comprar",
-      "unlimited": "Sin límite: es tuyo"
+      "unlimited": "Sin límite: es tuyo",
+      "free": "Gratis y sin límite"
     },
     "benefits": {
       "multiple-choice": "Ideal para repasar materias y prepararte para exámenes como el ICFES.",
@@ -138,12 +141,54 @@
     "visitor": {
       "title": "Juega sin registrarte",
       "canDo": "Sin cuenta puedes practicar cualquier juego en solitario ({{minutes}} minutos gratis al día por juego) y mirar partidas en vivo.",
+      "canDoFree": "Sin cuenta puedes practicar cualquier juego en solitario, gratis y sin límite de tiempo, y mirar partidas en vivo.",
       "needAccount": "Con una cuenta gratis compites contra otras personas, subes en el ranking, chateas, juegas torneos y compras juegos y estilos.",
+      "needAccountFree": "Con una cuenta gratis compites contra otras personas, subes en el ranking, chateas y juegas torneos.",
       "register": "Crear cuenta gratis",
       "login": "Iniciar sesión"
     },
     "tournamentsNeedGame": "Para crear un torneo necesitas haber comprado ese juego.",
-    "loginForTournaments": "Inicia sesión para crear o unirte a torneos"
+    "loginForTournaments": "Inicia sesión para crear o unirte a torneos",
+    "detail": {
+      "close": "Cerrar",
+      "back": "Volver a los detalles",
+      "howTo": "Cómo se juega",
+      "rooms": "Partidas de este juego",
+      "noRooms": "Nadie está jugando esto ahora mismo. ¡Empieza tú!"
+    },
+    "howTo": {
+      "multiple-choice": {
+        "1": "Lee la pregunta y mira las cuatro opciones.",
+        "2": "Elige una antes de que se acabe el tiempo.",
+        "3": "En multijugador cada pregunta vale un punto, y si aciertan los dos se lo lleva el más rápido."
+      },
+      "calculation": {
+        "1": "Aparece una operación en la pantalla.",
+        "2": "Resuélvela mentalmente y escribe el resultado.",
+        "3": "En multijugador cada pregunta vale un punto, y si aciertan los dos se lo lleva el más rápido."
+      },
+      "flash-arithmetic": {
+        "1": "Mira los números: aparecen de uno en uno y desaparecen.",
+        "2": "Haz cada operación en el orden en que aparece: empiezas con sumas de una cifra y, al acertar, llegan números más grandes, restas, multiplicaciones y divisiones.",
+        "3": "Al final escribe el resultado. En multijugador cada pregunta vale un punto, y si aciertan los dos se lo lleva el más rápido."
+      },
+      "simon-memory": {
+        "1": "Mira qué colores se encienden y en qué orden. Cada acierto alarga la siguiente secuencia, hasta 100 colores.",
+        "2": "Cuando termine la secuencia, toca los colores en el mismo orden.",
+        "3": "Solo cuenta si la secuencia completa es correcta. En multijugador cada pregunta vale un punto, y si aciertan los dos se lo lleva el más rápido."
+      },
+      "equations": {
+        "1": "Aparece una ecuación con letras, como a·x + b = c.",
+        "2": "Despeja x y escribe la solución, por ejemplo (c - b)/a.",
+        "3": "Vale cualquier forma equivalente. En multijugador cada pregunta vale un punto, y si aciertan los dos se lo lleva el más rápido."
+      },
+      "transcription": {
+        "1": "Escucha el audio con atención.",
+        "2": "Escribe exactamente lo que oyes, con tildes y puntuación.",
+        "3": "Ganas puntos según lo parecido que sea tu texto al original."
+      }
+    },
+    "secondsInfo": "{{seconds}}s por pregunta"
   },
   "createRoom": {
     "title": "Crear sala",
@@ -155,7 +200,7 @@
     },
     "practicePrefix": "Práctica",
     "tournamentPrefix": "Torneo",
-    "gameMode": "Modo de juego",
+    "gameMode": "Juego",
     "gameModeOption": {
       "multiple-choice": "Opción múltiple",
       "calculation": "Cálculo",
@@ -172,6 +217,7 @@
       "Hard": "Difícil"
     },
     "maxPlayers": "Jugadores máximos",
+    "duelHint": "Siempre son {{players}} jugadores. Para jugar con más personas, crea un torneo.",
     "minPlayersToStart": "Mínimo para iniciar",
     "questionCount": "Número de preguntas",
     "secondsPerQuestion": "Segundos por pregunta",
@@ -189,7 +235,29 @@
     "startingPractice": "Creando partida…",
     "createFailed": "No se pudo crear. Revisa tu conexión e inténtalo de nuevo.",
     "lockedTournament": "Para crear torneos de este juego necesitas comprarlo.",
-    "lockedNoTime": "Ya usaste tus minutos gratis de hoy en este juego. Cómpralo para seguir creando salas, o únete a la sala de otro jugador."
+    "lockedNoTime": "Ya usaste tus minutos gratis de hoy en este juego. Cómpralo para seguir creando salas, o únete a la sala de otro jugador.",
+    "format": {
+      "title": "Modo de juego",
+      "infoLabel": "Qué es: {{format}}",
+      "hint": "Si se acaban las preguntas (máximo 30), gana quien vaya adelante.",
+      "option": {
+        "BestOf5": "El mejor de 5",
+        "BestOf7": "El mejor de 7",
+        "BestOf9": "El mejor de 9",
+        "LeadBy2": "Diferencia de 2",
+        "LeadBy3": "Diferencia de 3",
+        "SuddenDeath": "Muerte súbita"
+      },
+      "info": {
+        "BestOf5": "Cada pregunta vale un punto: para quien acierte, o para el más rápido si aciertan los dos. Gana el primero en llegar a 3 puntos.",
+        "BestOf7": "Cada pregunta vale un punto: para quien acierte, o para el más rápido si aciertan los dos. Gana el primero en llegar a 4 puntos.",
+        "BestOf9": "Cada pregunta vale un punto: para quien acierte, o para el más rápido si aciertan los dos. Gana el primero en llegar a 5 puntos.",
+        "LeadBy2": "Cada pregunta vale un punto: para quien acierte, o para el más rápido si aciertan los dos. No hay un número fijo de preguntas: gana quien saque 2 puntos de ventaja.",
+        "LeadBy3": "Cada pregunta vale un punto: para quien acierte, o para el más rápido si aciertan los dos. No hay un número fijo de preguntas: gana quien saque 3 puntos de ventaja.",
+        "SuddenDeath": "La partida termina cuando uno acierta y el otro falla la misma pregunta. Si los dos aciertan o los dos fallan, se sigue jugando."
+      },
+      "harder": "Las preguntas se ponen cada vez más difíciles."
+    }
   },
   "room": {
     "eyebrow": "Sala de espera",
@@ -197,6 +265,12 @@
     "shareCode": "Código para compartir",
     "startNow": "Iniciar ahora",
     "waitingForHost": "Esperando a que el anfitrión inicie la partida...",
+    "searchingOpponent": "Buscando oponente",
+    "searchingOpponentHint": "La partida empieza sola cuando llegue alguien.",
+    "waitingForInvited": "Esperando a tu oponente",
+    "waitingForInvitedHint": "Compártele el código de la sala. La partida empieza sola cuando entre.",
+    "opponentFound": "¡Oponente encontrado!",
+    "startingMatch": "La partida está por empezar.",
     "leave": "Salir de la sala",
     "back": "Volver a las salas",
     "notFound": "No se encontró esta sala.",
@@ -224,10 +298,12 @@
       "streak": "Racha",
       "bestStreak": "Mejor racha",
       "accuracy": "Precisión",
-      "sumPlaceholder": "Suma de los números"
+      "sumPlaceholder": "Resultado"
     },
     "simon": {
       "label": "Juego de memoria Simón",
+      "level": "Nivel {{level}}",
+      "length": "{{count}} colores",
       "watch": "Observa el patrón",
       "getReady": "Prepárate para repetirlo",
       "repeat": "Repite el patrón: {{selected}} de {{total}}",
@@ -252,6 +328,22 @@
       "title": "La partida se interrumpió",
       "body": "El servidor se reinició o tuvo un problema y esta partida no puede continuar. Puedes empezar otra desde el lobby.",
       "results": "Esta partida se interrumpió antes de terminar: los puntajes son los que había en ese momento y no hay posiciones finales."
+    },
+    "format": {
+      "question": "Pregunta {{index}}",
+      "lastQuestion": "Pregunta {{index}} · Es la última",
+      "pointTo": "Punto para {{name}}",
+      "noPoint": "Nadie se lleva el punto",
+      "tied": "Van empatados {{top}} a {{next}}",
+      "ahead": "{{name}} va ganando {{top}} a {{next}}",
+      "rule": {
+        "BestOf5": "Gana quien llegue a 3 puntos",
+        "BestOf7": "Gana quien llegue a 4 puntos",
+        "BestOf9": "Gana quien llegue a 5 puntos",
+        "LeadBy2": "Gana quien saque 2 puntos de ventaja",
+        "LeadBy3": "Gana quien saque 3 puntos de ventaja",
+        "SuddenDeath": "Muerte súbita: gana quien acierte cuando el otro falle"
+      }
     }
   },
   "admin": {
@@ -259,7 +351,7 @@
     "title": "Banco de preguntas",
     "addQuestion": "Agregar pregunta",
     "editQuestion": "Editar pregunta",
-    "difficulty": "Dificultad (1-3)",
+    "difficulty": "Dificultad (1-10)",
     "difficultyN": "Dificultad {{n}}",
     "language": "Idioma",
     "languageEs": "Español",
@@ -323,6 +415,7 @@
     "intro": "Cada juego se puede jugar gratis {{minutes}} minutos al día. Cómpralo para jugarlo sin límite y crear todas las salas que quieras. Los estilos cambian el aspecto de toda la app.",
     "testMode": "Modo de prueba: las compras son gratuitas y no se cobra ningún pago.",
     "checkoutDisabled": "Las compras están desactivadas. Conservas tus juegos y estilos, y tienes {{minutes}} minutos gratis al día para cada juego que aún no tienes.",
+    "everythingFree": "Todo es gratis: juega sin límite de tiempo, crea las salas y torneos que quieras y usa cualquier estilo.",
     "createAccountToBuy": "Crea una cuenta para comprar juegos y estilos",
     "purchased": "Compra completada. Ya puedes jugar este juego y crear salas sin límite.",
     "loadFailed": "No se pudo cargar la tienda. Inténtalo de nuevo en un momento.",
@@ -343,8 +436,8 @@
         "description": "Memoriza la secuencia de colores y repítela. Cada ronda es más larga."
       },
       "flash-arithmetic": {
-        "name": "Suma rápida",
-        "description": "Los números aparecen en pantalla uno a uno. Escribe su suma lo más rápido que puedas."
+        "name": "Aritmética relámpago",
+        "description": "Los números aparecen en pantalla uno a uno. Suma, resta, multiplica y divide, y escribe el resultado lo más rápido que puedas."
       },
       "equations": {
         "name": "Resolver ecuaciones",

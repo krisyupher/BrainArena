@@ -2,7 +2,7 @@ import { Component, inject, output, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { QuestionService } from '../../../core/services/question.service';
-import { ROOM_TOPICS, RoomTopic } from '../../../core/models/room.model';
+import { QUESTION_TOPICS, RoomTopic } from '../../../core/models/room.model';
 import { ErrorBanner } from '../../../shared/error-banner/error-banner';
 
 @Component({
@@ -18,7 +18,7 @@ export class TranscriptionForm {
   readonly saved = output<void>();
   readonly cancelled = output<void>();
 
-  readonly topics = ROOM_TOPICS;
+  readonly topics = QUESTION_TOPICS;
   readonly submitting = signal(false);
   readonly errorMessage = signal<string | null>(null);
   readonly audioFile = signal<File | null>(null);

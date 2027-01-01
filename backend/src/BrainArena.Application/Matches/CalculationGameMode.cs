@@ -29,7 +29,7 @@ public class CalculationGameMode : IGameMode
         var questions = new List<Question>(room.QuestionCount);
         for (var i = 0; i < room.QuestionCount; i++)
         {
-            questions.Add(GenerateProblem(room.Topic));
+            questions.Add(GenerateProblem(room.Topic, MatchFormats.DifficultyStep(room, i)));
         }
 
         return Task.FromResult<IReadOnlyList<Question>>(questions);
@@ -94,8 +94,11 @@ public class CalculationGameMode : IGameMode
         return new ScoreResult(points, isCorrect);
     }
 
-    private static Question GenerateProblem(RoomTopic topic)
+    private static Question GenerateProblem(RoomTopic topic, int step)
     {
+        // Each step widens the numbers; step 0 is the ordinary range.
+        var maxOperand = MaxOperand * (1 + step);
+        var maxFactor = MaxFactor + 3 * step;
         var random = Random.Shared;
         var op = random.Next(3);
 
@@ -106,20 +109,20 @@ public class CalculationGameMode : IGameMode
         switch (op)
         {
             case 0:
-                a = random.Next(MinOperand, MaxOperand + 1);
-                b = random.Next(MinOperand, MaxOperand + 1);
+                a = random.Next(MinOperand, maxOperand + 1);
+                b = random.Next(MinOperand, maxOperand + 1);
                 answer = a + b;
                 symbol = "+";
                 break;
             case 1:
-                a = random.Next(MinOperand, MaxOperand + 1);
+                a = random.Next(MinOperand, maxOperand + 1);
                 b = random.Next(MinOperand, a + 1); // keeps the result non-negative
                 answer = a - b;
                 symbol = "-";
                 break;
             default:
-                a = random.Next(MinFactor, MaxFactor + 1);
-                b = random.Next(MinFactor, MaxFactor + 1);
+                a = random.Next(MinFactor, maxFactor + 1);
+                b = random.Next(MinFactor, maxFactor + 1);
                 answer = a * b;
                 symbol = "×";
                 break;
@@ -130,7 +133,7 @@ public class CalculationGameMode : IGameMode
         {
             Id = Guid.NewGuid(),
             Topic = topic,
-            Difficulty = 1,
+            Difficulty = 1 + step,
             Type = QuestionType.Calculation,
             Text = $"{expression} = ?",
             Options = null,

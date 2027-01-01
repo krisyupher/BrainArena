@@ -1,0 +1,105 @@
+<dialog #dialog class="detail" aria-labelledby="game-detail-title" (click)="onDialogClick($event)" (close)="closed.emit()">
+  <div class="detail-box">
+    <header class="detail-hero" [class]="'art-' + mode()" [class.compact]="stage() === 'setup'">
+      <span class="detail-glyph" aria-hidden="true">{{ glyph() }}</span>
+      <button type="button" class="close" [attr.aria-label]="'lobby.detail.close' | transloco" (click)="closed.emit()">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" />
+        </svg>
+      </button>
+      <div class="detail-heading">
+        <h2 id="game-detail-title">{{ 'createRoom.gameModeOption.' + mode() | transloco }}</h2>
+        @if (stage() === 'info') {
+          <div class="detail-meta">
+            <span class="status-dot live">{{ 'lobby.hero.live' | transloco: { count: liveCount() } }}</span>
+            <span>{{ 'lobby.hero.open' | transloco: { count: waitingCount() } }}</span>
+            @switch (access().state) {
+              @case ('owned') {
+                <span class="access">{{ (everythingFree() ? 'lobby.access.free' : 'lobby.access.unlimited') | transloco }}</span>
+              }
+              @case ('free') {
+                <span class="access">{{ 'lobby.access.freeLeft' | transloco: { minutes: access().minutesLeft } }}</span>
+              }
+            }
+          </div>
+        }
+      </div>
+    </header>
+
+    @if (stage() === 'info') {
+      <div class="detail-body">
+        <div class="actions">
+          @if (access().state === 'out') {
+            <a class="out" routerLink="/tienda">{{ noTimeLabel() | transloco }}</a>
+          } @else {
+            <button type="button" class="play" (click)="setUp(auth.isRegistered() ? 'multiplayer' : 'solitary')">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z" fill="currentColor" /></svg>
+              {{ (auth.isRegistered() ? 'lobby.hero.play' : 'lobby.practiceNow') | transloco }}
+            </button>
+          }
+          @if (auth.isRegistered()) {
+            <button type="button" class="secondary" [disabled]="searchingOpponent()" (click)="findOpponent.emit()">
+              {{ (searchingOpponent() ? 'ranking.searching' : 'ranking.findOpponent') | transloco }}
+            </button>
+            @if (access().state !== 'out') {
+              <button type="button" class="secondary" (click)="setUp('solitary')">
+                {{ 'lobby.hero.practice' | transloco }}
+              </button>
+            }
+          } @else {
+            <a routerLink="/login">{{ 'lobby.loginToPlay' | transloco }}</a>
+          }
+        </div>
+        @if (quickMatchError(); as msg) {
+          <app-error-banner [message]="msg" />
+        }
+
+        <p class="description">{{ 'lobby.games.' + mode() | transloco }}</p>
+        <p class="benefit">{{ 'lobby.benefits.' + mode() | transloco }}</p>
+
+        <section>
+          <h3>{{ 'lobby.detail.howTo' | transloco }}</h3>
+          <ol class="steps">
+            @for (step of steps; track step) {
+              <li>{{ 'lobby.howTo.' + mode() + '.' + step | transloco }}</li>
+            }
+          </ol>
+        </section>
+
+        <section>
+          <h3>{{ 'lobby.detail.rooms' | transloco }}</h3>
+          @for (room of listedRooms(); track room.id) {
+            <div class="room">
+              <span class="room-name">{{ room.name }}</span>
+              <span class="room-players">{{ room.playerCount }}/{{ room.maxPlayers }} {{ 'lobby.players' | transloco }}</span>
+              @if (room.status === 'Waiting' && auth.isRegistered()) {
+                <button type="button" [disabled]="room.playerCount >= room.maxPlayers" (click)="joinRoom.emit(room)">
+                  {{ 'lobby.join' | transloco }}
+                </button>
+              } @else {
+                <a [routerLink]="['/rooms', room.id]">{{ 'lobby.watch' | transloco }}</a>
+              }
+            </div>
+          } @empty {
+            <p class="no-rooms">{{ 'lobby.detail.noRooms' | transloco }}</p>
+          }
+        </section>
+      </div>
+    } @else {
+      <div class="detail-body">
+        <button type="button" class="secondary back" (click)="showStage('info')">
+          ‹ {{ 'lobby.detail.back' | transloco }}
+        </button>
+        <app-create-game-form
+          [initialKind]="kind()"
+          [initialGameMode]="mode()"
+          [gameModeFixed]="true"
+          (roomCreated)="roomCreated.emit($event)"
+          (solitaryStarted)="solitaryStarted.emit($event)"
+          (tournamentCreated)="tournamentCreated.emit($event)"
+          (cancelled)="showStage('info')"
+        />
+      </div>
+    }
+  </div>
+</dialog>

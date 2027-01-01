@@ -21,14 +21,16 @@
         }
       </div>
 
-      <label>
-        {{ 'createRoom.gameMode' | transloco }}
-        <select formControlName="gameMode">
-          @for (mode of gameModes; track mode) {
-            <option [value]="mode">{{ 'createRoom.gameModeOption.' + mode | transloco }}</option>
-          }
-        </select>
-      </label>
+      @if (!gameModeFixed()) {
+        <label>
+          {{ 'createRoom.gameMode' | transloco }}
+          <select formControlName="gameMode">
+            @for (mode of gameModes; track mode) {
+              <option [value]="mode">{{ 'createRoom.gameModeOption.' + mode | transloco }}</option>
+            }
+          </select>
+        </label>
+      }
 
       @if (lockReason; as reason) {
         <p class="store-lock">
@@ -56,7 +58,9 @@
         <p class="field-hint difficulty-hint">{{ 'createRoom.difficultyByElo' | transloco }}</p>
       }
 
-      @if (form.controls.kind.value === 'multiplayer') {
+      @if (form.controls.kind.value === 'multiplayer' && fixedPlayers(); as players) {
+        <p class="field-hint duel-hint">{{ 'createRoom.duelHint' | transloco: { players } }}</p>
+      } @else if (form.controls.kind.value === 'multiplayer') {
         <label>
           {{ 'createRoom.maxPlayers' | transloco }}
           <input type="number" formControlName="maxPlayers" min="2" max="10" />
@@ -96,11 +100,15 @@
         </label>
       }
 
-      <label>
-        {{ 'createRoom.questionCount' | transloco }}
-        <input type="number" formControlName="questionCount" min="5" max="20" />
-          <span class="field-hint" [class.field-error]="isInvalid('questionCount')">{{ 'createRoom.range' | transloco: { min: 5, max: 20 } }}</span>
-      </label>
+      @if (choosesFormat) {
+        <app-format-picker [(value)]="format" [getsHarder]="getsHarder" />
+      } @else {
+        <label>
+          {{ 'createRoom.questionCount' | transloco }}
+          <input type="number" formControlName="questionCount" min="5" max="20" />
+            <span class="field-hint" [class.field-error]="isInvalid('questionCount')">{{ 'createRoom.range' | transloco: { min: 5, max: 20 } }}</span>
+        </label>
+      }
 
       <label>
         {{ 'createRoom.secondsPerQuestion' | transloco }}

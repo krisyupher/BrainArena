@@ -23,20 +23,17 @@ public class FullMatchFlowTests(IntegrationTestFactory factory) : IClassFixture<
     };
 
     [Fact]
-    public async Task ThreePlayers_JoinARoomAndFinishAMatch()
+    public async Task TwoPlayers_JoinARoomAndFinishAMatch()
     {
         var client = factory.CreateClient();
 
         var host = await RegisterAsync(client, "flowhost");
         var second = await RegisterAsync(client, "flowsecond");
-        var third = await RegisterAsync(client, "flowthird");
 
         var createResponse = await PostAsync(client, host.Token, "/api/rooms", new
         {
             name = "Full Flow Room",
             topic = "Math",
-            maxPlayers = 3,
-            minPlayersToStart = 2,
             questionCount = 5,
             secondsPerQuestion = 10,
             isPrivate = false
@@ -47,7 +44,6 @@ public class FullMatchFlowTests(IntegrationTestFactory factory) : IClassFixture<
 
         await using var hostConn = BuildHubConnection(host.Token);
         await using var secondConn = BuildHubConnection(second.Token);
-        await using var thirdConn = BuildHubConnection(third.Token);
 
         QuestionClientPayload? latestQuestion = null;
         var matchEndedTcs = new TaskCompletionSource<MatchEndedPayload>();
@@ -60,20 +56,15 @@ public class FullMatchFlowTests(IntegrationTestFactory factory) : IClassFixture<
 
         WireEvents(hostConn);
         WireEvents(secondConn);
-        WireEvents(thirdConn);
 
         await hostConn.StartAsync();
         await secondConn.StartAsync();
-        await thirdConn.StartAsync();
 
         // Host is already a room member from creation; join its SignalR group directly.
         await hostConn.InvokeAsync("JoinRoomGroup", roomId);
 
-        await JoinRoomAsync(client, second.Token, roomId);
+        await JoinRoomAsync(client, second.Token, roomId); // fills the room 2/2 -> auto-starts the match
         await secondConn.InvokeAsync("JoinRoomGroup", roomId);
-
-        await JoinRoomAsync(client, third.Token, roomId); // fills the room 3/3 -> auto-starts the match
-        await thirdConn.InvokeAsync("JoinRoomGroup", roomId);
 
         var answeredIndexes = new HashSet<int>();
         var deadline = DateTime.UtcNow.AddSeconds(90);
@@ -82,9 +73,12 @@ public class FullMatchFlowTests(IntegrationTestFactory factory) : IClassFixture<
         {
             if (latestQuestion is { } q && answeredIndexes.Add(q.Index))
             {
-                // Host and second player answer (one "correctly enough", one not); third never answers.
+                // The second player skips the first question, so that round runs its full clock.
                 await hostConn.InvokeAsync("SubmitAnswer", roomId, q.MatchQuestionId, 0, null, null);
-                await secondConn.InvokeAsync("SubmitAnswer", roomId, q.MatchQuestionId, 1, null, null);
+                if (q.Index > 0)
+                {
+                    await secondConn.InvokeAsync("SubmitAnswer", roomId, q.MatchQuestionId, 1, null, null);
+                }
             }
 
             await Task.Delay(200);
@@ -93,9 +87,8 @@ public class FullMatchFlowTests(IntegrationTestFactory factory) : IClassFixture<
         Assert.True(matchEndedTcs.Task.IsCompletedSuccessfully, "The match did not finish within the expected time.");
         var ended = await matchEndedTcs.Task;
 
-        Assert.Equal(3, ended.Ranking.Count);
+        Assert.Equal(2, ended.Ranking.Count);
         Assert.Equal(5, ended.Review.Count);
-        Assert.Equal(0, ended.Ranking.Single(r => r.UserId == third.UserId).Score);
         Assert.True(ended.Ranking.Single(r => r.UserId == host.UserId).Score > 0 ||
                     ended.Ranking.Single(r => r.UserId == second.UserId).Score > 0);
 

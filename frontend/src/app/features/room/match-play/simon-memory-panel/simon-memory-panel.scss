@@ -9,6 +9,17 @@
   box-shadow: var(--shadow-panel);
 }
 
+.simon-level {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  margin: 0 0 6px;
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+
+  strong { color: var(--color-gold); }
+}
+
 .simon-status,
 .selection-count {
   margin: 0 0 14px;
@@ -85,7 +96,28 @@
   text-align: center;
   box-shadow: 0 0 16px rgba(var(--color-cta-rgb), 0.2);
 
-  strong { color: var(--color-success); }
+  p { margin: 0 0 10px; }
+
+  ol {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  li {
+    width: 24px;
+    height: 24px;
+    border-radius: 7px;
+
+    &.red { background: #e63950; }
+    &.blue { background: #3b7bf0; }
+    &.green { background: #22b57c; }
+    &.yellow { background: #f2c230; }
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

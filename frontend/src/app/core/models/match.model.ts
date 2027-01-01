@@ -1,4 +1,4 @@
-import { GameMode } from './room.model';
+import { GameMode, MatchFormat } from './room.model';
 
 export interface QuestionStartedEvent {
   matchId: string;
@@ -24,6 +24,8 @@ export interface FlashNumberEvent {
   count: number;
   value: number;
   visibleMs: number;
+  /** What to do with the number: +, −, × or ÷. Null for the one a round starts from. */
+  operation?: string | null;
 }
 
 /** Answering (and the speed-bonus clock) opens only after the last flashed number. */
@@ -53,6 +55,8 @@ export interface QuestionRevealedEvent {
   explanation: string;
   endsAtUtc: string;
   scoreboard: ScoreboardEntry[];
+  /** Who took this question's point; null if nobody, or if the match has a set number of questions. */
+  pointWinnerId?: string | null;
 }
 
 export interface RankingEntry {
@@ -74,6 +78,12 @@ export interface QuestionReviewEntry {
   correctNumericAnswer: number | null;
   correctTextAnswer?: string | null;
   explanation: string;
+}
+
+/** A player arrived at or dropped out of the running match. */
+export interface PlayerConnectionEvent {
+  userId: string;
+  isConnected: boolean;
 }
 
 export interface MatchEndedEvent {
@@ -110,4 +120,5 @@ export interface MatchResultsDto {
   roomName: string;
   ranking: RankingEntry[];
   review: QuestionReviewEntry[];
+  format: MatchFormat;
 }

@@ -5,7 +5,12 @@
   } @else if (results(); as r) {
     <span class="results-eyebrow">{{ 'match.eyebrow' | transloco }}</span>
     <h1>{{ 'match.finalResults' | transloco }}</h1>
-    <p class="room-name">{{ r.roomName }}</p>
+    <p class="room-name">
+      {{ r.roomName }}
+      @if (r.format !== 'FixedQuestions') {
+        · {{ 'createRoom.format.option.' + r.format | transloco }}
+      }
+    </p>
     @if (wasInterrupted(r)) {
       <p class="interrupted-note" role="note">{{ 'match.interrupted.results' | transloco }}</p>
     }
@@ -42,7 +47,7 @@
               </div>
             }
           </div>
-          @if (item.correctTextAnswer) {
+          @if (item.correctTextAnswer && item.kind !== 'simon-memory') {
             <p class="review-explanation">x = {{ item.correctTextAnswer }}</p>
           }
           <p class="review-explanation">{{ item.explanation }}</p>

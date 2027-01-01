@@ -7,7 +7,8 @@ namespace BrainArena.Application.Tests.Matches;
 
 public class SimonMemoryGameModeTests
 {
-    private readonly SimonMemoryGameMode mode = new();
+    private readonly SimonMemoryGameMode mode = new(new SimonMemoryOptions());
+    private readonly SimonMemoryGameMode fixedLength = new(new SimonMemoryOptions { RisingLength = false });
 
     private static MatchQuestion BuildMatchQuestion(string pattern = "0,1,2", int level = 1) => new()
     {
@@ -28,7 +29,7 @@ public class SimonMemoryGameModeTests
     };
 
     [Fact]
-    public async Task PrepareQuestionsAsync_GeneratesTheRequestedFourColourPatternsAtTheChosenDifficulty()
+    public async Task WithoutRisingLength_EveryPatternHasTheLengthOfTheChosenDifficulty()
     {
         var room = new Room
         {
@@ -39,7 +40,8 @@ public class SimonMemoryGameModeTests
             Difficulty = Difficulty.Hard
         };
 
-        var questions = await mode.PrepareQuestionsAsync(room, questionRepo: null!, CancellationToken.None);
+        Assert.False(fixedLength.RequiresIncrementalGeneration(room));
+        var questions = await fixedLength.PrepareQuestionsAsync(room, questionRepo: null!, CancellationToken.None);
 
         Assert.Equal(6, questions.Count);
         Assert.All(questions, question =>
@@ -51,6 +53,70 @@ public class SimonMemoryGameModeTests
             Assert.All(colours, colour => Assert.InRange(colour, 0, 3));
             Assert.Null(question.Options);
         });
+    }
+
+    private static int LengthOf(Question question) => question.Text.Split(',').Length;
+
+    [Theory]
+    [InlineData(Difficulty.Easy, 3)]
+    [InlineData(Difficulty.Medium, 5)]
+    [InlineData(Difficulty.Hard, 7)]
+    public async Task FirstRound_StartsAtThePlayersLevel(Difficulty difficulty, int length)
+    {
+        var room = new Room { Name = "Simon", Difficulty = difficulty };
+
+        Assert.True(mode.RequiresIncrementalGeneration(room));
+        var (question, _) = await mode.PrepareNextQuestionAsync(room, 0, null, null!, CancellationToken.None);
+
+        Assert.Equal(length, LengthOf(question));
+    }
+
+    [Fact]
+    public async Task RightAnswers_KeepMakingTheSequenceLonger_UpToAHundredWithinTwentyRounds()
+    {
+        var room = new Room { Name = "Simon", Difficulty = Difficulty.Medium };
+        var (question, level) = await mode.PrepareNextQuestionAsync(room, 0, null, null!, CancellationToken.None);
+        var lengths = new List<int> { LengthOf(question) };
+        for (var round = 2; round <= 20; round++)
+        {
+            (question, level) = await mode.PrepareNextQuestionAsync(room, level, true, null!, CancellationToken.None);
+            lengths.Add(LengthOf(question));
+        }
+
+        Assert.Equal([5, 6, 7, 8, 9, 10, 12, 14, 16, 19, 22, 26, 31, 37, 44, 52, 62, 74, 88, 100], lengths);
+        Assert.True(question.CorrectTextAnswer!.Length <= 1000); // the column's limit
+
+        (question, _) = await mode.PrepareNextQuestionAsync(room, level, true, null!, CancellationToken.None);
+        Assert.Equal(100, LengthOf(question));
+    }
+
+    [Fact]
+    public async Task AMiss_MakesTheNextSequenceShorter_ButNeverUnderThree()
+    {
+        var room = new Room { Name = "Simon", Difficulty = Difficulty.Medium };
+        var (_, level) = await mode.PrepareNextQuestionAsync(room, 0, null, null!, CancellationToken.None);
+        var lengths = new List<int>();
+        for (var i = 0; i < 4; i++)
+        {
+            (var question, level) = await mode.PrepareNextQuestionAsync(room, level, false, null!, CancellationToken.None);
+            lengths.Add(LengthOf(question));
+        }
+
+        Assert.Equal([4, 3, 3, 3], lengths);
+    }
+
+    [Theory]
+    [InlineData(5, 20, 20)]
+    [InlineData(5, 10, 10)]
+    [InlineData(22, 20, 27)]
+    [InlineData(100, 20, 105)]
+    public void AnswerTime_GrowsOnlyWhenTheSequenceNeedsIt(int length, int roomSeconds, int expected)
+    {
+        var question = BuildMatchQuestion(string.Join(',', Enumerable.Repeat(1, length)));
+        var limit = TimeSpan.FromSeconds(roomSeconds);
+
+        Assert.Equal(TimeSpan.FromSeconds(expected), mode.AnswerTime(question, limit));
+        Assert.Equal(limit, fixedLength.AnswerTime(question, limit));
     }
 
     [Fact]
@@ -66,7 +132,7 @@ public class SimonMemoryGameModeTests
     [Fact]
     public void GetFlashSequence_StreamsColourIndexesInOrder()
     {
-        var sequence = mode.GetFlashSequence(BuildMatchQuestion("3,0,3,2", level: 2));
+        var sequence = fixedLength.GetFlashSequence(BuildMatchQuestion("3,0,3,2", level: 2));
 
         Assert.Equal([3, 0, 3, 2], sequence.Numbers);
         Assert.Equal(TimeSpan.FromMilliseconds(620), sequence.VisibleFor);

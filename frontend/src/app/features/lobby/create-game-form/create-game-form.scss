@@ -35,7 +35,8 @@
       color: var(--color-text);
     }
 
-    &.active {
+    &.active,
+    &.active:hover:not(:disabled) {
       background: linear-gradient(180deg, var(--color-primary) 0%, var(--color-primary-dark) 100%);
       color: var(--color-primary-contrast);
       border-color: var(--color-primary-dark);

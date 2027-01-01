@@ -61,7 +61,7 @@ public class QuestionValidationTests
 
     [Theory]
     [InlineData(0)]
-    [InlineData(4)]
+    [InlineData(11)]
     public void Validate_RejectsDifficultyOutOfRange(int difficulty)
     {
         var request = ValidRequest() with { Difficulty = difficulty };

@@ -10,6 +10,12 @@ public class FreePlayOptions
 {
     public const string SectionName = "FreePlay";
 
+    /// <summary>
+    /// The store charges for nothing: every game is unlimited, every style is available and purchases are refused.
+    /// Set to false to bring back prices and the daily limit.
+    /// </summary>
+    public bool EverythingFree { get; set; }
+
     /// <summary>Free minutes per game per day for someone who hasn't bought that game.</summary>
     public int DailyMinutes { get; set; } = 20;
 

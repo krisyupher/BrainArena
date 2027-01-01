@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import { CreateRoomRequest, RoomDetail, RoomSummary } from '../models/room.model';
+import { CreateRoomRequest, RoomDetail, RoomSettings, RoomSummary } from '../models/room.model';
 import { MatchResultsDto } from '../models/match.model';
 import { AuthResponse } from '../models/user.model';
 
@@ -21,6 +21,10 @@ export class RoomService {
 
   getOpenRooms(): Observable<RoomSummary[]> {
     return this.http.get<RoomSummary[]>('/api/rooms');
+  }
+
+  getSettings(): Observable<RoomSettings> {
+    return this.http.get<RoomSettings>('/api/rooms/settings');
   }
 
   getById(id: string): Observable<RoomDetail> {

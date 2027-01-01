@@ -14,7 +14,7 @@
         <span>{{ 'lobby.hero.open' | transloco: { count: waitingCount(featuredMode) } }}</span>
         @switch (access(featuredMode).state) {
           @case ('owned') {
-            <span class="hero-access">{{ 'lobby.access.unlimited' | transloco }}</span>
+            <span class="hero-access">{{ (everythingFree() ? 'lobby.access.free' : 'lobby.access.unlimited') | transloco }}</span>
           }
           @case ('free') {
             <span class="hero-access">{{ 'lobby.access.freeLeft' | transloco: { minutes: access(featuredMode).minutesLeft } }}</span>
@@ -40,7 +40,7 @@
           <a class="secondary-link" routerLink="/login">{{ 'lobby.loginToPlay' | transloco }}</a>
         }
       </div>
-      @if (quickMatchError(); as msg) {
+      @if (!selectedMode() && quickMatchError(); as msg) {
         <app-error-banner [message]="msg" />
       }
     </div>
@@ -66,8 +66,8 @@
     <section class="visitor-panel">
       <div>
         <h2>{{ 'lobby.visitor.title' | transloco }}</h2>
-        <p>{{ 'lobby.visitor.canDo' | transloco: { minutes: freeMinutesPerDay() } }}</p>
-        <p>{{ 'lobby.visitor.needAccount' | transloco }}</p>
+        <p>{{ (everythingFree() ? 'lobby.visitor.canDoFree' : 'lobby.visitor.canDo') | transloco: { minutes: freeMinutesPerDay() } }}</p>
+        <p>{{ (everythingFree() ? 'lobby.visitor.needAccountFree' : 'lobby.visitor.needAccount') | transloco }}</p>
       </div>
       <div class="visitor-actions">
         <a class="btn-join" routerLink="/register">{{ 'lobby.visitor.register' | transloco }}</a>
@@ -83,7 +83,6 @@
       @for (key of [formKey()]; track key) {
         <app-create-game-form
           [initialKind]="createKind()"
-          [initialGameMode]="createMode()"
           (roomCreated)="onRoomCreated($event)"
           (solitaryStarted)="onSolitaryStarted($event)"
           (tournamentCreated)="onTournamentCreated($event)"
@@ -98,7 +97,7 @@
     <div class="row-head">
       <div>
         <h2>{{ 'lobby.rows.myGames' | transloco }}</h2>
-        <p class="row-hint">{{ 'lobby.rows.myGamesHint' | transloco: { minutes: freeMinutesPerDay() } }}</p>
+        <p class="row-hint">{{ (everythingFree() ? 'lobby.rows.myGamesHintFree' : 'lobby.rows.myGamesHint') | transloco: { minutes: freeMinutesPerDay() } }}</p>
       </div>
       <div class="row-arrows">
         <button type="button" class="arrow" [attr.aria-label]="'lobby.scrollPrev' | transloco" (click)="scrollRow(gamesTrack, -1)">‹</button>
@@ -113,11 +112,12 @@
             class="game-card"
             [class]="'art-' + game.mode"
             [class.locked]="game.state === 'free' || game.state === 'out'"
-            (click)="playGame(game)"
+            aria-haspopup="dialog"
+            (click)="openGame(game.mode)"
           >
             @switch (game.state) {
               @case ('owned') {
-                <span class="access-badge owned">{{ 'lobby.access.owned' | transloco }}</span>
+                <span class="access-badge owned">{{ (everythingFree() ? 'store.free' : 'lobby.access.owned') | transloco }}</span>
               }
               @case ('free') {
                 <span class="access-badge">{{ 'lobby.access.freeLeft' | transloco: { minutes: game.minutesLeft } }}</span>
@@ -174,7 +174,7 @@
         } @empty {
           <li class="row-empty">
             {{ 'lobby.noLive' | transloco }}
-            <button type="button" class="secondary empty-action" (click)="openCreate(featuredMode, 'solitary')">
+            <button type="button" class="secondary empty-action" (click)="openGame(featuredMode, 'setup', 'solitary')">
               {{ 'lobby.practiceNow' | transloco }}
             </button>
           </li>
@@ -206,7 +206,11 @@
             <span class="card-title">{{ room.name }}</span>
             <span class="card-desc">
               {{ room.playerCount }}/{{ room.maxPlayers }} {{ 'lobby.players' | transloco }} ·
-              {{ 'lobby.questionsInfo' | transloco: { count: room.questionCount, seconds: room.secondsPerQuestion } }}
+              @if (room.format === 'FixedQuestions') {
+                {{ 'lobby.questionsInfo' | transloco: { count: room.questionCount, seconds: room.secondsPerQuestion } }}
+              } @else {
+                {{ 'createRoom.format.option.' + room.format | transloco }} · {{ 'lobby.secondsInfo' | transloco: { seconds: room.secondsPerQuestion } }}
+              }
             </span>
             @if (auth.isRegistered()) {
               <button type="button" class="btn-join" [disabled]="room.playerCount >= room.maxPlayers" (click)="join(room)">
@@ -220,7 +224,7 @@
           <li class="row-empty">
             {{ 'lobby.noRooms' | transloco }}
             @if (auth.isRegistered()) {
-              <button type="button" class="secondary empty-action" (click)="openCreate(featuredMode, 'multiplayer')">
+              <button type="button" class="secondary empty-action" (click)="openGame(featuredMode, 'setup', 'multiplayer')">
                 {{ 'lobby.createRoom' | transloco }}
               </button>
             } @else {
@@ -237,7 +241,7 @@
     <div class="row-head">
       <h2>{{ 'lobby.rows.tournaments' | transloco }}</h2>
       @if (auth.isRegistered()) {
-        <button type="button" class="secondary row-action" (click)="openCreate(null, 'tournament')">
+        <button type="button" class="secondary row-action" (click)="openCreate('tournament')">
           {{ 'lobby.createTournament' | transloco }}
         </button>
       }
@@ -262,8 +266,10 @@
         <li class="row-empty">
           {{ 'lobby.noTournaments' | transloco }}
           @if (auth.isRegistered()) {
-            <span class="empty-hint">{{ 'lobby.tournamentsNeedGame' | transloco }}</span>
-            <button type="button" class="secondary empty-action" (click)="openCreate(null, 'tournament')">
+            @if (!everythingFree()) {
+              <span class="empty-hint">{{ 'lobby.tournamentsNeedGame' | transloco }}</span>
+            }
+            <button type="button" class="secondary empty-action" (click)="openCreate('tournament')">
               {{ 'lobby.createTournament' | transloco }}
             </button>
           } @else {
@@ -273,4 +279,25 @@
       }
     </ul>
   </section>
+
+  @if (selectedMode(); as mode) {
+    <app-game-detail
+      [mode]="mode"
+      [glyph]="glyphs[mode]"
+      [access]="access(mode)"
+      [everythingFree]="everythingFree()"
+      [noTimeLabel]="noTimeLabel()"
+      [rooms]="roomsOf(mode)"
+      [initialStage]="detailStage()"
+      [initialKind]="createKind()"
+      [searchingOpponent]="searchingOpponent()"
+      [quickMatchError]="quickMatchError()"
+      (closed)="closeGame()"
+      (findOpponent)="findOpponent(mode)"
+      (joinRoom)="join($event)"
+      (roomCreated)="onRoomCreated($event)"
+      (solitaryStarted)="onSolitaryStarted($event)"
+      (tournamentCreated)="onTournamentCreated($event)"
+    />
+  }
 </div>

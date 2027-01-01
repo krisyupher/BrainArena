@@ -133,6 +133,7 @@ public class FlashArithmeticSolitaryMatchFlowTests(IntegrationTestFactory factor
                     continue;
                 }
 
+                // The first levels are sums only.
                 var sum = seen.Values.Sum();
                 decimal answer = answerCorrectly[question.Index] ? sum : sum + 1;
                 await conn.InvokeAsync("SubmitAnswer", roomId, matchQuestionId, null, answer, null);
@@ -150,9 +151,9 @@ public class FlashArithmeticSolitaryMatchFlowTests(IntegrationTestFactory factor
         Assert.All(rounds, q => Assert.Equal(QuestionCount, q.TotalQuestions));
         Assert.All(rounds, q => Assert.Equal(string.Empty, q.Text));
 
-        // Round 0 starts at the level of the player's Elo (a new guest is 1200 -> Medium -> Level 3),
+        // Round 0 starts at the level of the player's Elo (a new guest is 1200 -> Medium -> Level 2),
         // whatever difficulty the request asked for; then it follows the previous round's outcome.
-        Assert.Equal(3, rounds[0].Level);
+        Assert.Equal(2, rounds[0].Level);
         var rises = 0;
         var drops = 0;
         for (var i = 1; i < rounds.Count; i++)

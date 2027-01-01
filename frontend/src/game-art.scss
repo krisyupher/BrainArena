@@ -1,0 +1,7 @@
+// Per-game card art, shared by the lobby and the game detail window. Dark gradients on purpose, in both themes, so white text stays readable.
+.art-multiple-choice { --art: linear-gradient(135deg, #3b2a8f, #7c6bff 55%, #2b8cff); }
+.art-calculation { --art: linear-gradient(135deg, #0b4f5c, #13a3a3 60%, #2ee6a6); }
+.art-flash-arithmetic { --art: linear-gradient(135deg, #5a2300, #d96a0b 55%, #f7c21e); }
+.art-simon-memory { --art: conic-gradient(from 45deg, #d9324a, #f2b705, #23a55a, #2b6fff, #d9324a); }
+.art-equations { --art: linear-gradient(135deg, #4a0f4f, #b03aa6 55%, #ff6fa1); }
+.art-transcription { --art: linear-gradient(135deg, #073b2f, #0f8a6a 55%, #4fd1e8); }

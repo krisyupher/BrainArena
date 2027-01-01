@@ -11,8 +11,8 @@ export interface StoreProduct {
 
 export interface StoreCatalog {
   products: StoreProduct[];
-  /** 'Simulated' = purchases complete without a charge (testing). */
-  paymentMode: 'Disabled' | 'Simulated' | 'MercadoPago';
+  /** 'Free' = nothing is charged and everything is unlocked. 'Simulated' = purchases complete without a charge (testing). */
+  paymentMode: 'Free' | 'Disabled' | 'Simulated' | 'MercadoPago';
   /** Free minutes per game per day before it has to be bought. */
   freeMinutesPerDay: number;
 }

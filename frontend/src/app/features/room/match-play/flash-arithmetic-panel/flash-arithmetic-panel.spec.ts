@@ -49,7 +49,7 @@ describe('FlashArithmeticPanel', () => {
     fixture.componentRef.setInput('flashNumber', flash(0, 7, 800));
     fixture.detectChanges();
     expect(component.stage()).toBe('flash');
-    expect(component.currentNumber()).toBe(7);
+    expect(component.currentNumber()).toBe('7');
 
     vi.advanceTimersByTime(800);
     fixture.detectChanges();
@@ -58,7 +58,15 @@ describe('FlashArithmeticPanel', () => {
 
     fixture.componentRef.setInput('flashNumber', flash(1, 12));
     fixture.detectChanges();
-    expect(component.currentNumber()).toBe(12);
+    expect(component.currentNumber()).toBe('12');
+  });
+
+  it('shows the operation next to the number', () => {
+    fixture.componentRef.setInput('flashNumber', { ...flash(1, 4), operation: '×' });
+    fixture.detectChanges();
+
+    const shown = (fixture.nativeElement as HTMLElement).querySelector('.flash-number');
+    expect(shown?.textContent).toBe('×4');
   });
 
   it('lets the last number finish its display time even if the answer window opens meanwhile', () => {
@@ -67,7 +75,7 @@ describe('FlashArithmeticPanel', () => {
     fixture.componentRef.setInput('answerWindowOpen', true);
     fixture.detectChanges();
     expect(component.stage()).toBe('flash');
-    expect(component.currentNumber()).toBe(69);
+    expect(component.currentNumber()).toBe('69');
 
     vi.advanceTimersByTime(800);
     fixture.detectChanges();

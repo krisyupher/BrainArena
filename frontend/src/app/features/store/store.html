@@ -1,7 +1,9 @@
 <section class="store-page">
   <span class="store-eyebrow">{{ 'store.eyebrow' | transloco }}</span>
   <h1>{{ 'store.title' | transloco }}</h1>
-  @if (checkoutEnabled()) {
+  @if (everythingFree()) {
+    <p class="store-intro">{{ 'store.everythingFree' | transloco }}</p>
+  } @else if (checkoutEnabled()) {
     <p class="store-intro">{{ 'store.intro' | transloco: { minutes: catalog()?.freeMinutesPerDay } }}</p>
   } @else if (catalog()) {
     <p class="store-intro">{{ 'store.checkoutDisabled' | transloco: { minutes: catalog()?.freeMinutesPerDay } }}</p>
@@ -47,7 +49,7 @@
           }
 
           @if (product.owned) {
-            <span class="owned-tag">{{ 'store.owned' | transloco }}</span>
+            <span class="owned-tag">{{ (everythingFree() ? 'store.free' : 'store.owned') | transloco }}</span>
           } @else if (checkoutEnabled()) {
             <button
               type="button"
@@ -60,7 +62,9 @@
         </li>
       }
     </ul>
-    <p class="store-note">{{ 'store.soloNote' | transloco }}</p>
+    @if (!everythingFree()) {
+      <p class="store-note">{{ 'store.soloNote' | transloco }}</p>
+    }
 
     <h2 id="estilos" class="store-section-title">{{ 'store.sections.styles' | transloco }}</h2>
     @if (checkoutEnabled()) {
@@ -79,7 +83,7 @@
           </div>
           <h3>{{ 'themes.' + style.theme + '.name' | transloco }}</h3>
           <p class="product-description">{{ 'themes.' + style.theme + '.description' | transloco }}</p>
-          @if (checkoutEnabled() || !style.product) {
+          @if (!everythingFree() && (checkoutEnabled() || !style.product)) {
             <p class="product-price">
               {{ style.product ? formatPrice(style.product.priceCop) : ('store.free' | transloco) }}
             </p>

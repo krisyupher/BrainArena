@@ -9,6 +9,7 @@ import {
   MatchEndedEvent,
   MatchResyncEvent,
   MatchSpectatorSyncEvent,
+  PlayerConnectionEvent,
   QuestionRevealedEvent,
   QuestionStartedEvent
 } from '../models/match.model';
@@ -59,6 +60,7 @@ export class RoomHubService {
   readonly answerWindowOpened = new Subject<AnswerWindowOpenedEvent>();
   readonly answerAccepted = new Subject<string>();
   readonly questionRevealed = new Subject<QuestionRevealedEvent>();
+  readonly playerConnectionChanged = new Subject<PlayerConnectionEvent>();
   readonly matchEnded = new Subject<MatchEndedEvent>();
   readonly matchResync = new Subject<MatchResyncEvent>();
   readonly matchSpectatorSync = new Subject<MatchSpectatorSyncEvent>();
@@ -113,6 +115,7 @@ export class RoomHubService {
     connection.on('AnswerWindowOpened', (payload: AnswerWindowOpenedEvent) => this.answerWindowOpened.next(payload));
     connection.on('AnswerAccepted', (matchQuestionId: string) => this.answerAccepted.next(matchQuestionId));
     onRoomEvent('QuestionRevealed', this.questionRevealed);
+    onRoomEvent('PlayerConnectionChanged', this.playerConnectionChanged);
     onRoomEvent('MatchEnded', this.matchEnded);
     onRoomEvent('MatchResync', this.matchResync);
     onRoomEvent('MatchSpectatorSync', this.matchSpectatorSync);

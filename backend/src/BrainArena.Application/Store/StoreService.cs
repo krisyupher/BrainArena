@@ -10,6 +10,15 @@ public class StoreService(IStoreRepository store, IPaymentGateway payments, Time
     public async Task<CatalogDto> GetCatalogAsync(Guid? userId, CancellationToken ct = default)
     {
         var products = await store.GetActiveProductsAsync(ct);
+        if (freePlay.EverythingFree)
+        {
+            // Reported as owned, without a price or a limit, so every client unlocks them.
+            return new CatalogDto(
+                products.Select(p => new ProductDto(p.Key, p.Name, 0, Owned: true, p.Kind.ToString())).ToList(),
+                CatalogDto.FreeMode,
+                freePlay.DailyMinutes);
+        }
+
         var owned = userId is null ? [] : await store.GetCompletedProductKeysAsync(userId.Value, ct);
         var used = userId is null ? [] : await SecondsUsedTodayAsync(userId.Value, ct);
 
@@ -39,6 +48,11 @@ public class StoreService(IStoreRepository store, IPaymentGateway payments, Time
         if (purchase is { Status: PurchaseStatus.Completed })
         {
             return new PurchaseResultDto("Completed", null);
+        }
+
+        if (freePlay.EverythingFree)
+        {
+            throw new AppException("Todo es gratis: no hace falta comprar nada.", 409);
         }
 
         // Never create a pending order or give away a product when checkout is offline.
@@ -140,9 +154,14 @@ public class StoreService(IStoreRepository store, IPaymentGateway payments, Time
 
     private int FreeSecondsPerDay => Math.Max(0, freePlay.DailyMinutes) * 60;
 
-    /// <summary>The game's product, or null when the mode isn't sold (then it's free without limit).</summary>
+    /// <summary>The game's product, or null when the mode isn't sold right now (then it's free without limit).</summary>
     private async Task<Product?> GetSellableGameAsync(string modeKey, CancellationToken ct)
     {
+        if (freePlay.EverythingFree)
+        {
+            return null;
+        }
+
         var product = await store.GetProductAsync(modeKey, ct);
         return product is { IsActive: true, Kind: ProductKind.Game } ? product : null;
     }

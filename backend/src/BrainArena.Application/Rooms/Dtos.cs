@@ -16,7 +16,8 @@ public record CreateRoomRequest(
     bool IsPrivate,
     string GameMode = MultipleChoiceGameMode.Key,
     RoomKind Kind = RoomKind.Multiplayer,
-    Difficulty Difficulty = Difficulty.Medium);
+    Difficulty Difficulty = Difficulty.Medium,
+    MatchFormat? Format = null);
 
 public record RoomSummaryDto(
     Guid Id,
@@ -30,7 +31,8 @@ public record RoomSummaryDto(
     RoomStatus Status,
     bool IsPrivate,
     RoomKind Kind,
-    Difficulty Difficulty);
+    Difficulty Difficulty,
+    MatchFormat Format);
 
 public record RoomPlayerDto(Guid UserId, string DisplayName);
 
@@ -48,6 +50,7 @@ public record RoomDetailDto(
     Guid HostUserId,
     RoomKind Kind,
     Difficulty Difficulty,
+    MatchFormat Format,
     IReadOnlyList<RoomPlayerDto> Players);
 
 /// <summary>

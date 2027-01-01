@@ -246,6 +246,19 @@ public class TournamentService(
         await CreateNextRoundAsync(tournament, 1, playerIds, ct);
     }
 
+    /// <summary>
+    /// A room's name holds 40 characters, the same as the tournament's own, so a long tournament name is cut to
+    /// leave room for the round and room numbers. Without this the round can't be saved and the bracket never starts.
+    /// </summary>
+    public static string RoundRoomName(string tournamentName, int roundNumber, int roomNumber)
+    {
+        const int maxLength = 40;
+        var suffix = $" — Round {roundNumber} — Room {roomNumber}";
+        var available = maxLength - suffix.Length;
+        var name = tournamentName.Length <= available ? tournamentName : $"{tournamentName[..(available - 1)].TrimEnd()}…";
+        return name + suffix;
+    }
+
     private async Task CreateNextRoundAsync(Tournament tournament, int roundNumber, IReadOnlyList<Guid> playerIds, CancellationToken ct)
     {
         var isFinal = playerIds.Count <= tournament.RoomSize;
@@ -265,7 +278,7 @@ public class TournamentService(
             var room = new Room
             {
                 Id = Guid.NewGuid(),
-                Name = $"{tournament.Name} — Round {roundNumber} — Room {i + 1}",
+                Name = RoundRoomName(tournament.Name, roundNumber, i + 1),
                 Topic = tournament.Topic,
                 MaxPlayers = group.Count,
                 MinPlayersToStart = group.Count,

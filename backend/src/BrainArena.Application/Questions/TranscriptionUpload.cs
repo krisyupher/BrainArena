@@ -21,6 +21,8 @@ public static class TranscriptionUploadValidation
 
     public static void Validate(TranscriptionUploadRequest request)
     {
+        QuestionValidation.RequireOwnTopic(request.Topic);
+
         var transcript = request.Transcript.Trim();
         if (transcript.Length is < MinTranscriptLength or > MaxTranscriptLength)
         {

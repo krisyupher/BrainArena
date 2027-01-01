@@ -73,6 +73,7 @@ describe('MatchPlay', () => {
             answerWindowOpened: new Subject(),
             answerAccepted: new Subject(),
             questionRevealed: new Subject(),
+            playerConnectionChanged: new Subject(),
             matchEnded: new Subject(),
             matchResync: new Subject(),
             matchSpectatorSync: new Subject(),
@@ -106,6 +107,22 @@ describe('MatchPlay', () => {
     service.matchResync.next({ ...sync, currentQuestion: flashQuestion(1, 3), hasAnsweredCurrentQuestion: false });
     service.answerAccepted.next('q-0');
     expect(component.answerLocked()).toBe(false);
+  });
+
+  it('stops showing a rival as disconnected as soon as they arrive', () => {
+    const service = TestBed.inject(RoomHubService);
+    const rival = { userId: 'u-2', displayName: 'Beto', score: 0, isConnected: false };
+    const me = { userId: 'u-1', displayName: 'Ana', score: 0, isConnected: true };
+    service.matchResync.next({
+      matchId: 'm', phase: 'Question', currentQuestion: flashQuestion(0, 3), currentReveal: null, yourScore: 0,
+      hasAnsweredCurrentQuestion: false, scoreboard: [me, rival]
+    });
+
+    service.playerConnectionChanged.next({ userId: 'u-2', isConnected: true });
+    expect(component.competitors.map((c) => c.isConnected)).toEqual([true, true]);
+
+    service.playerConnectionChanged.next({ userId: 'u-2', isConnected: false });
+    expect(component.competitors.map((c) => c.isConnected)).toEqual([true, false]);
   });
 
   it.each([true, false])('leaves the correct group on teardown (participant %s)', (participant) => {

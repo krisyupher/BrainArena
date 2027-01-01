@@ -1,4 +1,5 @@
 using BrainArena.Application.Common;
+using BrainArena.Domain.Enums;
 
 namespace BrainArena.Application.Questions;
 
@@ -9,7 +10,7 @@ namespace BrainArena.Application.Questions;
 public static class QuestionValidation
 {
     public const int MinDifficulty = 1;
-    public const int MaxDifficulty = 3;
+    public const int MaxDifficulty = 10;
     public const int OptionCount = 4;
 
     private static readonly string[] SupportedLanguages = ["es", "en"];
@@ -20,6 +21,8 @@ public static class QuestionValidation
         {
             throw new AppException("Question text must be between 5 and 500 characters.");
         }
+
+        RequireOwnTopic(request.Topic);
 
         if (request.Options.Count != OptionCount)
         {
@@ -49,6 +52,15 @@ public static class QuestionValidation
         if (!SupportedLanguages.Contains(request.Language))
         {
             throw new AppException("Language must be 'es' or 'en'.");
+        }
+    }
+
+    /// <summary>"All" is a choice for rooms; a question belongs to one real topic.</summary>
+    public static void RequireOwnTopic(RoomTopic topic)
+    {
+        if (topic == RoomTopic.All || !Enum.IsDefined(topic))
+        {
+            throw new AppException("A question needs one specific topic.");
         }
     }
 }
